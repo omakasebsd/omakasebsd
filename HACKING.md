@@ -9,6 +9,7 @@
     build/            builds the install image, with the help of an OpenBSD VM
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
     test/             QEMU install and boot test
+    site/             files for the installed system (not on the image yet)
     work/             downloads, unpacked source, VM disks, logs (not tracked)
 
 ## Host requirements
@@ -131,6 +132,33 @@ Not covered: wifi (QEMU has no wifi adapter; the picker has only been run
 against made-up scan output), the keyboard layout question (not asked on a
 serial console) and picking one of several disks (only the mirror answers
 the disk question). Those need a real machine.
+
+## Package repository
+
+Our packages are served from `https://pkg.omakasebsd.org/<release>/<arch>/`,
+which is GitHub Pages on the public repository `omakasebsd/pkg`. It holds only
+what `ports/` builds; everything else comes from OpenBSD's mirrors.
+`site/usr/local/sbin/omakase-update` lists ours first in `PKG_PATH`.
+
+Once, on the OpenBSD build machine, make the signing key and keep a backup of
+it and its passphrase off that machine. The name has to end in `-pkg`, or
+`pkg_add` does not accept the signatures.
+
+    doas signify -G -p /etc/signify/omakasebsd-80-pkg.pub \
+        -s /etc/signify/omakasebsd-80-pkg.sec
+
+The public key belongs in `site/etc/signify/`. To publish, with the ports
+built on that machine:
+
+    export OMAKASE_BUILD_HOST=<ssh name>
+    scripts/repo.sh build      # needs doas there; watch /home/build.log
+    scripts/repo.sh fetch
+    scripts/repo.sh sign       # asks for the passphrase
+    scripts/repo.sh publish
+
+`publish` replaces the packages of the current release and architecture and
+keeps the other releases. The repository keeps one commit. GitHub limits a
+file to 100 MB and the site to about 1 GB.
 
 ## Moving to a new OpenBSD release
 

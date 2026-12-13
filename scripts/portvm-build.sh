@@ -1,7 +1,8 @@
 #!/bin/sh
 #
-# Runs inside the ports VM: prepare it and build all ports in ports/.
-# Started by "portvm.sh build"; progress goes to /home/build.log.
+# Runs as root on the machine that builds the ports: the ports VM
+# ("portvm.sh build") or a real one ("repo.sh build"). Prepares it and builds
+# all ports in ports/; progress goes to /home/build.log.
 #
 # Dependencies that the OpenBSD ports tree has are installed as packages, so
 # only our own ports are compiled.
@@ -18,7 +19,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
     devel/crush"
 
-DEPS="cmake ninja portcheck abseil-cpp cairo e2fsprogs epoll-shim giflib
+DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
     libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
@@ -41,7 +42,13 @@ if [ ! -f /usr/ports/Makefile ]; then
 fi
 
 # /home is the only partition with room for the build.
+MARK="# written by OmakaseBSD portvm-build.sh"
+if [ -f /etc/mk.conf ] && ! grep -qxF "$MARK" /etc/mk.conf; then
+	echo "FAILED: /etc/mk.conf exists and is not ours; move it away" >&2
+	exit 1
+fi
 cat >/etc/mk.conf <<EOF
+$MARK
 WRKOBJDIR=/home/pobj
 DISTDIR=/home/distfiles
 PACKAGE_REPOSITORY=/home/packages

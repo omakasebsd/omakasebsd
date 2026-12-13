@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# Update an OmakaseBSD system: base patches from OpenBSD, then packages from
+# OmakaseBSD and OpenBSD.
+#
+# usage: omakase-update
+
+set -eu
+
+[ "$(id -u)" -eq 0 ] || exec doas "$0" "$@"
+
+# Ours comes first, so that our packages win over OpenBSD's of the same or
+# an older version. "installpath" is the mirror in /etc/installurl.
+export PKG_PATH='https://pkg.omakasebsd.org/%v/%a/:installpath'
+
+_rc=0
+syspatch || _rc=$?
+case $_rc in
+0)	echo "Base patches installed; reboot when convenient.";;
+2)	;;	# nothing to install
+*)	echo "omakase-update: syspatch failed" >&2; exit "$_rc";;
+esac
+
+pkg_add -u
