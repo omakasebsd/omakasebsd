@@ -1,0 +1,50 @@
+--- bin/omarchy-theme-set-foot.orig
++++ bin/omarchy-theme-set-foot
+@@ -30,40 +30,18 @@
+ declare -A seen_ttys=()
+ write_tty() {
+   local tty="$1"
+-  [[ $tty == /dev/pts/* && -z ${seen_ttys[$tty]:-} ]] || return 0
++  [[ $tty == /dev/tty* && -z ${seen_ttys[$tty]:-} ]] || return 0
+   seen_ttys[$tty]=1
+   { printf '%s' "$foot_osc" >"$tty"; } 2>/dev/null || true
+ }
+ 
++# OpenBSD has no /proc to find foot's PTYs in. Each window's terminal is
++# the one the program foot started in it has, which ps(1) names; a window
++# whose program has detached from it is not reached.
+ for foot_pid in $foot_pids; do
+-  found=false
+-  for fdinfo in "/proc/$foot_pid/fdinfo"/*; do
+-    [[ -r $fdinfo ]] || continue
+-    {
+-      while IFS=$' \t:' read -r key value _; do
+-        if [[ $key == "tty-index" && $value =~ ^[0-9]+$ ]]; then
+-          write_tty "/dev/pts/$value"
+-          found=true
+-        fi
+-      done <"$fdinfo"
+-    } 2>/dev/null || true
+-  done
+-  [[ $found == true ]] && continue
+-
+-  children="/proc/$foot_pid/task/$foot_pid/children"
+-  if [[ -e $children ]]; then
+-    { child_pids=$(<"$children"); } 2>/dev/null || continue
+-  else
+-    # A kernel built without CONFIG_PROC_CHILDREN keeps no such list.
+-    child_pids=$(pgrep -P "$foot_pid")
+-  fi
+-  for child_pid in $child_pids; do
+-    for fd in 1 0 2; do
+-      tty=$(readlink "/proc/$child_pid/fd/$fd" 2>/dev/null)
+-      if [[ $tty == /dev/pts/* ]]; then
+-        write_tty "$tty"
+-        break
+-      fi
++  for child_pid in $(pgrep -P "$foot_pid"); do
++    for tty in $(ps -o tty= -p "$child_pid" 2>/dev/null); do
++      write_tty "/dev/$tty"
+     done
+   done
+ done

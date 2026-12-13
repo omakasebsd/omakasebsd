@@ -81,9 +81,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   programs, and on `xdg-desktop-portal-gtk`: libadwaita, and browsers,
   read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
+- A theme switch reaches the running desktop: wallpaper, bar, foot
+  terminals and GTK programs. Two patches make it: without Omarchy's
+  packaged wallpapers every theme gets a drawn one, which is now named
+  for its colors (with one name for all, the shell kept the old image),
+  and foot's terminals are found with ps(1), as there is no /proc.
 - Not working yet in Omarchy: notifications sent by Omarchy's scripts (`busctl`), network and
-  Bluetooth panels, a live theme switch reaching the shell, and everything
-  that talks to systemd.
+  Bluetooth panels, and everything that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
