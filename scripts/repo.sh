@@ -46,13 +46,17 @@ copy() {
 
 build() {
 	_h=$(host)
+	# doas(1) asks for the password on a terminal, so the one call that
+	# needs root gets one (-t). What it needs is copied before: data piped
+	# through a terminal does not arrive intact.
+	_d=$(on_host "$_h" 'mktemp -d /tmp/omakase-build.XXXXXXXXXX')
 	(cd "$ROOT/ports" && COPYFILE_DISABLE=1 tar cf - --exclude README.md .) |
-		on_host "$_h" 'doas sh -c "mkdir -p /usr/ports/mystuff &&
-		    cd /usr/ports/mystuff && tar xof -"'
-	on_host "$_h" 'doas sh -c "cat >/home/portvm-build.sh"' \
-	    <"$ROOT/scripts/portvm-build.sh"
-	on_host "$_h" 'doas sh -c "nohup sh /home/portvm-build.sh \
-	    >/home/build.log 2>&1 &"'
+		on_host "$_h" "cat >$_d/ports.tar"
+	copy "$ROOT/scripts/portvm-build.sh" "$_h:$_d/"
+	on_host -t "$_h" "doas sh -c 'mkdir -p /usr/ports/mystuff &&
+	    tar -xo -f $_d/ports.tar -C /usr/ports/mystuff &&
+	    install -m 644 $_d/portvm-build.sh /home/ && rm -rf $_d &&
+	    (nohup sh /home/portvm-build.sh >/home/build.log 2>&1 </dev/null &)'"
 }
 
 host() {
@@ -93,12 +97,14 @@ sign() {
 	_d=$(on_host "$_h" 'mktemp -d /tmp/omakase-sign.XXXXXXXXXX')
 	on_host "$_h" "mkdir $_d/in $_d/out"
 	copy "$UNSIGNED"/*.tgz "$_h:$_d/in/"
-	# The secret key is readable by root only.
-	on_host -t "$_h" "doas pkg_sign -s signify2 -s $KEY -o $_d/out -S $_d/in"
+	# The secret key is readable by root only. doas asks on a terminal,
+	# once: the signed packages are given to the user, who removes them.
+	on_host -t "$_h" "doas sh -c 'pkg_sign -s signify2 -s $KEY \
+	    -o $_d/out -S $_d/in && chown -R \$DOAS_USER $_d/out'"
 	rm -rf "$SIGNED"
 	mkdir -p "$SIGNED"
 	copy "$_h:$_d/out/*.tgz" "$SIGNED/"
-	on_host -t "$_h" "doas rm -rf $_d"
+	on_host "$_h" "rm -rf $_d"
 	ls -l "$SIGNED"
 }
 
