@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OmakaseBSD — OpenBSD, chef's choice</title>
-<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution being built as a finished, encrypted, thinned desktop and a safe home for AI coding agents. Version 0.1 starts with the installer.">
+<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution with an encrypted, offline installer, working wifi, Hyprland + Omarchy desktop, and Crush.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://omakasebsd.org/">
 <meta property="og:site_name" content="OmakaseBSD">
@@ -32,7 +32,7 @@
 
 <header class="bar">
   <a class="mark" href="#top" aria-label="OmakaseBSD, top of page">omakasebsd<span class="mark-dot" aria-hidden="true"></span></a>
-  <p class="bar-status"><span class="live-dot" aria-hidden="true"></span><span class="bar-now">0.1 in progress</span><span>based on OpenBSD 8.0</span><span>amd64</span></p>
+  <p class="bar-status"><span class="live-dot" aria-hidden="true"></span><span class="bar-now">desktop in progress</span><span>based on OpenBSD 8.0</span><span>amd64</span></p>
   <nav class="bar-nav" aria-label="Sections">
     <a href="#menu">the menu</a>
     <a href="#agents">agents</a>
@@ -60,28 +60,28 @@
       <span class="set-meta">openbsd 8.0 · amd64</span>
     </div>
     <div class="mixer" role="tablist" aria-label="Layers of the distribution">
-      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · in progress" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works.">
+      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · working" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works — tested in QEMU and on real hardware.">
         <span class="ch-name">first boot</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · in progress" data-state="active" data-text="Full disk encryption is the default, not a question. One password unlocks the disk and your account.">
+      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · working" data-state="active" data-text="Full disk encryption is the default: softraid CRYPTO on one disk, or an encrypted RAID 1C mirror on two. One password unlocks the disk and your account.">
         <span class="ch-name">encryption</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · in progress" data-state="active" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after.">
+      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · working" data-state="active" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after. Tested on real hardware.">
         <span class="ch-name">network</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="planned · next" data-state="planned" data-text="A complete, opinionated environment, configured on first boot. You never meet a blank window manager.">
-        <span class="ch-name">desktop</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
+      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="now · in progress" data-state="active" data-text="Hyprland 0.57.2 and Omarchy (Quickshell bar, dock, lockscreen, themes) packaged for OpenBSD and running on real Intel GPU hardware.">
+        <span class="ch-name">desktop</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
-      <button class="ch mute m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="planned · then" data-state="planned" data-text="AI coding harnesses as first-class tenants, on a system whose whole tradition is telling programs no.">
-        <span class="ch-name">agents</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
+      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="now · in progress" data-state="active" data-text="Crush 0.100.0 and Omarchy/OmakaseBSD agent skills are packaged and running; pledge(2) and unveil(2) sandbox profiles are next.">
+        <span class="ch-name">agents</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
-      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-thin" data-pattern="x..............." data-title="Thin" data-status="planned · then" data-state="planned" data-text="Less of what a modern laptop doesn't use. Fewer services running, fewer things to keep secure.">
+      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-thin" data-pattern="x..............." data-title="Thin" data-status="planned · next" data-state="planned" data-text="Less of what a modern laptop doesn't use. Fewer services running, fewer things to keep secure.">
         <span class="ch-name">thin</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
       </button>
     </div>
     <div class="ch-panel" id="ch-panel" role="tabpanel" aria-live="polite">
-      <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag tag-live">0.1 · in progress</span></p>
-      <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works.</p>
+      <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag tag-live">0.1 · working</span></p>
+      <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works — tested in QEMU and on real hardware.</p>
     </div>
     <div class="strip" aria-hidden="true">
       <span class="strip-run">playing</span>
@@ -141,21 +141,21 @@
       <div class="course-body">
         <p>The installer asks only for what it cannot know: a secret or a yes. Keyboard layout, so the passphrase you type is the one you meant. Wifi and its password, unless a cable already has link. One username and password, which also unlocks the disk. Which disk, if there's a choice, and a clear "this erases it". Then it hands off to OpenBSD's own unattended install and you can walk away.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span>
+      <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd>4 questions, <code>autoinstall(8)</code> hand-off</dd>
-        <dt>open</dt><dd>full question front-end &amp; real-hardware test</dd>
+        <dt>decided</dt><dd>4 questions, <code>autoinstall(8)</code> hand-off, tested on real hardware</dd>
+        <dt>open</dt><dd>signed release image &amp; polish</dd>
       </dl>
     </li>
     <li class="course play m">
       <h3 class="course-name">Encryption</h3>
       <div class="course-body">
-        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up. A lost laptop is a lost laptop, not a lost life.</p>
+        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up — and with two matching disks, an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span>
+      <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd>softraid CRYPTO default, one shared passphrase</dd>
-        <dt>open</dt><dd>QEMU encrypted boot proof</dd>
+        <dt>decided</dt><dd>softraid CRYPTO &amp; RAID 1C mirror default, proven in QEMU &amp; hardware</dd>
+        <dt>open</dt><dd>release <code>signify(1)</code> keys</dd>
       </dl>
     </li>
     <li class="course play">
@@ -163,32 +163,32 @@
       <div class="course-body">
         <p>OpenBSD can't put most wifi firmware on its install media, so a laptop without ethernet starts offline. We bundle the firmware on the image, load it in the installer and install it to the target. The base sets travel on the image too, so the install itself never needs the network.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span>
+      <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd>bundled firmware, offline sets, carried wifi</dd>
-        <dt>open</dt><dd>laptop wifi validation outside QEMU</dd>
+        <dt>decided</dt><dd>bundled firmware, offline sets, carried wifi, tested on hardware</dd>
+        <dt>open</dt><dd>broader wifi chipset testing</dd>
       </dl>
     </li>
-    <li class="course mute">
+    <li class="course play">
       <h3 class="course-name">Desktop</h3>
       <div class="course-body">
-        <p>An opinionated environment configured before your first login: the packages, the settings and the look, all decided. It ships as a site set with a first-boot script, separate from the installer, so it can evolve without touching the base.</p>
+        <p>Hyprland 0.57.2 and Omarchy (Quickshell bar, dock, lockscreen, notifications, themes) packaged for OpenBSD via <code>pkg.omakasebsd.org</code> and updated alongside base patches with <code>omakase-update</code>. Running on real Intel GPU hardware.</p>
       </div>
-      <span class="course-tag">planned · next</span>
+      <span class="course-tag">now · in progress</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd><code>siteXX.tgz</code> + <code>rc.firsttime</code> delivery</dd>
-        <dt>open</dt><dd>window manager, package list, defaults</dd>
+        <dt>decided</dt><dd>Hyprland + Omarchy ports, <code>pkg.omakasebsd.org</code>, <code>omakase-update</code></dd>
+        <dt>open</dt><dd>monitor hotplug &amp; first-boot polish</dd>
       </dl>
     </li>
-    <li class="course mute m">
+    <li class="course play m">
       <h3 class="course-name">Agents</h3>
       <div class="course-body">
-        <p>A workstation where AI coding harnesses are expected tenants, with the tooling they need and the boundaries they should have.</p>
+        <p>A workstation where AI coding harnesses are expected tenants. Crush 0.100.0 is packaged and running, with Omarchy and OmakaseBSD agent skills wired in; kernel-enforced boundaries come next.</p>
       </div>
-      <span class="course-tag">planned · then</span>
+      <span class="course-tag">now · in progress</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd><code>pledge(2)</code> &amp; <code>unveil(2)</code> ground rules</dd>
-        <dt>open</dt><dd>harness packaging &amp; sandbox profiles</dd>
+        <dt>decided</dt><dd>Crush 0.100.0 port, agent skills, <code>pledge(2)</code> &amp; <code>unveil(2)</code> ground rules</dd>
+        <dt>open</dt><dd>harness sandbox profiles</dd>
       </dl>
     </li>
     <li class="course mute">
@@ -196,7 +196,7 @@
       <div class="course-body">
         <p>Secure by default works best with fewer defaults. Less running, less installed, less to patch.</p>
       </div>
-      <span class="course-tag">planned · then</span>
+      <span class="course-tag">planned · next</span>
       <dl class="course-ledger">
         <dt>decided</dt><dd>fewer running services on a laptop install</dd>
         <dt>open</dt><dd>exact trim list against upstream sets</dd>
@@ -210,7 +210,7 @@
   <div class="statement-cols">
     <p>Coding agents read your files, install packages and execute what they write. Most of them run on systems designed around the assumption that whoever types a command meant it.</p>
     <p>OpenBSD has a different habit. With <a href="https://man.openbsd.org/pledge.2"><code>pledge(2)</code></a> a program promises what it will do; with <a href="https://man.openbsd.org/unveil.2"><code>unveil(2)</code></a> it declares which paths it may ever see. Break the promise and the kernel ends the program. Privilege separation, W^X and signed releases are the background, not the feature list.</p>
-    <p>That's the ground we want agent tooling to stand on: hand an agent a terminal without handing it your home directory. It's planned, not built, and it's the reason this distribution exists on OpenBSD and not somewhere easier.</p>
+    <p>That's the ground our agent tooling stands on: Crush is already packaged and running, and sandbox profiles to hand an agent a terminal without handing it your home directory are next. It's the reason this distribution exists on OpenBSD and not somewhere easier.</p>
   </div>
 </section>
 
@@ -252,11 +252,10 @@
     <p class="sec-note">In order. The highlighted line is where we are.</p>
   </div>
   <ol class="track">
-    <li class="t-now"><span class="t-ver">0.1</span><span class="t-what">An image that boots in QEMU, asks only for a passphrase and produces an encrypted, bootable system.</span><span class="t-state">now</span></li>
-    <li><span class="t-ver">0.1</span><span class="t-what">Wifi with bundled firmware, proven on real hardware.</span><span class="t-state">queued</span></li>
-    <li><span class="t-ver">0.1</span><span class="t-what">The front-end with the full question set.</span><span class="t-state">queued</span></li>
-    <li class="t-later"><span class="t-ver">next</span><span class="t-what">The desktop layer: packages, configuration and a first-boot setup.</span><span class="t-state">planned</span></li>
-    <li class="t-later"><span class="t-ver">then</span><span class="t-what">Agent support and a thinner base.</span><span class="t-state">planned</span></li>
+    <li><span class="t-ver">0.1</span><span class="t-what">An image that boots in QEMU, installs encrypted single-disk or RAID 1C mirror, and passes automated boot tests.</span><span class="t-state">done</span></li>
+    <li><span class="t-ver">0.1</span><span class="t-what">Full question front-end and wifi with bundled firmware, tested on real hardware.</span><span class="t-state">done</span></li>
+    <li class="t-now"><span class="t-ver">next</span><span class="t-what">The desktop layer: Hyprland 0.57.2, Omarchy shell, Crush, and signed packages at <code>pkg.omakasebsd.org</code>.</span><span class="t-state">now</span></li>
+    <li class="t-later"><span class="t-ver">then</span><span class="t-what">Agent sandbox profiles (<code>pledge</code>/<code>unveil</code>) and a thinner base.</span><span class="t-state">planned</span></li>
   </ol>
 </section>
 
@@ -264,8 +263,8 @@
   <div class="man-sec">
     <h2 id="bugs-h" class="man-name">BUGS</h2>
     <div class="man-body">
-      <p class="big">Nothing is buildable yet. This page is ahead of the code.</p>
-      <p>Installs are tested in QEMU over a serial console, but wifi can't be tested in a VM. If you have a laptop and some patience, that's where you come in.</p>
+      <p class="big">The installer, Hyprland, Omarchy and Crush run on real hardware, with rough edges.</p>
+      <p>Automated installs run in QEMU over a serial console, and the installer, encrypted root, wifi, Hyprland, Omarchy and Crush are now running on real hardware too. If you want to build an image or test on your own laptop, follow the repo and file what breaks.</p>
       <div class="actions">
         <a class="btn btn-solid" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       </div>
