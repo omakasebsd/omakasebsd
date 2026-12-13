@@ -67,6 +67,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the password prompt; the installer sets that up for the first console.
   Until the shell has drawn the lock, a second or two, Hyprland's key
   bindings are live.
+- The password given at the lock also unlocks gnome-keyring's login
+  keyring, which programs such as Flare keep their secrets in; with no
+  PAM, `quickshell-bsdauth` does what `pam_gnome_keyring` does
+  elsewhere. It tells a running daemon over its control socket or starts
+  one, and the daemon creates the keyring with that password the first
+  time. A password changed with passwd(1) is not passed on: the keyring
+  keeps the old one and asks for it.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
 - Not working yet in Omarchy: notifications sent by Omarchy's scripts (`busctl`), network and
   Bluetooth panels, a live theme switch reaching the shell, and everything

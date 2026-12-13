@@ -6,7 +6,7 @@ GH_PROJECT =	quickshell
 GH_COMMIT =	2b4501a282689792b62e94f3fb30d8f512324fe6
 DISTNAME =	quickshell-0.3.2pl7
 PKGNAME =	quickshell-0.3.2pl7
-REVISION =	1
+REVISION =	2
 
 CATEGORIES =	wayland x11
 
@@ -64,6 +64,7 @@ NO_TEST =	Yes
 
 post-build:
 	${CC} ${CFLAGS} -o ${WRKBUILD}/quickshell-bsdauth \
+	    -DGNOME_KEYRING_DAEMON=\"${LOCALBASE}/bin/gnome-keyring-daemon\" \
 	    ${FILESDIR}/quickshell-bsdauth.c
 
 # setgid auth by the packing list, as auth_userokay(3) needs
