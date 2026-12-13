@@ -49,4 +49,7 @@ fi
 
 . "$OMARCHY_PATH/default/uwsm/default"
 
-exec dbus-run-session -- start-hyprland "$@"
+# GTK's light or dark mode follows the theme. Changing the theme sets it,
+# but the first theme was set before there was a session bus to set it on.
+exec dbus-run-session -- sh -c 'omarchy-theme-set-gnome; exec start-hyprland "$@"' \
+    start-omarchy "$@"

@@ -21,7 +21,12 @@ MODPY_BUILDDEP =	No
 # Omarchy's scripts are bash and written against the GNU tools. They find
 # those under their usual names in ${COMPAT_DIR}, which only an Omarchy
 # session has on its PATH.
-RUN_DEPENDS =	fonts/jetbrains-mono \
+#
+# GTK programs take the theme's light or dark mode from GSettings, which
+# needs dconf to reach them, and libadwaita takes it only from the portal.
+RUN_DEPENDS =	devel/dconf \
+		devel/gsettings-desktop-schemas \
+		fonts/jetbrains-mono \
 		fonts/nerd-fonts/symbolsonly \
 		graphics/ImageMagick \
 		lang/gawk \
@@ -29,6 +34,7 @@ RUN_DEPENDS =	fonts/jetbrains-mono \
 		net/socat \
 		shells/bash \
 		sysutils/coreutils \
+		sysutils/flatpak/xdg-desktop-portal-gtk \
 		sysutils/flock \
 		sysutils/ggrep \
 		sysutils/inotify-tools \

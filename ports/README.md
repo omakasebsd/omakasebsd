@@ -74,6 +74,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   one, and the daemon creates the keyring with that password the first
   time. A password changed with passwd(1) is not passed on: the keyring
   keeps the old one and asks for it.
+- GTK programs follow the theme's light or dark mode, also when the theme
+  changes while they run. `start-omarchy` applies it to GSettings once the
+  session bus is up (Omarchy's first theme is set before there is one),
+  and the port depends on dconf, which carries GSettings to other
+  programs, and on `xdg-desktop-portal-gtk`: libadwaita, and browsers,
+  read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
 - Not working yet in Omarchy: notifications sent by Omarchy's scripts (`busctl`), network and
   Bluetooth panels, a live theme switch reaching the shell, and everything
