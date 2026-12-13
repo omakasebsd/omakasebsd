@@ -43,7 +43,8 @@ the feature set of version 0.1 (the first milestone), for amd64:
   skipped if ethernet has link; username and one password, reused as the disk
   passphrase; target disk only if there is more than one, plus one "this
   erases the disk" confirmation), then zero-touch;
-- full disk encryption by default (softraid CRYPTO), not opt-in;
+- full disk encryption by default (softraid CRYPTO), not opt-in; two disks
+  of the same size become an encrypted mirror (softraid RAID 1C) by default;
 - wifi works out of the box: firmware bundled on the image, loaded in the
   installer, installed to the target;
 - offline install: sets on the image, wifi credentials carried into the

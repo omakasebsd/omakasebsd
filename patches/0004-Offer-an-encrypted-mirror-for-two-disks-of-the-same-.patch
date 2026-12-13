@@ -1,0 +1,123 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Sun, 13 Dec 2026 18:53:02 +0100
+Subject: [PATCH] Offer an encrypted mirror for two disks of the same size
+
+If there are exactly two disks to install to and they have the same
+size, omakase offers to mirror them and makes that the default answer of
+the disk question. Installing to one of them stays possible. The
+confirmation names both disks.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ distrib/miniroot/omakase.sh | 48 ++++++++++++++++++++++++++++++-------
+ 1 file changed, 40 insertions(+), 8 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index f0923c4..61ca9e1 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -5,7 +5,7 @@
+ # Ask the few questions that cannot be decided for the user, write the
+ # answers to an autoinstall(8) response file and hand over to the unattended
+ # installer, which installs from the sets on the install media onto an
+-# encrypted root disk and reboots.
++# encrypted root disk, or onto an encrypted mirror of two disks, and reboots.
+ 
+ VNAME=$(sysctl -n kern.osrelease)
+ VERSION="${VNAME%.*}${VNAME#*.}"
+@@ -58,6 +58,13 @@ disk_info() {
+ 	echo "${_i:-unknown}${_s:+, $_s}"
+ }
+ 
++# Return the geometry of disk $1: sector size and number of sectors.
++disk_geometry() {
++	make_dev $1
++	disklabel -d $1 2>/dev/null |
++		sed -n '/^bytes\/sector: /p;/^total sectors: /p'
++}
++
+ # Find the disk with the install sets and store its name in $MEDIA.
+ find_media() {
+ 	local _d
+@@ -358,9 +365,11 @@ __EOT
+ }
+ 
+ # Pick the disk to install to and store its name in $ROOTDISK. Ask if there
+-# is more than one candidate, and always ask before erasing.
++# is more than one candidate, and always ask before erasing. Two disks of
++# the same size can mirror each other, which is then the default; the name of
++# the second disk is stored in $MIRROR.
+ ask_disk() {
+-	local _d _disks
++	local _d _disks _geom _mirror=false
+ 
+ 	for _d in $(get_disks); do
+ 		[[ $_d == "$MEDIA" ]] || _disks="$_disks $_d"
+@@ -371,22 +380,43 @@ ask_disk() {
+ 		return 1
+ 	fi
+ 
++	if (($# == 2)); then
++		_geom=$(disk_geometry $1)
++		[[ -n $_geom && $_geom == "$(disk_geometry $2)" ]] && _mirror=true
++	fi
++
+ 	echo
+ 	ROOTDISK=$1
++	MIRROR=
+ 	while (($# > 1)); do
+ 		echo "Available disks are:"
+ 		for _d in $_disks; do
+ 			echo "    $_d: $(disk_info $_d)"
+ 		done
+-		ask "Which disk do you want to install to?"
++		if $_mirror; then
++			cat <<__EOT
++The two disks have the same size and can mirror each other. The computer
++then keeps running, and still starts, if one of them fails.
++__EOT
++			ask "Which disk do you want to install to? (or 'mirror' for both)" \
++				mirror
++			[[ $resp == mirror ]] && MIRROR=$2 && break
++		else
++			ask "Which disk do you want to install to?"
++		fi
+ 		for _d in $_disks; do
+ 			[[ $_d == "$resp" ]] && ROOTDISK=$_d && break 2
+ 		done
+ 		echo "'$resp' is not one of the disks."
+ 	done
+ 
+-	echo "OmakaseBSD will be installed to $ROOTDISK ($(disk_info $ROOTDISK))."
+-	ask "ALL DATA ON $ROOTDISK WILL BE ERASED. Continue? (yes or no)" no
++	if [[ -n $MIRROR ]]; then
++		echo "OmakaseBSD will be installed to $ROOTDISK and $MIRROR, as a mirror."
++		ask "ALL DATA ON $ROOTDISK AND $MIRROR WILL BE ERASED. Continue? (yes or no)" no
++	else
++		echo "OmakaseBSD will be installed to $ROOTDISK ($(disk_info $ROOTDISK))."
++		ask "ALL DATA ON $ROOTDISK WILL BE ERASED. Continue? (yes or no)" no
++	fi
+ 	[[ $resp == yes ]]
+ }
+ 
+@@ -396,7 +426,7 @@ write_respfile() {
+ 	local _pt=whole
+ 
+ 	# Use GPT if the machine was booted via UEFI. The question is asked
+-	# twice, for the disk and for the encrypted volume on top of it.
++	# for each disk and for the encrypted volume on top.
+ 	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
+ 
+ 	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
+@@ -408,7 +438,9 @@ Setup a user = $USERNAME
+ Password for user $USERNAME = $PASSWORD
+ Which disk is the root disk = $ROOTDISK
+ Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+-New passphrase = $PASSWORD
++New passphrase = $PASSWORD${MIRROR:+
++Which disk mirrors the encrypted root disk = $MIRROR
++or (E)dit = $_pt}
+ or (E)dit = $_pt
+ or (E)dit = $_pt
+ Location of sets = disk

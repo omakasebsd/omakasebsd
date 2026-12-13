@@ -3,11 +3,13 @@
 # Drive an OmakaseBSD install over the serial console: answer the questions
 # of the installer front-end, then wait for the unattended install.
 #
-# usage: install.exp logfile login-name qemu-command ...
+# usage: install.exp logfile login-name disk-answer qemu-command ...
 #
-# The password is taken from OMAKASE_TEST_PASSWORD. The VM must have exactly
-# one disk besides the install image and be started with -no-reboot, so that
-# the installer's final reboot ends the run.
+# The password is taken from OMAKASE_TEST_PASSWORD. disk-answer is the answer
+# to the disk question, which is asked if the VM has more than one disk
+# besides the install image; an empty answer picks the default. The VM must
+# be started with -no-reboot, so that the installer's final reboot ends the
+# run.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -25,8 +27,9 @@ proc answer {what answer} {
 
 set log [lindex $argv 0]
 set user [lindex $argv 1]
+set disk [lindex $argv 2]
 log_file -noappend $log
-spawn {*}[lrange $argv 2 end]
+spawn {*}[lrange $argv 3 end]
 
 # The boot loader talks to the BIOS console, which QEMU mirrors to the serial
 # line. Switch the loader and the kernel to the serial console proper.
@@ -43,7 +46,13 @@ set timeout 120
 answer "Your login name?" $user
 answer "Password? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
 answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
-answer "WILL BE ERASED. Continue?" "yes"
+expect {
+	"Which disk do you want to install to?" { send "$disk\r"; exp_continue }
+	"WILL BE ERASED. Continue?"	{}
+	timeout		{ fail "no erase confirmation" }
+	eof		{ fail "QEMU exited before the erase confirmation" }
+}
+send "yes\r"
 
 # Everything from here on is unattended.
 set timeout 14400

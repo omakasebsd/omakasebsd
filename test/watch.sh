@@ -13,5 +13,5 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 mkdir -p "$WORK/test" "$WORK/builder"
 cd "$WORK"
-exec tail -n 20 -F test/install.log test/boot.log \
+exec tail -n 20 -F test/install.log test/boot.log test/boot-degraded.log \
     builder/install.log builder/console.log

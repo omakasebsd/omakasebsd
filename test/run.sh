@@ -2,13 +2,18 @@
 #
 # Install into a QEMU VM over the serial console and boot the result.
 #
-# usage: run.sh [install | boot | all | upstream]
+# usage: run.sh [install | boot | all | mirror | upstream]
 #
 #   install   Boot the OmakaseBSD install image, answer the installer's
 #             questions and let it install onto a fresh disk.
 #   boot      Boot the installed disk, unlock it, log in and check that the
 #             root disk is a softraid CRYPTO volume.
 #   all       install, then boot (default).
+#   mirror    Install onto two disks of the same size, taking the default
+#             answer of the disk question, the mirror. Boot the result and
+#             check that the root disk is a softraid RAID 1C volume, then
+#             boot the second disk alone and check that the system comes
+#             up on the degraded volume.
 #   upstream  Baseline: unattended, encrypted install of the stock OpenBSD
 #             install image from a response file, then boot.
 #
@@ -31,6 +36,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 T=$WORK/test
 DISK=$T/disk.qcow2
+DISK2=$T/disk2.qcow2
+DISKS=$DISK
 IMAGE=${OMAKASE_IMAGE:-$WORK/out/omakasebsd$OSREV.img}
 PORT=${OMAKASE_HTTP_PORT:-8807}
 FIRMWARE=${OMAKASE_FIRMWARE:-bios}
@@ -54,38 +61,46 @@ uefi)	[ -f "$(qemu_uefi_code)" ] || die "QEMU's UEFI firmware not found";;
 *)	die "OMAKASE_FIRMWARE must be 'bios' or 'uefi'";;
 esac
 
-# Print the QEMU arguments to boot the target disk, or with an install image
-# $1, to boot that with the target disk as first disk (sd0). The BIOS only
-# boots the disk with the lowest boot index.
+# Print the QEMU arguments to boot the target disks $DISKS, or with an
+# install image $1, to boot that with the target disks as first disks (sd0,
+# sd1). The BIOS only boots the disk with the lowest boot index.
 qemu_args() {
 	[ $FIRMWARE = bios ] || echo "-drive if=pflash,format=raw,readonly=on,file=$(qemu_uefi_code)
 	    -drive if=pflash,format=raw,file=$T/uefi-vars.fd"
 	echo "$(qemu_accel) -m 2048 -smp 2 -nographic -no-reboot
 	    -device virtio-rng-pci
-	    $NET
-	    -drive if=none,id=hd0,format=qcow2,file=$DISK
-	    -device virtio-blk-pci,drive=hd0,bootindex=1"
+	    $NET"
+	_i=1
+	for _d in $DISKS; do
+		echo "-drive if=none,id=hd$_i,format=qcow2,file=$_d
+		    -device virtio-blk-pci,drive=hd$_i,bootindex=$_i"
+		_i=$((_i + 1))
+	done
 	[ $# -eq 0 ] ||
 		echo "-drive if=none,id=inst,format=raw,readonly=on,file=$1
 		    -device virtio-blk-pci,drive=inst,bootindex=0"
 }
 
-# Create an empty target disk and, for UEFI, an empty variable store.
-new_disk() {
+# Create empty target disks $DISKS and, for UEFI, an empty variable store.
+new_disks() {
 	mkdir -p "$T"
-	rm -f "$DISK" "$T/uefi-vars.fd"
-	qemu-img create -q -f qcow2 "$DISK" 20G
+	rm -f "$DISK" "$DISK2" "$T/uefi-vars.fd"
+	for _d in $DISKS; do
+		qemu-img create -q -f qcow2 "$_d" 20G
+	done
 	[ $FIRMWARE = bios ] ||
 		cp "$(dirname "$(qemu_uefi_code)")/edk2-i386-vars.fd" \
 		    "$T/uefi-vars.fd"
 }
 
+# Install onto $DISKS, giving answer $1 to the disk question, which is only
+# asked if there is more than one disk.
 install() {
 	[ -f "$IMAGE" ] || die "$IMAGE not found; run build/image.sh"
 
-	new_disk
+	new_disks
 	# shellcheck disable=SC2046
-	expect "$ROOT/test/install.exp" "$T/install.log" "$TEST_USER" \
+	expect "$ROOT/test/install.exp" "$T/install.log" "$TEST_USER" "${1-}" \
 	    $QEMU $(qemu_args "$IMAGE")
 }
 
@@ -93,7 +108,7 @@ upstream_install() {
 	_img=$OPENBSD_ARCH/install$OSREV.img
 	"$ROOT/scripts/fetch.sh" "$_img"
 
-	new_disk
+	new_disks
 	# Questions that are not listed get the installer's default answer.
 	# Upstream's install image carries no SHA256.sig for its sets (the
 	# image as a whole is signed instead, and fetch.sh has checked it),
@@ -127,17 +142,31 @@ EOF
 	trap - EXIT
 }
 
+# Boot $DISKS and expect the root disk to be a softraid volume of level $1
+# in state $2. The console log goes to $3.
 boot() {
-	[ -f "$DISK" ] || die "$DISK not found; run 'install' first"
+	for _d in $DISKS; do
+		[ -f "$_d" ] || die "$_d not found; run the install first"
+	done
 
 	# shellcheck disable=SC2046
-	expect "$ROOT/test/boot.exp" "$T/boot.log" $QEMU $(qemu_args)
+	expect "$ROOT/test/boot.exp" "$T/${3:-boot.log}" "${1:-CRYPTO}" \
+	    "${2:-Online}" $QEMU $(qemu_args)
+}
+
+mirror() {
+	DISKS="$DISK $DISK2"
+	install ''
+	boot RAID1C Online
+	DISKS=$DISK2
+	boot RAID1C Degraded boot-degraded.log
 }
 
 case ${1-all} in
 install)	install;;
 boot)		boot;;
 all)		install; boot;;
+mirror)		mirror;;
 upstream)	upstream_install; boot;;
-*)		die "usage: run.sh [install | boot | all | upstream]";;
+*)		die "usage: run.sh [install | boot | all | mirror | upstream]";;
 esac

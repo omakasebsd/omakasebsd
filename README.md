@@ -40,6 +40,9 @@ for you:
   - target disk, only if there is more than one, plus one "this erases the
     disk" confirmation
 - **Full disk encryption by default** (softraid CRYPTO), not opt-in.
+- **Two disks of the same size become an encrypted mirror** (softraid
+  RAID 1C) by default: the computer keeps running, and still starts, if one
+  of them fails. Installing to just one of them stays a choice.
 - **Wifi works out of the box.** Firmware is bundled on the install image,
   loaded in the installer and installed to the target.
 - **Offline install.** The sets are on the image, so the install itself never
@@ -71,6 +74,8 @@ OpenBSD's base sets unmodified for now.
 2. **Encryption on by default**: the 8.0 installer already supports a
    passphrase-encrypted root disk in unattended mode (it feeds the passphrase
    to `bioctl -s`), so the front-end only has to always ask for it.
+   For the mirror, a small patch adds one question to the unattended
+   install: which disk mirrors the encrypted root disk.
 3. **Wifi firmware**: firmware files are bundled on the image, copied into the
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
    the target. The installer scans, shows a network picker and writes
@@ -87,6 +92,19 @@ OpenBSD's base sets unmodified for now.
   tests. Wifi cannot be tested in a VM and needs real hardware.
 - **Signing**: the image and the site set are to be signed with our own
   `signify(1)` keys (not done yet).
+
+## Replacing a failed disk of a mirror
+
+The installer does not help here; this is plain softraid. `bioctl softraid0`
+shows the volume as `Degraded`. Partition the new disk like the old one (a
+`RAID` partition spanning the OpenBSD area), rebuild onto it and, when the
+rebuild is done, make it bootable. With `sd1` as the new disk and `sd2` as
+the volume:
+
+    fdisk -iy sd1                 # on a UEFI machine: fdisk -gy -b 532480 sd1
+    echo 'RAID *' | disklabel -w -A -T- sd1
+    bioctl -R sd1a sd2
+    installboot sd2
 
 ## Later: the desktop layer
 

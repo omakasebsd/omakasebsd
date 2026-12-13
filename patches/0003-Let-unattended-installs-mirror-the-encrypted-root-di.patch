@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Sun, 13 Dec 2026 18:53:02 +0100
+Subject: [PATCH] Let unattended installs mirror the encrypted root disk
+
+With a second disk named in the response file, the root disk becomes a
+softraid RAID 1C volume on both disks instead of a CRYPTO volume on one.
+The question is only asked in unattended installs that encrypt the root
+disk; the default is no mirror.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub | 26 +++++++++++++++++++++-----
+ 1 file changed, 21 insertions(+), 5 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 1c31ca7..ba28749 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3123,7 +3123,7 @@ pick_keydisk() {
+ }
+ 
+ encrypt_root() {
+-	local _args _chunk=$ROOTDISK
++	local _args _chunk=$ROOTDISK _d _level=C _mirror
+ 
+ 	[[ $MDBOOTSR == y ]] || return
+ 
+@@ -3154,13 +3154,29 @@ encrypt_root() {
+ 		esac
+ 	done
+ 
+-	echo "\nConfiguring the crypto chunk $_chunk...\n"
+-	md_prep_fdisk $_chunk
+-	echo 'RAID *' | disklabel -w -A -T- $_chunk
++	# An unattended install can mirror the encrypted root disk onto a
++	# second disk; either disk boots the system if the other one fails.
++	if $AI; then
++		ask 'Which disk mirrors the encrypted root disk?' none
++		if [[ $resp != none ]]; then
++			_mirror=$(get_dkdev_name "$resp")
++			[[ -n $_mirror && $_mirror != $ROOTDISK ]] ||
++				err_exit "$resp cannot mirror $ROOTDISK."
++			make_dev $_mirror || exit
++			_level=1C
++		fi
++	fi
++
++	for _d in $_chunk $_mirror; do
++		echo "\nConfiguring the crypto chunk $_d...\n"
++		md_prep_fdisk $_d
++		echo 'RAID *' | disklabel -w -A -T- $_d
++	done
+ 
+ 	# Standard input is ignored in interactive mode.
+ 	print -r -- "$_passphrase" |
+-		bioctl -Cforce -cC -l${_chunk}a $_args softraid0 >/dev/null
++		bioctl -Cforce -c$_level -l${_chunk}a${_mirror:+,${_mirror}a} \
++		    $_args softraid0 >/dev/null
+ 	unset _passphrase
+ 
+ 	# No volumes existed before asking, but we just created one.

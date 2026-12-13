@@ -99,6 +99,7 @@ collide; set `OMAKASE_SSH_PORT` and `OMAKASE_HTTP_PORT` to tell them apart.
     test/run.sh             # install, then boot
     test/run.sh install
     test/run.sh boot
+    test/run.sh mirror
     test/run.sh upstream
 
 `install` boots the OmakaseBSD image in QEMU, switches to the serial console,
@@ -107,11 +108,17 @@ and waits for the unattended install onto a fresh 20G disk. `boot` starts the
 installed disk, enters the passphrase, logs in as root and checks that `/` is
 on a softraid CRYPTO volume.
 
+`mirror` installs onto two 20G disks, taking the default answer of the disk
+question, the mirror. It boots the result and checks that `/` is on a
+softraid RAID 1C volume, then boots the second disk alone and checks that
+the system comes up on the degraded volume.
+
 `upstream` is the baseline: the same checks against the stock OpenBSD install
 image, driven by an `autoinstall(8)` response file served over HTTP. Use it
 to tell our bugs from upstream behaviour, and when moving to a new release.
 
-Console logs are in `work/test/install.log` and `work/test/boot.log`. To
+Console logs are in `work/test/install.log`, `work/test/boot.log` and
+`work/test/boot-degraded.log`. To
 watch the consoles live, run `test/watch.sh` in a second terminal (on macOS:
 `open -a Terminal test/watch.sh`).
 
@@ -121,8 +128,8 @@ the offline path of the installer.
 
 Not covered: wifi (QEMU has no wifi adapter; the picker has only been run
 against made-up scan output), the keyboard layout question (not asked on a
-serial console) and the disk question (the VM has one disk). Those need a
-real machine.
+serial console) and picking one of several disks (only the mirror answers
+the disk question). Those need a real machine.
 
 ## Moving to a new OpenBSD release
 
