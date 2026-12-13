@@ -112,8 +112,9 @@ OpenBSD's base sets unmodified for now.
    the target. The installer scans, shows a network picker and writes
    `hostname.if` with `join`.
 4. **Sets on the image**, like upstream's `installXX.img`.
-5. **Packages on the image**: Hyprland, Crush, Kitty and Firefox (with
-   uBlock Origin) with everything they depend on are bundled as package files, and a small patch has the
+5. **Packages on the image**: Hyprland, Crush, Kitty, Firefox (with
+   uBlock Origin) and Flare (a Signal client) with everything they depend
+   on are bundled as package files, and a small patch has the
    installer add them to the new system at the end of the install, without
    a network. Log in on the console and run `start-hyprland`.
 6. **Desktop or server**: for a server the front-end deselects the `x*` sets
