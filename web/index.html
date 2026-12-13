@@ -60,7 +60,7 @@
       <span class="set-meta">openbsd 8.0 · amd64</span>
     </div>
     <div class="mixer" role="tablist" aria-label="Layers of the distribution">
-      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · working" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works — tested in QEMU and on real hardware.">
+      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · working" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.">
         <span class="ch-name">first boot</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
       <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · working" data-state="active" data-text="Full disk encryption is the default: softraid CRYPTO on one disk, or an encrypted RAID 1C mirror on two. One password unlocks the disk and your account.">
@@ -69,7 +69,7 @@
       <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · working" data-state="active" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after. Tested on real hardware.">
         <span class="ch-name">network</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="now · in progress" data-state="active" data-text="Hyprland 0.57.2 and Omarchy (Quickshell bar, dock, lockscreen, themes) packaged for OpenBSD and running on real Intel GPU hardware.">
+      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="now · in progress" data-state="active" data-text="Hyprland 0.57.2 and Omarchy (Quickshell bar, dock, lockscreen, themes) are packaged for OpenBSD and running on Intel GPU hardware.">
         <span class="ch-name">desktop</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
       <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="now · in progress" data-state="active" data-text="Crush 0.100.0 and Omarchy/OmakaseBSD agent skills are packaged and running; pledge(2) and unveil(2) sandbox profiles are next.">
@@ -81,7 +81,7 @@
     </div>
     <div class="ch-panel" id="ch-panel" role="tabpanel" aria-live="polite">
       <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag tag-live">0.1 · working</span></p>
-      <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works — tested in QEMU and on real hardware.</p>
+      <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.</p>
     </div>
     <div class="strip" aria-hidden="true">
       <span class="strip-run">playing</span>
@@ -150,7 +150,7 @@
     <li class="course play m">
       <h3 class="course-name">Encryption</h3>
       <div class="course-body">
-        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up — and with two matching disks, an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life.</p>
+        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up, and with two matching disks it builds an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life.</p>
       </div>
       <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
@@ -264,7 +264,7 @@
     <h2 id="bugs-h" class="man-name">BUGS</h2>
     <div class="man-body">
       <p class="big">The installer, Hyprland, Omarchy and Crush run on real hardware, with rough edges.</p>
-      <p>Automated installs run in QEMU over a serial console, and the installer, encrypted root, wifi, Hyprland, Omarchy and Crush are now running on real hardware too. If you want to build an image or test on your own laptop, follow the repo and file what breaks.</p>
+      <p>Automated installs run in QEMU over a serial console, and the full stack now runs on real hardware too. If you want to build an image or test on your own laptop, follow the repo and file what breaks.</p>
       <div class="actions">
         <a class="btn btn-solid" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       </div>
