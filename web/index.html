@@ -37,6 +37,7 @@
     <a href="#menu">the menu</a>
     <a href="#agents">agents</a>
     <a href="#first-boot">0.1</a>
+    <a href="#install">install</a>
     <a href="#roadmap">roadmap</a>
   </nav>
   <a class="btn btn-line bar-cta" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
@@ -48,8 +49,8 @@
     <h1 id="hero-title" class="display"><span class="g">OpenBSD.</span><span class="m">Chef's choice.</span></h1>
     <p class="lede">OmakaseBSD is being built to take the most careful operating system there is and serve it finished: an encrypted, offline install with working wifi, a desktop ready when you log in, and a system designed as a safe home for AI coding agents.</p>
     <div class="actions">
-      <a class="btn btn-solid" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
-      <a class="btn-text" href="#menu">read the menu <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" class="fill"/></svg></a>
+      <a class="btn btn-solid" href="https://github.com/omakasebsd/omakasebsd/releases">download image <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+      <a class="btn-text" href="#install">usb install <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" class="fill"/></svg></a>
     </div>
   </div>
 
@@ -244,6 +245,40 @@
       </tbody>
     </table>
   </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-h">
+  <div class="sec-head">
+    <h2 id="install-h" class="sec-title">Write a USB drive</h2>
+    <p class="sec-note">Download <code>omakasebsd80.img</code> from the public repository and write it raw to a USB stick.</p>
+  </div>
+  <div class="install-lead">
+    <a class="btn btn-solid" href="https://github.com/omakasebsd/omakasebsd/releases">github releases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+    <p>Source and build scripts live at <a href="https://github.com/omakasebsd/omakasebsd">github.com/omakasebsd/omakasebsd</a>.</p>
+  </div>
+  <div class="install-grid">
+    <div class="install-os">
+      <h3>Linux</h3>
+      <p>Find your USB device with <code>lsblk</code> (for example <code>/dev/sdX</code>), unmount any mounted partitions, then write the image:</p>
+      <pre class="install-cmd">sudo dd if=omakasebsd80.img of=/dev/sdX bs=1M status=progress conv=fsync</pre>
+    </div>
+    <div class="install-os">
+      <h3>macOS</h3>
+      <p>Find the disk number with <code>diskutil list</code>, unmount it, and write to the raw <code>rdisk</code> device:</p>
+      <pre class="install-cmd">diskutil unmountDisk /dev/diskN
+sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
+    </div>
+    <div class="install-os">
+      <h3>OpenBSD</h3>
+      <p>Check the disk name with <code>sysctl hw.disknames</code> (for example <code>sd1</code>) and write to its whole-disk raw node:</p>
+      <pre class="install-cmd">doas dd if=omakasebsd80.img of=/dev/rsdXc bs=1m</pre>
+    </div>
+    <div class="install-os">
+      <h3>Windows</h3>
+      <p>Use <a href="https://rufus.ie/">Rufus</a> or <a href="https://etcher.balena.io/">balenaEtcher</a> to write <code>omakasebsd80.img</code> directly in DD image mode.</p>
+    </div>
+  </div>
+  <p class="install-note">Double-check the target disk name before running <code>dd</code>, because it overwrites the whole drive. Boot from the USB stick in UEFI or BIOS mode.</p>
 </section>
 
 <section class="roadmap" id="roadmap" aria-labelledby="roadmap-h">

@@ -263,6 +263,17 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .caveats { background: var(--buffer); }
 .bugs .actions { margin-top: 2rem; }
 
+/* install */
+.install { padding: clamp(4rem, 9vw, 7rem) var(--pad); border-bottom: 1px solid var(--rule); background: var(--buffer); }
+.install-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-bottom: 2.5rem; }
+.install-lead p { margin: 0; color: #cdd3ca; }
+.install-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.install-os { border: 1px solid var(--rule); background: var(--bg); padding: 1.4rem 1.6rem; }
+.install-os h3 { font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--green); margin-bottom: .8rem; }
+.install-os p { font-size: .86rem; color: #cdd3ca; margin: 0 0 .8rem; }
+.install-cmd { margin: 0; padding: .9rem 1rem; background: var(--buffer); border: 1px solid var(--rule); font-family: inherit; font-size: .8rem; line-height: 1.55; color: var(--text); overflow-x: auto; white-space: pre; }
+.install-note { margin: 1.6rem 0 0; font-size: .84rem; color: var(--dim); max-width: none; }
+
 /* footer */
 .foot { padding: 4rem var(--pad) 2.5rem; }
 .see { display: flex; flex-wrap: wrap; gap: .6rem 2.2rem; padding-top: .4rem; }
@@ -284,7 +295,7 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
   .man-sec { grid-template-columns: 1fr; gap: 1rem; }
   .man-split { grid-template-columns: 1fr; }
   .fugu { justify-self: start; }
-  .release-grid, .statement-cols { grid-template-columns: 1fr; }
+  .release-grid, .statement-cols, .install-grid { grid-template-columns: 1fr; }
   .sec-head { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
