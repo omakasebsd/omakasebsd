@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	3
+REVISION =	4
 
 CATEGORIES =	wayland x11
 
@@ -47,8 +47,9 @@ COMPAT_DIR =	${PREFIX}/libexec/omarchy/compat
 
 # What of the tree a running desktop reads. The rest is the Arch installer,
 # its tests, migrations and the manual.
-OMARCHY_PARTS =	LICENSE applications bin config default icon.png icon.txt \
-		icons install/helpers logo.svg logo.txt shell themes version
+OMARCHY_PARTS =	LICENSE applications bin config default etc/xkb icon.png \
+		icon.txt icons install/helpers logo.svg logo.txt shell themes \
+		version
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \

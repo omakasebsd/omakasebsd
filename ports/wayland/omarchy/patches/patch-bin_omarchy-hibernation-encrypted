@@ -1,0 +1,42 @@
+--- bin/omarchy-hibernation-encrypted.orig
++++ bin/omarchy-hibernation-encrypted
+@@ -2,29 +2,19 @@
+ 
+ # omarchy:summary=Check that every disk swap a hibernation image can go to is encrypted
+ 
+-SWAP_FILE="${OMARCHY_HIBERNATION_SWAP_FILE:-/swap/swapfile}"
+-FSTAB="${OMARCHY_FSTAB_PATH:-/etc/fstab}"
++# OpenBSD: ZZZ writes the image to the swap partition of the root disk, and
++# swapctl(8) lists the swap devices. A device is encrypted when it is on a
++# softraid(4) volume that encrypts, CRYPTO or RAID 1C.
++DMESG="${OMARCHY_DMESG_PATH:-/var/run/dmesg.boot}"
+ found=0
+ 
+-while IFS= read -r swap; do
+-  [[ -n $swap && $swap != /dev/zram* ]] || continue
++while read -r swap _; do
++  [[ $swap == /dev/* ]] || continue
+   found=1
+ 
+-  device=$swap
+-  if [[ -f $swap ]]; then
+-    device=$(findmnt -no SOURCE -T "$swap")
+-    device=${device%%\[*}
+-  fi
++  disk=${swap#/dev/}
++  disk=${disk%[a-p]}
++  grep -Eq "^$disk at .*<OPENBSD, SR (CRYPTO|RAID1C)," "$DMESG" 2>/dev/null || exit 1
++done < <(swapctl -l 2>/dev/null)
+ 
+-  # Every path from the swap down to a disk has to pass through a crypt mapping.
+-  lsblk -J -s -p -o NAME,TYPE "$device" 2>/dev/null | jq -e '
+-    def encrypted: .type == "crypt" or ((.children // []) as $below | $below != [] and all($below[]; encrypted));
+-    .blockdevices != [] and all(.blockdevices[]; encrypted)' >/dev/null || exit 1
+-done < <(
+-  swapon --show=NAME --noheadings --raw
+-  # The hibernation swapfile is only switched on to hibernate, and the image goes there.
+-  awk -v file="$SWAP_FILE" '$1 == file && $3 == "swap" { found = 1 } END { exit !found }' "$FSTAB" 2>/dev/null &&
+-    echo "$SWAP_FILE"
+-)
+-
+ ((found))

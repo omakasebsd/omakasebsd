@@ -1797,6 +1797,12 @@ share/omarchy/default/wireplumber/wireplumber.conf.d/alsa-soft-mixer.conf
 share/omarchy/default/xcompose
 share/omarchy/default/xdg-terminal-exec/
 share/omarchy/default/xdg-terminal-exec/hyprland-xdg-terminals.list
+share/omarchy/etc/
+share/omarchy/etc/xkb/
+share/omarchy/etc/xkb/rules/
+share/omarchy/etc/xkb/rules/evdev
+share/omarchy/etc/xkb/symbols/
+share/omarchy/etc/xkb/symbols/omarchy
 share/omarchy/icon.png
 share/omarchy/icon.txt
 share/omarchy/icons/
