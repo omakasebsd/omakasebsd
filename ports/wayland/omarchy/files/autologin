@@ -10,6 +10,21 @@ user=$1 tty=$2
 [ -n "$user" ] && [ -c "/dev/$tty" ] || { sleep 30; exit 1; }
 exec </dev/$tty >/dev/$tty 2>&1
 
+# Give the user the console's devices, the DRM devices among them, as
+# login(1) does from fbtab(5). su(1) does not.
+group=$(id -gn "$user")
+[ -r /etc/fbtab ] && while read -r line; do
+	set -- ${line%%#*}
+	[ "$1" = "/dev/$tty" ] && [ $# -ge 3 ] || continue
+	mode=$2
+	IFS=:
+	for dev in $3; do
+		[ -e "$dev" ] || continue
+		chown "$user:$group" "$dev" && chmod "$mode" "$dev"
+	done
+	unset IFS
+done </etc/fbtab
+
 start=$(date +%s)
 su -l "$user" -c 'OMARCHY_START_LOCKED=1 start-omarchy >"$HOME/.omarchy-session.log" 2>&1'
 
