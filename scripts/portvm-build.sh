@@ -18,13 +18,13 @@ MIRROR=$(cat /etc/installurl)
 PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprlang wayland/hyprland-protocols wayland/hyprcursor
     wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
-    wayland/quickshell devel/crush www/omakasebsd-firefox"
+    wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox"
 
 DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
     libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
-    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip wayland
+    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
     qt6-qtwayland vulkan-headers firefox"
