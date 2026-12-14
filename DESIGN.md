@@ -199,11 +199,13 @@ Components feel like hardware-console switches and terminal tables: crisp 1px ed
 
 ## Logo
 
-The mark is an original pixel fugu (`web/logo.svg`, `web/favicon.svg`): phosphor green body, amber belly, magenta tail, square cells. It rests puffed; the header mark bursts once on hover or focus, and the `fugu(6)` figure puffs, bursts and reassembles on the clock. Reduced motion leaves it still. The amber belly is the one static use of Cue Amber.
+The mark is an original pixel fugu (`web/logo.svg`, `web/favicon.svg` for the header mark): phosphor green body, amber belly, magenta tail, square cells. It rests puffed; the header mark bursts once on hover or focus, and the `fugu(6)` figure puffs, bursts and reassembles on the clock. Reduced motion leaves it still. The amber belly is the one static use of Cue Amber.
 
-`web/avatar.png` is `web/logo.svg` on black at 560×560, drawn at two pixels per unit with a 30 px margin, for the GitHub organization avatar. Regenerate it after changing the logo:
+`web/logo-static.png` is the official logo wherever the animated mark does not fit: the fugu caught mid-burst, 600×600 on black, in the palette's green, amber, magenta and white. It is the GitHub organization avatar (uploaded by hand, GitHub has no API for that). `web/favicon.png` (64 px) and `web/apple-touch-icon.png` (180 px) are scaled from it. Regenerate them after changing it:
 
-    magick -background black -density 192 web/logo.svg -depth 8 -bordercolor black -border 30 web/avatar.png
+    magick web/logo-static.png -filter box -resize 64x64 -strip web/favicon.png
+    magick web/logo-static.png -filter box -resize 180x180 -strip web/apple-touch-icon.png
+    oxipng -o max --strip all -Z web/favicon.png web/apple-touch-icon.png
 
 ## Do's and Don'ts
 
