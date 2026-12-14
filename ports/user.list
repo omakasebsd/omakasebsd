@@ -1,6 +1,6 @@
 # Users and groups our ports create, in the format of the ports tree's
 # infrastructure/db/user.list. pkg_create(1) refuses a user or group that
-# is not listed there, so scripts/ports.sh and scripts/portvm-build.sh
-# add these lines to the tree's list before building. Our IDs count down
-# from 990; OpenBSD's count up and reach 905 in 8.0.
+# is not listed there, so scripts/ports.sh adds these lines to the
+# tree's list before building. Our IDs count down from 990; OpenBSD's
+# count up and reach 905 in 8.0.
 990 _zakura		_zakura		net/zakura

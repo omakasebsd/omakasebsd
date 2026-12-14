@@ -35,8 +35,9 @@ at once (each takes 2 cores and 2 GB).
   that needs protecting there. Swap is encrypted by OpenBSD anyway.
   Someone with access to the running server is not stopped by this, and an
   attacker who can change the unencrypted system could capture the
-  passphrase at the next unlock. The package signing key does not belong on
-  the box either way (see "Package repository" in `HACKING.md`).
+  passphrase at the next unlock. The package signing key is on the box,
+  protected by its passphrase: packages are signed only here (see "Package
+  repository" in `HACKING.md`).
 - **A disk can fail.** Either disk boots the system and holds all of
   `/data`, so the server keeps running, and comes back after a reboot,
   with one disk. Hetzner replaces a failed disk on request; then rebuild

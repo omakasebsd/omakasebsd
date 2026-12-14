@@ -24,8 +24,8 @@
 #
 # The secret key is $PKG_KEY, by default
 # ~/.config/omakasebsd/omakasebsd-<rel>-pkg.sec; it is never in a
-# repository. pkg_sign(1) signs with it in place; one machine signs for
-# every architecture.
+# repository. pkg_sign(1) signs with it in place. Packages are signed only
+# on the build server, for every architecture.
 #
 # The repository holds one commit: every publish replaces it, because the
 # history of binary packages is of no use and would only grow.

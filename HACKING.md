@@ -213,25 +213,33 @@ the domain, so https fails. `pkg_add` checks the packages' signatures. It holds 
 what `ports/` builds; everything else comes from OpenBSD's mirrors.
 `site/usr/local/sbin/omakase-update` lists ours first in `PKG_PATH`.
 
-Once, on the OpenBSD build machine, make the signing key and keep a backup of
-it and its passphrase off that machine. The name has to end in `-pkg`, or
-`pkg_add` does not accept the signatures.
+Packages are signed only on the build server (`BUILDBOX.md`), by
+`scripts/pkg-publish.sh`, which runs there. The signature is inside each
+`.tgz` (`pkg_sign -s signify2`, as with `signify -zS`); there are no
+separate signature files. To check one by hand:
 
-    doas signify -G -p /etc/signify/omakasebsd-80-pkg.pub \
-        -s /etc/signify/omakasebsd-80-pkg.sec
+    signify -zV -p signify/omakasebsd-80-pkg.pub -x foo-1.0.tgz -m /dev/null
 
-The public key belongs in `site/etc/signify/`. To publish, with the ports
-built on that machine:
+Once per release, on the build server, make the signing key, with a
+passphrase, and keep a backup of it and its passphrase off that machine.
+The name has to end in `-pkg`, or `pkg_add` does not accept the signatures.
 
-    export OMAKASE_BUILD_HOST=<ssh name>
-    scripts/repo.sh build      # needs doas there; watch /home/build.log
-    scripts/repo.sh fetch
-    scripts/repo.sh sign       # asks for the passphrase
-    scripts/repo.sh publish
+    mkdir -p ~/.config/omakasebsd
+    signify -G -p signify/omakasebsd-80-pkg.pub \
+        -s ~/.config/omakasebsd/omakasebsd-80-pkg.sec
 
-`publish` replaces the packages of the current release and architecture and
-keeps the other releases. The repository keeps one commit. GitHub limits a
-file to 100 MB and the site to about 1 GB.
+`PKG_KEY` names another secret key. The public key is committed in
+`signify/`; an installed system needs it in `/etc/signify/`. To publish,
+after `scripts/ports.sh build` on the build server:
+
+    scripts/pkg-publish.sh -n   # build the site in work/pkg-site, no push
+    scripts/pkg-publish.sh      # sign, build the site and push; asks for
+                                # the key's passphrase
+
+It signs the packages of every architecture in `work/packages/*/ours/`
+and replaces the whole site with them: packages of other releases are not
+kept. The repository keeps one commit. GitHub limits a file to 100 MB and
+the site to about 1 GB.
 
 ## Moving to a new OpenBSD release
 
@@ -258,6 +266,6 @@ file to 100 MB and the site to about 1 GB.
 - The timezone: there is deliberately no question. It is UTC unless the
   install is online and OpenBSD's mirror service guesses it; detecting it on
   the installed system is future work.
-- Signing the image and our own packages with our own key.
+- Signing the image with our own key.
 - The desktop: Hyprland is installed but not configured, not started at
   login, and has not been seen working on real hardware.

@@ -127,11 +127,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   pkg_create(1) checks; `ports/user.list` has our users and the build
   scripts add them to the tree's list.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
-  machine it runs on, an OmakaseBSD machine, and publishes them to
+  build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the
   `omakasebsd/pkg` repository on GitHub). The public key is
   `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
-  it in `/etc/signify/`.
+  it in `/etc/signify/`. See "Package repository" in `HACKING.md`.
 
 ## Known gaps
 
@@ -166,12 +166,6 @@ earlier ones installed. A package that is already installed in the same
 version is replaced. That order is the order of the table above. The
 package files end up in `work/packages/<arch>/ours/`, and the build logs in
 `work/ports-log/`.
-
-`scripts/repo.sh build` is a second way, for the package repository: it
-copies `ports/` to another OmakaseBSD machine over ssh and runs
-`scripts/portvm-build.sh` there as root, which builds in
-`/usr/ports/mystuff` and writes `/etc/mk.conf`. See "Package repository" in
-`HACKING.md`.
 
 To work on a single port, `make` runs make(1) in its directory with the
 same settings:
