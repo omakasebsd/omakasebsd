@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 10:07:30 +0100
+Subject: [PATCH] Install the binary patches of the release during the install
+
+Until now the new system only listed the missing binary patches on its
+first boot (upstream's "syspatch -c" in rc.firsttime), so it came up
+unpatched and needed a syspatch run and another reboot.
+
+The installer now runs syspatch(8) in the new system after it has
+relinked the kernel. syspatch takes the kernel to patch from
+kern.osversion and relinks it with reorder_kernel(8), which both see the
+install kernel there, so it runs a copy that names the installed kernel
+and relinks that one. It runs again when syspatch has updated itself.
+Without a network it fails and the install goes on; the check on the
+first boot then still lists the patches.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub | 52 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 52 insertions(+)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index c10eccd..7077a56 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3069,6 +3069,56 @@ __EOT
+ 	    "'doas unlock-data'.\n" >>/mnt/etc/motd
+ }
+ 
++# Install the binary patches for the release into the new system, which runs
++# kernel $1, so that it starts out patched; rc.firsttime still lists those
++# that could not be installed, for example without a network. syspatch(8)
++# patches the objects of the kernel that kern.osversion names and relinks it
++# with reorder_kernel(8), both of which see the install kernel here. So run a
++# copy of it that patches the objects of kernel $1, which the installer has
++# just unpacked and relinked, and relinks that kernel again. syspatch exits
++# with 2 when it has nothing to install, and also when it has updated itself
++# and must run again for the rest.
++install_syspatches() {
++	local _kernel=$1 _sum _rc
++
++	[[ $MODE == install && $ARCH == @(amd64|arm64|i386) &&
++	    -x /mnt/usr/sbin/syspatch &&
++	    -d /mnt/usr/share/relink/kernel/$_kernel ]] || return 0
++
++	cat >/mnt/tmp/syspatch-relink <<__EOT
++exec >/dev/null 2>&1
++cd /usr/share/relink/kernel/$_kernel
++make newbsd
++[ -f /etc/bsd.re-config ] && config -e -c /etc/bsd.re-config -f bsd
++make newinstall
++__EOT
++
++	echo "Installing binary patches..."
++	while :; do
++		_sum=$(sha256 -q /mnt/usr/sbin/syspatch)
++		sed -e "s,\$(sysctl -n kern.osversion),$_kernel," \
++		    -e "s,/usr/libexec/reorder_kernel,/bin/ksh -e /tmp/syspatch-relink," \
++		    /mnt/usr/sbin/syspatch >/mnt/tmp/syspatch
++		# Leave a syspatch we do not know how to adapt alone.
++		if grep -q -e kern.osversion -e /usr/libexec/reorder_kernel \
++		    /mnt/tmp/syspatch; then
++			_rc=1
++			break
++		fi
++		chroot /mnt /bin/ksh /tmp/syspatch
++		_rc=$?
++		((_rc == 2)) &&
++		    [[ $(sha256 -q /mnt/usr/sbin/syspatch) != $_sum ]] || break
++	done
++	rm -f /mnt/tmp/syspatch /mnt/tmp/syspatch-relink
++
++	case $_rc in
++	0)	echo "Binary patches installed.";;
++	2)	echo "No binary patches to install.";;
++	*)	echo "Installing binary patches failed.";;
++	esac
++}
++
+ finish_up() {
+ 	local _dev _mp _fstype _rest _d
+ 	local _kernel_dir=/mnt/usr/share/relink/kernel
+@@ -3186,6 +3236,8 @@ __EOT
+ 		) >/dev/null 2>&1 && echo " done." || echo " failed."
+ 	fi
+ 
++	install_syspatches $_kernel
++
+ 	make_datavol
+ 
+ 	# Install the packages bundled on the install media, from the package

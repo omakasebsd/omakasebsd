@@ -70,6 +70,10 @@ TEST_USER=chef
 # the 'upstream' baseline, has none.
 export OMAKASE_TEST_PACKAGES="$BUNDLED_PACKAGES_DESKTOP"
 
+# With a network, the installer installs the binary patches of the release:
+# none may be missing. Stock OpenBSD only lists them on the first boot.
+[ "${OMAKASE_NET:-user}" = user ] && export OMAKASE_TEST_SYSPATCH=1
+
 # QEMU allocates the guest's 2G of memory up front, more than the soft data
 # size limit of a login class such as staff (1536M) allows.
 ulimit -d "$(ulimit -Hd)"
@@ -234,6 +238,7 @@ mirror)		mirror;;
 server)		server;;
 server2)	DISKS="$DISK $DISK2"; server '' mirror;;
 serverdisk)	DISKS="$DISK $DISK2"; DISK2_SIZE=24G; server sd0;;
-upstream)	unset OMAKASE_TEST_PACKAGES; upstream_install; boot;;
+upstream)	unset OMAKASE_TEST_PACKAGES OMAKASE_TEST_SYSPATCH
+		upstream_install; boot;;
 *)		die "usage: run.sh [install | boot | all | mirror | server | server2 | serverdisk | upstream]";;
 esac

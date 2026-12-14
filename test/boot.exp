@@ -20,7 +20,8 @@
 # (see install.exp), check that the fixed network configuration is in place,
 # and with OMAKASE_TEST_SSHKEY, that the user has that key and ssh takes no
 # passwords. If OMAKASE_TEST_HOSTNAME is set, check that it is the
-# system's name.
+# system's name. If OMAKASE_TEST_SYSPATCH is set, check that the installer
+# has installed all binary patches of the release.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -116,6 +117,16 @@ if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
 		}
 		expect -re "# $"
 	}
+}
+
+if {[info exists env(OMAKASE_TEST_SYSPATCH)]} {
+	# syspatch -c lists the patches that are missing, one per line.
+	send "syspatch -c | wc -l\r"
+	expect {
+		-re "\n *0\r"	{}
+		timeout		{ fail "binary patches are missing" }
+	}
+	expect -re "# $"
 }
 
 if {[info exists env(OMAKASE_TEST_SERVER)]} {
