@@ -1,0 +1,129 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 02:10:30 +0100
+Subject: [PATCH] Check that an ssh key given to the installer is whole
+
+A key pasted through a remote console, such as a hosting provider's
+browser console, which types the clipboard as keystrokes, can lose or
+change characters, and the installer took anything that started like a
+key. ssh-keygen(1) is not in the ramdisk, so check what the key format
+allows without it: a type that OpenSSH takes, base64 only, the fixed
+start of the base64 that encodes the type and sizes, and its length,
+which is fixed for Ed25519 and ECDSA keys and, for RSA keys with the
+usual exponent, follows from the modulus size encoded after it. Keys
+fetched from GitHub get the same check.
+
+A character swapped for another base64 character in the middle of a
+key still passes; public keys carry no checksum.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/omakase.sh | 81 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 79 insertions(+), 2 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 19def4b..29bcb31 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -475,6 +475,77 @@ ask_profile() {
+ 	done
+ }
+ 
++# Check that $1 is a whole ssh public key: a type that OpenSSH takes, the
++# key in base64, and an optional comment. The base64 starts with the type and
++# the sizes in it, and for most types its length is fixed, so a key that lost
++# or changed characters on the way, e.g. pasted through a remote console,
++# fails here. ssh-keygen(1) is not in the ramdisk for a real check. Print
++# what is wrong and return non-zero.
++check_sshkey() {
++	local _type _key _pre _min _max _a _s _c _p _v _i
++
++	set -o noglob
++	set -- $1
++	set +o noglob
++	_type=$1 _key=$2
++
++	case $_type in
++	ssh-ed25519)
++		_pre=AAAAC3NzaC1lZDI1NTE5AAAA _min=68 _max=68;;
++	ecdsa-sha2-nistp256)
++		_pre=AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABB
++		_min=140 _max=140;;
++	ecdsa-sha2-nistp384)
++		_pre=AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABh
++		_min=184 _max=184;;
++	ecdsa-sha2-nistp521)
++		_pre=AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACF
++		_min=232 _max=232;;
++	sk-ssh-ed25519@openssh.com)
++		_pre=AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAA
++		_min=100 _max=500;;
++	sk-ecdsa-sha2-nistp256@openssh.com)
++		_pre=AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABB
++		_min=172 _max=600;;
++	ssh-rsa)
++		# 2048 bits at least, as OpenSSH wants, and up to 16384.
++		_pre=AAAAB3NzaC1y _min=372 _max=2800;;
++	*)	echo "'$_type' is not a type of ssh key that OpenSSH takes."
++		return 1;;
++	esac
++
++	if [[ $_key != +([A-Za-z0-9+/])@(|=|==) ]] || ((${#_key} % 4)); then
++		echo "The key has characters that don't belong in it; it may have been changed on the way."
++		return 1
++	fi
++	if [[ $_key != "$_pre"* ]]; then
++		echo "The key doesn't start like a $_type key; it may have been changed on the way."
++		return 1
++	fi
++
++	# An RSA key with the usual exponent 65537 has the size of its
++	# modulus in the 32 bits after it, in characters 25 to 30, and with
++	# that the length of the whole key: 22 bytes before the modulus.
++	if [[ $_key == AAAAB3NzaC1yc2EAAAADAQAB* ]]; then
++		_a=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
++		_s=${_key#????????????????????????}
++		_v=0
++		for _i in 1 2 3 4 5 6; do
++			_c=${_s%"${_s#?}"}
++			_s=${_s#?}
++			_p=${_a%%"$_c"*}
++			_v=$((_v * 64 + ${#_p}))
++		done
++		_v=$((_v >> 4))
++		((_v >= 257 && _v <= 2049)) &&
++			_min=$(((22 + _v + 2) / 3 * 4)) _max=$_min
++	fi
++	if ((${#_key} < _min || ${#_key} > _max)); then
++		echo "The key is ${#_key} characters long, which doesn't fit a $_type key; it may have been cut off."
++		return 1
++	fi
++}
++
+ # For a server, ask for the public ssh key of the user and store it in
+ # $SSHKEY. With a GitHub user name, fetch the keys from GitHub and let the
+ # user pick one, as the installer takes a single key.
+@@ -489,6 +560,7 @@ ask_sshkey() {
+ 		none)	return
+ 			;;
+ 		ssh-*\ *|ecdsa-*\ *|sk-*\ *)
++			check_sshkey "$resp" || continue
+ 			SSHKEY=$resp
+ 			return
+ 			;;
+@@ -525,8 +597,13 @@ ask_sshkey() {
+ 		fi
+ 		SSHKEY=$(sed '/^$/d' $_keys | sed -n "${_i}p" 2>/dev/null)
+ 		rm -f $_keys
+-		[[ -n $SSHKEY ]] && return
+-		echo "There is no key $_i."
++		if [[ -z $SSHKEY ]]; then
++			echo "There is no key $_i."
++		elif ! check_sshkey "$SSHKEY"; then
++			SSHKEY=
++		else
++			return
++		fi
+ 	done
+ }
+ 

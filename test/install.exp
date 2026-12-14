@@ -10,7 +10,8 @@
 # IPv4 address/prefix, IPv4 gateway, IPv6 address/prefix, IPv6 gateway and
 # DNS server, separated by spaces; without it, the network is set up
 # automatically. OMAKASE_TEST_SSHKEY is the answer to the ssh key question
-# of a server ('none' if unset), OMAKASE_TEST_UNLOCK to its question how to
+# of a server ('none' if unset); a key is first given cut short, which the
+# installer must refuse, OMAKASE_TEST_UNLOCK to its question how to
 # unlock ('console' if unset). Where /data goes takes the default. kind, 'desktop' or
 # 'server', is the answer to the question what to install. disk-answer is
 # the answer to the disk question, which is asked if the VM has more than one disk
@@ -83,15 +84,29 @@ expect {
 	eof		{ fail "QEMU exited before the login name prompt" }
 }
 
+set keytries 0
+set keyrefused 0
 set timeout 120
 expect {
-	"Public ssh key for"	{ send "$sshkey\r"; exp_continue }
+	"Public ssh key for"	{
+		if {$keytries == 0 && $sshkey ne "none"} {
+			send "[lindex $sshkey 0] [string range [lindex $sshkey 1] 0 end-4]\r"
+		} else {
+			send "$sshkey\r"
+		}
+		incr keytries
+		exp_continue
+	}
+	"it may have been"	{ set keyrefused 1; exp_continue }
 	"Unlock at boot on the console, or /data over ssh?"
 				{ send "$unlock\r"; exp_continue }
 	"Password? (will not echo)"
 				{ send "$env(OMAKASE_TEST_PASSWORD)\r" }
 	timeout		{ fail "no password prompt" }
 	eof		{ fail "QEMU exited before the password prompt" }
+}
+if {$sshkey ne "none" && !$keyrefused} {
+	fail "a cut-off ssh key was taken"
 }
 answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
 expect {

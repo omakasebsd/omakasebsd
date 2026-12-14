@@ -42,7 +42,8 @@ for you:
     by DHCP; a server is offered this even with DHCP
   - username and one password, reused as the disk passphrase
   - for a server, an ssh key for the user: pasted, or fetched from GitHub
-    by user name
+    by user name. A pasted key is checked for being whole, as pasting
+    through a remote console can lose characters
   - for a server, whether to unlock the encryption at boot on the console
     or only `/data` over ssh, and where `/data` goes
   - target disk, only if there is more than one, plus one "this erases the

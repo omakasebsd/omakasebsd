@@ -161,7 +161,8 @@ the system comes up on the degraded volume.
 
 `install` installs a desktop. `server` installs a server with a fixed
 network configuration (QEMU's addresses, IPv6 with a link-local gateway),
-a throwaway ssh key and `/data` unlocked over ssh, on part of the one disk.
+a throwaway ssh key, which it first pastes cut short and expects refused,
+and `/data` unlocked over ssh, on part of the one disk.
 It boots it without a passphrase and checks that the server has no X
 Window System, none of the desktop-only packages, sshd enabled, the network
 configuration, the key, no password logins over ssh, `/data` not mounted
