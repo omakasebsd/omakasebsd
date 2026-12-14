@@ -108,13 +108,14 @@ qemu_args() {
 }
 
 # Create empty target disks $DISKS and, for UEFI, an empty variable store.
-# The second disk is $DISK2_SIZE large, 20G like the first by default.
+# The first disk is $DISK_SIZE large, 20G by default, the second $DISK2_SIZE,
+# the same as the first by default.
 new_disks() {
 	mkdir -p "$T"
 	rm -f "$DISK" "$DISK2" "$T/uefi-vars.fd"
 	for _d in $DISKS; do
-		_size=20G
-		[ "$_d" = "$DISK2" ] && _size=${DISK2_SIZE:-20G}
+		_size=${DISK_SIZE:-20G}
+		[ "$_d" = "$DISK2" ] && _size=${DISK2_SIZE:-$_size}
 		qemu-img create -q -f qcow2 "$_d" $_size
 	done
 	[ $FIRMWARE = bios ] ||
@@ -128,6 +129,10 @@ new_disks() {
 install() {
 	[ -f "$IMAGE" ] || die "$IMAGE not found; run build/image.sh"
 
+	# On a 20G disk the installer's automatic layout makes /usr/local
+	# 1.9G, too small for the desktop packages (Firefox alone takes
+	# about 700M). At 40G it is big enough.
+	[ "${2:-desktop}" = desktop ] && DISK_SIZE=${DISK_SIZE:-40G}
 	new_disks
 	# shellcheck disable=SC2046
 	expect "$ROOT/test/install.exp" "$T/install.log" "$TEST_USER" "${1-}" \

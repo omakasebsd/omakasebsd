@@ -116,6 +116,15 @@ if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
 			timeout		{ fail "class staff has no 4096M data size limit" }
 		}
 		expect -re "# $"
+
+		# And it made the user's ~/Downloads, the one directory
+		# Firefox's unveil(2) sandbox lets it save to.
+		send "find /home -maxdepth 2 -name Downloads -type d ! -user root | wc -l\r"
+		expect {
+			-re "\n *1\r"	{}
+			timeout		{ fail "the user has no ~/Downloads" }
+		}
+		expect -re "# $"
 	}
 }
 

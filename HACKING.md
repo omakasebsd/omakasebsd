@@ -33,8 +33,8 @@ laptop running OmakaseBSD they have been run from the patched source
 through `scripts/ports.sh build` of all our ports in one go,
 `build/packages.sh` and `build/image.sh`, and that image passed
 `test/run.sh server` and the test that is now `serverdisk` in QEMU there.
-Not run natively yet: `scripts/pkg-publish.sh` and the desktop tests
-(`all`, `mirror`).
+An image with Firefox passed `test/run.sh all` there too.
+Not run natively yet: `scripts/pkg-publish.sh` and the `mirror` test.
 
 ## Host requirements
 
@@ -153,11 +153,16 @@ checkout, so several checkouts can test on one machine at once.
 `install` boots the OmakaseBSD image in QEMU, switches to the serial console,
 answers the front-end's questions (desktop or server, login name, password,
 erase confirmation)
-and waits for the unattended install onto a fresh 20G disk. `boot` starts the
+and waits for the unattended install onto a fresh 40G disk. `boot` starts the
 installed disk, enters the passphrase, logs in as root and checks that `/` is
-on a softraid CRYPTO volume.
+on a softraid CRYPTO volume, that the bundled packages are installed, and
+the setup Firefox needs: the data size limit of the class `staff` and the
+user's `~/Downloads`. The desktop tests need 40G: on a 20G disk the
+automatic layout makes `/usr/local` 1.9G, which the desktop packages no
+longer fit into (up to 2.9G, 700M of it Firefox and what only it needs);
+at 40G it is 4.9G.
 
-`mirror` installs onto two 20G disks, taking the default answer of the disk
+`mirror` installs onto two 40G disks, taking the default answer of the disk
 question, the mirror. It boots the result and checks that `/` is on a
 softraid RAID 1C volume, then boots the second disk alone and checks that
 the system comes up on the degraded volume.

@@ -103,7 +103,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Quickshell and Crush on real hardware. The arm64 packages are no longer
   in the package repository.
 - `www/omakasebsd-firefox` adds to OpenBSD's Firefox package, which it
-  depends on; it has not been built yet. It puts uBlock Origin, the
+  depends on. It builds and packages natively on OmakaseBSD/amd64,
+  `make update-plist` leaves its PLIST as it is and `portcheck` is clean.
+  With Firefox and what only Firefox needs (mostly ffmpeg and its codecs)
+  the install image grows by about 223M, to 1862M. It puts uBlock Origin, the
   Mozilla-signed file from addons.mozilla.org, in
   `lib/firefox/distribution/extensions/`, from where Firefox copies it into
   each new profile and then updates it itself; a user who removes it keeps
@@ -111,8 +114,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   preferences (no first-run and "what's new" pages, no data reporting or
   sponsored suggestions, HTTPS-only mode) on top of what the OpenBSD package
   already sets in `distribution/policies.json` and
-  `browser/defaults/preferences/all-openbsd.js`. Its PLIST was written by
-  hand: check it with `make update-plist` on the first build. To move to a
+  `browser/defaults/preferences/all-openbsd.js`. To move to a
   newer uBlock Origin, change `UBO_V` and `UBO_FILE` (the number in the
   file's download URL on addons.mozilla.org) and run `make makesum`.
 - `net/zakura` is Zakura, a Zcash full node forked from Zebra, built
