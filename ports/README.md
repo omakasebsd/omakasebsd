@@ -76,8 +76,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
   runs on arm64; `portcheck` complains only about one long line that the
   original port has too.
-- Everything is built for amd64 too: the ten Hyprland ports in an emulated
-  VM, Quickshell and Crush on real hardware.
+- OmakaseBSD is for amd64, and only amd64 packages are built and
+  published. The arm64 results above are from before building moved to
+  OmakaseBSD machines: the ports were built in a VM on an Apple Silicon
+  Mac, which runs arm64 natively but has to emulate amd64. The amd64
+  packages came from the ten Hyprland ports in an emulated VM, and from
+  Quickshell and Crush on real hardware. The arm64 packages are no longer
+  in the package repository.
 - `www/omakasebsd-firefox` adds to OpenBSD's Firefox package, which it
   depends on; it has not been built yet. It puts uBlock Origin, the
   Mozilla-signed file from addons.mozilla.org, in
