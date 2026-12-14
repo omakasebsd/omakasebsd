@@ -43,9 +43,13 @@ for you:
   - username and one password, reused as the disk passphrase
   - for a server, an ssh key for the user: pasted, or fetched from GitHub
     by user name
+  - for a server, whether to unlock the encryption at boot on the console
+    or only `/data` over ssh, and where `/data` goes
   - target disk, only if there is more than one, plus one "this erases the
     disk" confirmation
-- **Full disk encryption by default** (softraid CRYPTO), not opt-in.
+- **Full disk encryption by default** (softraid CRYPTO), not opt-in. A
+  server can instead keep its system unencrypted and encrypt only `/data`,
+  see below.
 - **Two disks of the same size become an encrypted mirror** (softraid
   RAID 1C) by default: the computer keeps running, and still starts, if one
   of them fails. Installing to just one of them stays a choice.
@@ -56,9 +60,15 @@ for you:
 - **Servers without a desktop.** A server gets neither the X Window System
   sets nor the desktop packages, only a few command line tools, and starts
   sshd. With an ssh key, ssh takes no passwords. A fixed network
-  configuration makes data center machines without DHCP work. The root
-  disk is still encrypted, so every boot needs the passphrase on the
-  console.
+  configuration makes data center machines without DHCP work.
+- **Servers that boot without a console.** An encrypted root disk asks for
+  its passphrase in the boot loader, before there is any network, which a
+  rented server's console makes painful. A server can therefore keep its
+  system unencrypted and encrypt only `/data`: on a disk of its own or on
+  most of the one disk. It boots on its own, and `doas unlock-data` over
+  ssh unlocks and mounts `/data`. Everything outside `/data` (the system,
+  `/home`, `/var`, `/tmp`) is not encrypted, so keep what needs protecting
+  on `/data`. The default stays full disk encryption.
 
 ## Approach: a thin fork
 
@@ -102,6 +112,12 @@ OpenBSD's base sets unmodified for now.
    or the server package list depending on whether the X sets were
    installed, so a plain OpenBSD install from our image without them gets
    the server packages too.
+7. **`/data` unlocked over ssh**: for a server that chooses it, the root disk
+   is not encrypted. A small patch has the unattended installer create an
+   encrypted softraid volume for `/data` at the end of the install, on
+   another disk or on a RAID partition that a disklabel template leaves on
+   the root disk. It adds `/data` to `fstab` without mounting it at boot,
+   and installs `unlock-data`, which attaches and mounts it.
 
 ## Build and test
 

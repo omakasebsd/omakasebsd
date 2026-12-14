@@ -10,7 +10,8 @@
 # IPv4 address/prefix, IPv4 gateway, IPv6 address/prefix, IPv6 gateway and
 # DNS server, separated by spaces; without it, the network is set up
 # automatically. OMAKASE_TEST_SSHKEY is the answer to the ssh key question
-# of a server ('none' if unset). kind, 'desktop' or
+# of a server ('none' if unset), OMAKASE_TEST_UNLOCK to its question how to
+# unlock ('console' if unset). Where /data goes takes the default. kind, 'desktop' or
 # 'server', is the answer to the question what to install. disk-answer is
 # the answer to the disk question, which is asked if the VM has more than one disk
 # besides the install image; an empty answer picks the default. The VM must
@@ -53,6 +54,8 @@ set net {}
 if {[info exists env(OMAKASE_TEST_NET)]} { set net $env(OMAKASE_TEST_NET) }
 set sshkey none
 if {[info exists env(OMAKASE_TEST_SSHKEY)]} { set sshkey $env(OMAKASE_TEST_SSHKEY) }
+set unlock console
+if {[info exists env(OMAKASE_TEST_UNLOCK)]} { set unlock $env(OMAKASE_TEST_UNLOCK) }
 
 # Answer $i of the fixed network configuration, or 'autoconf' without one.
 proc net {i} {
@@ -83,6 +86,8 @@ expect {
 set timeout 120
 expect {
 	"Public ssh key for"	{ send "$sshkey\r"; exp_continue }
+	"Unlock at boot on the console, or /data over ssh?"
+				{ send "$unlock\r"; exp_continue }
 	"Password? (will not echo)"
 				{ send "$env(OMAKASE_TEST_PASSWORD)\r" }
 	timeout		{ fail "no password prompt" }
@@ -91,6 +96,7 @@ expect {
 answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
 expect {
 	"Which disk do you want to install to?" { send "$disk\r"; exp_continue }
+	"Put /data on"	{ send "\r"; exp_continue }
 	"WILL BE ERASED. Continue?"	{}
 	timeout		{ fail "no erase confirmation" }
 	eof		{ fail "QEMU exited before the erase confirmation" }

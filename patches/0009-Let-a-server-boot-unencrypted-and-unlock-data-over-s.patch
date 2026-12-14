@@ -1,0 +1,314 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 02:01:06 +0100
+Subject: [PATCH] Let a server boot unencrypted and unlock /data over ssh
+
+A server whose console is hard to get at, such as a rented one, cannot
+have its root disk encrypted: the passphrase is asked in the boot
+loader, before there is any network. omakase now asks a server whether
+to unlock at boot on the console, as before, or to unlock only /data
+over ssh. Then the system is not encrypted, the server boots and can
+be reached on its own, and /data is a softraid CRYPTO volume that
+unlock-data attaches and mounts after boot.
+
+/data goes on a disk of its own if there is another one, or on part of
+the root disk: an autopartitioning template keeps the system partitions
+small and leaves the rest as a RAID partition. Its passphrase is the
+one password. There is no mirror in this case.
+
+The unattended installer gets the location and passphrase from the
+response file, like the mirror of the encrypted root disk. At the end of
+the install it creates the volume and its filesystem, adds it to fstab
+as /data, not mounted at boot, and writes unlock-data, which finds the
+volume's disk by its DUID.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub |  94 +++++++++++++++++++++++++++++++
+ distrib/miniroot/omakase.sh  | 104 +++++++++++++++++++++++++++++++----
+ 2 files changed, 187 insertions(+), 11 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index c917222..4787cf1 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -2941,6 +2941,98 @@ store_random() {
+ }
+ 
+ # Final steps common for installs and upgrades.
++# During an unattended install, create an encrypted data volume that is not
++# unlocked at boot, for a server whose system stays unencrypted so that it
++# boots, and can be reached over ssh, without anyone at the console. It goes
++# on a disk of its own, or with 'root' on the RAID partition that the
++# autopartitioning template left on the root disk. It is added to fstab as
++# /data, not mounted at boot, and unlock-data(8) attaches and mounts it.
++make_datavol() {
++	local _d _p _duid _v _vol _vols
++
++	$AI || return
++	[[ -x /sbin/bioctl ]] || return
++
++	ask 'Which disk holds the encrypted data volume?' none
++	case $resp in
++	none)	return
++		;;
++	root)	_d=$ROOTDISK
++		# The first partition of type RAID. A blank is added at the
++		# end of each line, so that the type is followed by one.
++		_p=$(disklabel $_d 2>/dev/null | sed -n 's/^  [a-p]:.*/& /p' |
++			sed -n 's/^  \([a-p]\):.*[[:blank:]]RAID[[:blank:]].*/\1/p' |
++			sed q)
++		[[ -n $_p ]] ||
++			err_exit "$_d has no RAID partition for the data volume."
++		;;
++	*)	_d=$(get_dkdev_name "$resp")
++		[[ -n $_d && $_d != $ROOTDISK ]] ||
++			err_exit "$resp cannot hold the data volume."
++		make_dev $_d || exit
++		fdisk -gy $_d >/dev/null
++		echo 'RAID *' | disklabel -w -A -T- $_d
++		_p=a
++		;;
++	esac
++	ask_passphrase 'Passphrase for the data volume?'
++
++	echo "Creating the encrypted data volume on $_d$_p..."
++	_vols=$(get_softraid_volumes)
++	print -r -- "$_passphrase" |
++		bioctl -Cforce -cC -l/dev/$_d$_p -s softraid0 >/dev/null
++	unset _passphrase
++	_vol=
++	for _v in $(get_softraid_volumes); do
++		isin $_v $_vols || _vol=$_v
++	done
++	[[ -n $_vol ]] || err_exit "Creating the data volume failed."
++
++	make_dev $_vol
++	dd if=/dev/zero of=/dev/r${_vol}c bs=1m count=1 2>/dev/null
++	fdisk -iy $_vol >/dev/null
++	echo '/data *' | disklabel -w -A -T- $_vol
++	newfs -q /dev/r${_vol}a >/dev/null || err_exit "newfs on $_vol failed."
++	mkdir -p /mnt/data
++	if mount /dev/${_vol}a /mnt/data; then
++		[[ -n $ADMIN ]] && chown 1000:1000 /mnt/data
++		umount /mnt/data
++	fi
++	echo "$(disklabel $_vol | sed -n 's/^duid: //p').a /data ffs" \
++	    "rw,nodev,nosuid,noauto 0 0" >>/mnt/etc/fstab
++	bioctl -d $_vol
++
++	# The script finds the chunk by the DUID of its disk, as sd numbers
++	# change when disks come and go.
++	_duid=$(disklabel $_d | sed -n 's/^duid: //p')
++	mkdir -p /mnt/usr/local/sbin
++	cat >/mnt/usr/local/sbin/unlock-data <<__EOT
++#!/bin/sh
++#
++# Unlock the encrypted data volume and mount it on /data. bioctl(8) asks for
++# its passphrase. The volume's chunk is partition $_p of the disk with the
++# DUID $_duid.
++
++set -e
++if mount | grep -q ' on /data '; then
++	echo "/data is unlocked and mounted."
++	exit 0
++fi
++_disk=\$(sysctl -n hw.disknames | tr , '\\n' | sed -n 's/:$_duid\$//p')
++if [ -z "\$_disk" ]; then
++	echo "The disk of the data volume ($_duid) is missing." >&2
++	exit 1
++fi
++bioctl -c C -l /dev/\${_disk}$_p softraid0
++fsck -p /data
++mount /data
++echo "/data is unlocked and mounted."
++__EOT
++	chmod 555 /mnt/usr/local/sbin/unlock-data
++	print "The encrypted /data stays locked after a boot until" \
++	    "'doas unlock-data'.\n" >>/mnt/etc/motd
++}
++
+ finish_up() {
+ 	local _dev _mp _fstype _rest _d
+ 	local _kernel_dir=/mnt/usr/share/relink/kernel
+@@ -3058,6 +3150,8 @@ __EOT
+ 		) >/dev/null 2>&1 && echo " done." || echo " failed."
+ 	fi
+ 
++	make_datavol
++
+ 	# Install the packages bundled on the install media, from the package
+ 	# files in its packages directory, some of which are not signed: those
+ 	# named in packages/install-desktop if the X Window System sets were
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 0fac517..19def4b 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -546,12 +546,44 @@ ask_user() {
+ 	USERNAME=$resp
+ }
+ 
++# For a server, ask how the encryption is unlocked and store 'console' or
++# 'ssh' in $UNLOCK. With 'console', the whole disk is encrypted and the
++# passphrase is typed at the boot loader, as on a desktop. With 'ssh', the
++# system is not encrypted, so that the server boots and can be reached
++# without anyone at the console, and only /data is: unlock-data unlocks it
++# over ssh. A rented server, whose console is hard to get at, needs 'ssh'.
++ask_unlock() {
++	UNLOCK=console
++	[[ $PROFILE == server ]] || return
++	cat <<__EOT
++
++The disk is encrypted: either all of it, unlocked at every boot on this
++console, or only a data partition, /data, unlocked over ssh after the
++server has booted. The system itself is then not encrypted; keep what
++needs protecting on /data.
++__EOT
++	while :; do
++		ask "Unlock at boot on the console, or /data over ssh? (console or ssh)" console
++		case $resp in
++		console|ssh)
++			UNLOCK=$resp
++			return
++			;;
++		esac
++		echo "'$resp' is neither 'console' nor 'ssh'."
++	done
++}
++
+ # Ask for the password twice and store it in $PASSWORD. It becomes the
+-# password of the user and of root and the passphrase of the disk.
++# password of the user and of root and the passphrase of the disk, or of
++# /data.
+ ask_password() {
++	local _what="the encrypted disk when the computer starts"
++
++	[[ $UNLOCK == ssh ]] && _what="the encrypted /data"
+ 	cat <<__EOT
+ 
+-Choose one password. It unlocks the encrypted disk when the computer starts
++Choose one password. It unlocks $_what
+ and is the password of $USERNAME and of root.
+ __EOT
+ 	while :; do
+@@ -579,9 +611,11 @@ __EOT
+ # Pick the disk to install to and store its name in $ROOTDISK. Ask if there
+ # is more than one candidate, and always ask before erasing. Two disks of
+ # the same size can mirror each other, which is then the default; the name of
+-# the second disk is stored in $MIRROR.
++# the second disk is stored in $MIRROR. If /data is unlocked over ssh, there
++# is no mirror; /data goes on another disk or on part of the root disk, and
++# $DATA is that disk or 'root'.
+ ask_disk() {
+-	local _d _disks _geom _mirror=false
++	local _d _disks _geom _mirror=false _other
+ 
+ 	for _d in $(get_disks); do
+ 		[[ $_d == "$MEDIA" ]] || _disks="$_disks $_d"
+@@ -592,7 +626,7 @@ ask_disk() {
+ 		return 1
+ 	fi
+ 
+-	if (($# == 2)); then
++	if (($# == 2)) && [[ $UNLOCK != ssh ]]; then
+ 		_geom=$(disk_geometry $1)
+ 		[[ -n $_geom && $_geom == "$(disk_geometry $2)" ]] && _mirror=true
+ 	fi
+@@ -622,9 +656,29 @@ __EOT
+ 		echo "'$resp' is not one of the disks."
+ 	done
+ 
++	DATA=
++	if [[ $UNLOCK == ssh ]]; then
++		DATA=root
++		for _d in $_disks; do
++			[[ $_d == "$ROOTDISK" ]] || _other="$_other $_d"
++		done
++		set -- $_other
++		while (($# > 0)); do
++			ask "Put /data on a disk of its own or on part of $ROOTDISK? ($* or $ROOTDISK)" $1
++			[[ $resp == "$ROOTDISK" ]] && break
++			for _d in $_other; do
++				[[ $_d == "$resp" ]] && DATA=$_d && break 2
++			done
++			echo "'$resp' is not one of the disks."
++		done
++	fi
++
+ 	if [[ -n $MIRROR ]]; then
+ 		echo "OmakaseBSD will be installed to $ROOTDISK and $MIRROR, as a mirror."
+ 		ask "ALL DATA ON $ROOTDISK AND $MIRROR WILL BE ERASED. Continue? (yes or no)" no
++	elif [[ -n $DATA && $DATA != root ]]; then
++		echo "OmakaseBSD will be installed to $ROOTDISK, with /data on $DATA."
++		ask "ALL DATA ON $ROOTDISK AND $DATA WILL BE ERASED. Continue? (yes or no)" no
+ 	else
+ 		echo "OmakaseBSD will be installed to $ROOTDISK ($(disk_info $ROOTDISK))."
+ 		ask "ALL DATA ON $ROOTDISK WILL BE ERASED. Continue? (yes or no)" no
+@@ -635,7 +689,7 @@ __EOT
+ # Write the response file for the unattended installer.
+ # Questions that are not listed get the default answer.
+ write_respfile() {
+-	local _pt=whole _sshd=no _server= _net="
++	local _pt=whole _sshd=no _server= _crypt _net="
+ Default IPv4 route = none"
+ 
+ 	# A server goes without the X Window System sets. The installer then
+@@ -661,6 +715,37 @@ DNS nameservers = $DNS"
+ 	# for each disk and for the encrypted volume on top.
+ 	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
+ 
++	# The disk encryption: of the root disk, or of /data only, see
++	# ask_unlock. For /data on part of the root disk, the template leaves
++	# a RAID partition for it; system partitions take what they need and
++	# /data most of a large disk.
++	_crypt="
++Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
++New passphrase = $PASSWORD${MIRROR:+
++Which disk mirrors the encrypted root disk = $MIRROR
++or (E)dit = $_pt}"
++	if [[ $UNLOCK == ssh ]]; then
++		_crypt="
++Encrypt the root disk with a (p)assphrase or (k)eydisk = no
++Which disk holds the encrypted data volume = $DATA
++Passphrase for the data volume = $PASSWORD"
++		if [[ $DATA == root ]]; then
++			(umask 022 && cat >/tmp/i/layout <<__EOT
++/		1G-2G	1%
++swap		1G-4G	1%
++/tmp		1G-4G	1%
++/var		2G-8G	2%
++/usr		3G-16G	3%
++/usr/local	4G-20G	4%
++/home		1G-8G	2%
++RAID		4G-*	86%
++__EOT
++)
++			_crypt="$_crypt
++URL to autopartitioning template for disklabel = file:/tmp/i/layout"
++		fi
++	fi
++
+ 	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
+ Network interface to configure = ${NETIF:-done}$_net
+ Password for root account = $PASSWORD
+@@ -668,11 +753,7 @@ Start sshd(8) by default = $_sshd
+ Setup a user = $USERNAME
+ Password for user $USERNAME = $PASSWORD${SSHKEY:+
+ Public ssh key for user $USERNAME = $SSHKEY}
+-Which disk is the root disk = $ROOTDISK
+-Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+-New passphrase = $PASSWORD${MIRROR:+
+-Which disk mirrors the encrypted root disk = $MIRROR
+-or (E)dit = $_pt}
++Which disk is the root disk = $ROOTDISK$_crypt
+ or (E)dit = $_pt
+ or (E)dit = $_pt
+ Location of sets = disk
+@@ -705,6 +786,7 @@ ask_profile
+ setup_network
+ ask_user
+ ask_sshkey
++ask_unlock
+ ask_password
+ ask_disk || exit 1
+ write_respfile

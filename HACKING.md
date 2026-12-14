@@ -141,6 +141,7 @@ checkout, so several checkouts can test on one machine at once.
     test/run.sh boot
     test/run.sh mirror
     test/run.sh server
+    test/run.sh server2
     test/run.sh upstream
 
 `install` boots the OmakaseBSD image in QEMU, switches to the serial console,
@@ -156,10 +157,15 @@ softraid RAID 1C volume, then boots the second disk alone and checks that
 the system comes up on the degraded volume.
 
 `install` installs a desktop. `server` installs a server with a fixed
-network configuration (QEMU's addresses, IPv6 with a link-local gateway)
-and a throwaway ssh key, and boots it. It checks that the server has no X
+network configuration (QEMU's addresses, IPv6 with a link-local gateway),
+a throwaway ssh key and `/data` unlocked over ssh, on part of the one disk.
+It boots it without a passphrase and checks that the server has no X
 Window System, none of the desktop-only packages, sshd enabled, the network
-configuration, the key, and no password logins over ssh.
+configuration, the key, no password logins over ssh, `/data` not mounted
+after boot, and that `unlock-data` unlocks and mounts it as a CRYPTO
+volume. `server2` does the same with two disks, `/data` on the second.
+A server that unlocks at boot on the console is not tested separately; it
+is the desktop's disk setup.
 
 `upstream` is the baseline: the same checks against the stock OpenBSD install
 image, driven by an `autoinstall(8)` response file served over HTTP. Use it

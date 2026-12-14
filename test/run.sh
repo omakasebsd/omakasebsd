@@ -2,7 +2,7 @@
 #
 # Install into a QEMU VM over the serial console and boot the result.
 #
-# usage: run.sh [install | boot | all | mirror | server | upstream]
+# usage: run.sh [install | boot | all | mirror | server | server2 | upstream]
 #
 #   install   Boot the OmakaseBSD install image, answer the installer's
 #             questions and let it install a desktop onto a fresh disk.
@@ -14,10 +14,14 @@
 #             check that the root disk is a softraid RAID 1C volume, then
 #             boot the second disk alone and check that the system comes
 #             up on the degraded volume.
-#   server    Install a server with a fixed network configuration and an
-#             ssh key, boot it and check that it has no X Window System,
-#             only the server packages, sshd(8) enabled, the network
-#             configuration, the key and no passwords over ssh.
+#   server    Install a server with a fixed network configuration, an ssh
+#             key and /data unlocked over ssh, on part of the one disk.
+#             Boot it without a passphrase and check that it has no X
+#             Window System, only the server packages, sshd(8) enabled,
+#             the network configuration, the key, no passwords over ssh,
+#             and that unlock-data unlocks /data.
+#   server2   The same with two disks: the system on the first, /data on
+#             the second.
 #   upstream  Baseline: unattended, encrypted install of the stock OpenBSD
 #             install image from a response file, then boot.
 #
@@ -191,9 +195,9 @@ server() {
 	ssh-keygen -q -t ed25519 -N '' -C omakase-test -f "$T/id_test"
 	OMAKASE_TEST_SSHKEY=$(cat "$T/id_test.pub")
 	export OMAKASE_TEST_SERVER=1 OMAKASE_TEST_NO_PACKAGES OMAKASE_TEST_NET \
-	    OMAKASE_TEST_SSHKEY
-	install '' server
-	boot
+	    OMAKASE_TEST_SSHKEY OMAKASE_TEST_UNLOCK=ssh OMAKASE_TEST_DATA=1
+	install "${1-}" server
+	boot none
 }
 
 case ${1-all} in
@@ -202,6 +206,7 @@ boot)		boot;;
 all)		install; boot;;
 mirror)		mirror;;
 server)		server;;
+server2)	DISKS="$DISK $DISK2"; server sd0;;
 upstream)	unset OMAKASE_TEST_PACKAGES; upstream_install; boot;;
-*)		die "usage: run.sh [install | boot | all | mirror | server | upstream]";;
+*)		die "usage: run.sh [install | boot | all | mirror | server | server2 | upstream]";;
 esac

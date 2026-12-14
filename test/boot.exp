@@ -2,7 +2,8 @@
 #
 # Boot an installed disk over the serial console, unlock it, log in as root
 # and check that the root disk is a softraid volume of the given level
-# (CRYPTO or RAID1C) in the given state (Online or Degraded).
+# (CRYPTO or RAID1C) in the given state (Online or Degraded). With level
+# 'none', the root disk is not encrypted: nothing is asked at boot.
 #
 # usage: boot.exp logfile level state qemu-command ...
 #
@@ -10,7 +11,9 @@
 # If OMAKASE_TEST_PACKAGES is set, also check that the packages it names are
 # installed, and if OMAKASE_TEST_SERVER is set, that the system is a server:
 # no X Window System, none of the packages named in
-# OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled. If OMAKASE_TEST_NET is set
+# OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled. If OMAKASE_TEST_DATA is
+# set, check that /data is not mounted after boot, and that unlock-data
+# unlocks and mounts it, as a CRYPTO volume owned by the user. If OMAKASE_TEST_NET is set
 # (see install.exp), check that the fixed network configuration is in place,
 # and with OMAKASE_TEST_SSHKEY, that the user has that key and ssh takes no
 # passwords.
@@ -27,17 +30,19 @@ set state [lindex $argv 2]
 log_file -noappend $log
 spawn {*}[lrange $argv 3 end]
 
-set timeout 300
-expect {
-	"Passphrase:"	{}
-	"boot>"		{ fail "boot loader did not ask for a passphrase" }
-	timeout		{ fail "no passphrase prompt" }
-	eof		{ fail "QEMU exited before the passphrase prompt" }
+if {$level ne "none"} {
+	set timeout 300
+	expect {
+		"Passphrase:"	{}
+		"boot>"		{ fail "boot loader did not ask for a passphrase" }
+		timeout		{ fail "no passphrase prompt" }
+		eof		{ fail "QEMU exited before the passphrase prompt" }
+	}
+	# The boot loader reads the BIOS keyboard buffer, which holds 15 keys.
+	# Type slowly, or the end of the passphrase is dropped.
+	set send_slow {1 0.1}
+	send -s "$env(OMAKASE_TEST_PASSWORD)\r"
 }
-# The boot loader reads the BIOS keyboard buffer, which holds 15 keys. Type
-# slowly, or the end of the passphrase is dropped.
-set send_slow {1 0.1}
-send -s "$env(OMAKASE_TEST_PASSWORD)\r"
 
 # The first boot also runs rc.firsttime, which can take a while.
 set timeout 7200
@@ -61,21 +66,23 @@ expect {
 	timeout		{ fail "no shell prompt" }
 }
 
-# The volume line of bioctl(8) reads "softraid0 0 Online <size> sd1 CRYPTO".
-send "bioctl softraid0\r"
-expect {
-	-re "softraid0 0 $state \[^\r\n\]* $level"	{}
-	timeout		{ fail "root disk is not a $level volume that is $state" }
-}
-expect -re "# $"
+if {$level ne "none"} {
+	# The volume line of bioctl(8) reads "softraid0 0 Online <size> sd1 CRYPTO".
+	send "bioctl softraid0\r"
+	expect {
+		-re "softraid0 0 $state \[^\r\n\]* $level"	{}
+		timeout		{ fail "root disk is not a $level volume that is $state" }
+	}
+	expect -re "# $"
 
-# Check that / lives on that volume.
-send "df / | grep -c `bioctl softraid0 | awk '/ $level/ {print \$5}'`a\r"
-expect {
-	-re "\n1\r"	{}
-	timeout		{ fail "/ is not on the $level volume" }
+	# Check that / lives on that volume.
+	send "df / | grep -c `bioctl softraid0 | awk '/ $level/ {print \$5}'`a\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "/ is not on the $level volume" }
+	}
+	expect -re "# $"
 }
-expect -re "# $"
 
 # The bundled packages, if the caller names them in OMAKASE_TEST_PACKAGES.
 if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
@@ -158,6 +165,38 @@ if {[info exists env(OMAKASE_TEST_SSHKEY)]} {
 	expect {
 		-re "\n1\r"	{}
 		timeout		{ fail "ssh still takes passwords" }
+	}
+	expect -re "# $"
+}
+
+if {[info exists env(OMAKASE_TEST_DATA)]} {
+	send "mount | grep -c ' on /data '\r"
+	expect {
+		-re "\n0\r"	{}
+		timeout		{ fail "/data is mounted at boot" }
+	}
+	expect -re "# $"
+	send "unlock-data\r"
+	expect {
+		"Passphrase:"	{}
+		timeout		{ fail "unlock-data did not ask for the passphrase" }
+	}
+	send "$env(OMAKASE_TEST_PASSWORD)\r"
+	expect {
+		"/data is unlocked and mounted."	{}
+		timeout		{ fail "unlock-data did not mount /data" }
+	}
+	expect -re "# $"
+	send "bioctl softraid0 | grep -c ' CRYPTO'\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "/data is not on a CRYPTO volume" }
+	}
+	expect -re "# $"
+	send "stat -f %u /data\r"
+	expect {
+		-re "\n1000\r"	{}
+		timeout		{ fail "/data does not belong to the user" }
 	}
 	expect -re "# $"
 }
