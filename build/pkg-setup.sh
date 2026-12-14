@@ -31,7 +31,11 @@ set -u
 # that the image carries next to this script. pkg_add(1) only takes the
 # path from the environment, hence /etc/profile, which root's login shell
 # reads. http, because the repository has no certificate yet; the
-# signatures are what is checked.
+# signatures are what is checked. OpenBSD's part is "installpath", the
+# mirror in /etc/installurl: on a release, pkg_add(1) looks for it in
+# packages-stable/ before packages/, and packages-stable/ is where
+# OpenBSD puts the packages it fixes after the release. Spelling the
+# mirror out with %v would leave that out.
 DIR=$(dirname "$0")
 for _key in "$DIR"/omakasebsd-*-pkg.pub; do
 	[ -f "$_key" ] && install -m 644 -o root -g wheel "$_key" /etc/signify/
@@ -40,7 +44,7 @@ cat >>/etc/profile <<'__EOT'
 
 # Packages: OmakaseBSD's repository, then OpenBSD's.
 if [ -r /etc/installurl ]; then
-	PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:$(cat /etc/installurl)/%v/packages/%a/
+	PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath
 	export PKG_PATH
 fi
 __EOT
