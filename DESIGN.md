@@ -197,6 +197,10 @@ Components feel like hardware-console switches and terminal tables: crisp 1px ed
 ### Diffstat Table
 - Full-width `1px solid #2b2f2b` table on `#0a0b0a` ground with an uppercase magenta caption (`WHERE THE FORK TOUCHES OPENBSD`), green fork-change descriptions, and a magenta horizontal divider separating upstream unmodified components. Stacks to block rows on mobile (`<= 700px`) with matching `0.8rem 1.1rem` caption padding.
 
+## Logo
+
+The mark is an original pixel fugu (`web/logo.svg`, `web/favicon.svg`): phosphor green body, amber belly, magenta tail, square cells. It rests puffed; the header mark bursts once on hover or focus, and the `fugu(6)` figure puffs, bursts and reassembles on the clock. Reduced motion leaves it still. The amber belly is the one static use of Cue Amber.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -204,7 +208,7 @@ Components feel like hardware-console switches and terminal tables: crisp 1px ed
 - **Do** reserve Cue Amber (`#ffb000`) strictly for the live step cursor and cued channel transitions.
 - **Do** theme native browser surfaces (`::selection` in magenta/black, `:focus-visible` in green, `caret-color` in green, `color-scheme: dark`).
 - **Do** label planned capabilities honestly (`planned`, `planned · next`, `planned · then`) and never present unbuilt features as shipped.
-- **Do** self-host `Martian Mono` WOFF2 files and keep zero third-party network requests.
+- **Do** self-host `Martian Mono` WOFF2 files and keep zero third-party requests, except the Nostr section, which reads public relays and the profile picture (`nostr-live.js`, vendored; media in posts stays as links).
 
 ### Don't:
 - **Don't** add border-radius, drop shadows, glass blur, or gradient fills to any container or headline.

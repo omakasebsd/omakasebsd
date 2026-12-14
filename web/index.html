@@ -12,26 +12,27 @@
 <meta property="og:title" content="OmakaseBSD — OpenBSD, chef's choice">
 <meta property="og:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://omakasebsd.org/og.png">
+<meta property="og:image" content="https://omakasebsd.org/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. An opinionated OpenBSD distribution on an algorave console.">
+<meta property="og:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="OmakaseBSD — OpenBSD, chef's choice">
 <meta name="twitter:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
-<meta name="twitter:image" content="https://omakasebsd.org/og.png">
-<meta name="twitter:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. An opinionated OpenBSD distribution on an algorave console.">
+<meta name="twitter:image" content="https://omakasebsd.org/og.png?v=2">
+<meta name="twitter:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="styles.css?v=2">
+<script src="app.js?v=2" defer></script>
+<script src="nostr-live.js?v=1.1.0" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
-  <a class="mark" href="#top" aria-label="OmakaseBSD, top of page">omakasebsd<span class="mark-dot" aria-hidden="true"></span></a>
+  <a class="mark" href="#top" aria-label="OmakaseBSD, top of page"><span class="mark-fugu" aria-hidden="true"><img src="favicon.svg" alt="" width="34" height="34"></span>omakasebsd</a>
   <p class="bar-status"><span class="live-dot" aria-hidden="true"></span><span class="bar-now">desktop in progress</span><span>based on OpenBSD 8.0</span><span>amd64</span></p>
   <nav class="bar-nav" aria-label="Sections">
     <a href="#menu">the menu</a>
@@ -39,6 +40,7 @@
     <a href="#first-boot">0.1</a>
     <a href="#install">install</a>
     <a href="#roadmap">roadmap</a>
+    <a href="#nostr">nostr</a>
   </nav>
   <a class="btn btn-line bar-cta" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
 </header>
@@ -117,22 +119,8 @@
         <p>We do that afternoon once, carefully, and ship the result. The base system stays OpenBSD's: each release is pinned to one OpenBSD release, our changes are a small patch stack, and the base sets ship unmodified, so <code>pkg_add</code> and <code>syspatch</code> keep working. What changes is everything between the boot prompt and a finished desktop or server.</p>
       </div>
       <figure class="fugu" aria-labelledby="fugu-cap">
-<pre class="fugu-art" aria-hidden="true"><span class="fugu-a">
-      .-"""-.
-    .'       `.  ,
-   :  o        :<
-    `.       .'  `
-      `-...-'
-</span><span class="fugu-b">
-    \  |  |  /
-  -. .-"""-. .-
- - .'  ' '  `. ,-
---:  o  ' '   :<
- - `. '  '  .' `-
-  -' `-...-' `-
-    /  |  |  \
-</span></pre>
-        <figcaption id="fugu-cap">fugu(6): puffs on the downbeat. Any resemblance to a certain other fish is affection.</figcaption>
+<div class="fugu-art" aria-hidden="true"><img src="logo.svg" alt="" width="240" height="240"></div>
+        <figcaption id="fugu-cap">fugu(6): puffs, bursts and pulls itself back together. Any resemblance to a certain other fish is affection.</figcaption>
       </figure>
     </div>
   </div>
@@ -326,6 +314,19 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
     </div>
   </div>
 </section>
+<section class="kitchen" id="nostr" aria-labelledby="nostr-h">
+  <div class="sec-head">
+    <h2 id="nostr-h" class="sec-title">From the kitchen</h2>
+    <p class="sec-note">Project news on Nostr. The posts load from public relays and your browser checks every signature.</p>
+  </div>
+  <div class="kitchen-grid">
+    <div class="nostr-feed" data-nostr-live data-nprofile="nprofile1qqstgvlkn9drxpuuku6pnqg290yrt9zewhclyctmteztc95l635n2mgpr3mhxue69uhkummnw3ezucmewp5x2unsw4hxktn5dajxz7gpzemhxue69uhhyetvv9ujuurjd9kkzmpwdejhgjzsq9x" data-limit="4" data-lang="en" data-layout="list" data-media="false" data-empty-text="No posts yet. Follow to catch the first one." data-relays="wss://nostr.cypherpunk.today,wss://relay.primal.net"></div>
+    <dl class="kitchen-ids">
+      <dt>follow</dt><dd><a href="https://njump.me/nprofile1qqstgvlkn9drxpuuku6pnqg290yrt9zewhclyctmteztc95l635n2mgpr3mhxue69uhkummnw3ezucmewp5x2unsw4hxktn5dajxz7gpzemhxue69uhhyetvv9ujuurjd9kkzmpwdejhgjzsq9x">omakasebsd@cypherpunk.today</a></dd>
+      <dt>zaps</dt><dd><code>omakasebsd@pay.cypherpunk.today</code></dd>
+    </dl>
+  </div>
+</section>
 </main>
 
 <footer class="foot">
@@ -340,7 +341,7 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
       <li><a href="https://github.com/omakasebsd">github.com/omakasebsd</a></li>
     </ul>
   </div>
-  <p class="foot-row"><span>Not affiliated with or endorsed by the OpenBSD project. No cookies, no trackers, no third-party requests.</span><button class="sound" id="sound" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" class="fill"/><path class="wave" d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg><span id="sound-label">sound off</span></button></p>
+  <p class="foot-row"><span>Not affiliated with or endorsed by the OpenBSD project. No cookies, no trackers. The Nostr feed connects to public relays and image hosts.</span><button class="sound" id="sound" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" class="fill"/><path class="wave" d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg><span id="sound-label">sound off</span></button></p>
 </footer>
 </body>
 </html>

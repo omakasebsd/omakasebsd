@@ -91,7 +91,63 @@
   // Clock.
   const barEl = document.getElementById("bar");
   const beatEl = document.getElementById("beat");
+  // Logo sprite: the pixel fugu, puffed at rest, bursting on the beat or on hover.
+  const sprite = (N, puff) => {
+    const c = new Map();
+    const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); c.set(x + "," + y, [x, y, col]); };
+    const G = "#5cff3d", M = "#ff45cf", A = "#ffb000", K = "#000";
+    const cx = N / 2 - 1, cy = N / 2, rx = N * (puff ? 0.3 : 0.27), ry = N * (puff ? 0.3 : 0.19);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+      if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) put(x, y, y > cy + ry * 0.3 ? A : G);
+    const tx = Math.round(cx + rx);
+    for (let i = 1; i <= Math.round(N * 0.16); i++) for (let j = -i; j <= i; j++) put(tx + i - 1, cy + j * 0.9, M);
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) put(cx + 1 + j, cy + i, M);
+    const n = puff ? 14 : 8;
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * 2 * Math.PI + 0.22, k = puff ? 1.28 : 1.2;
+      const x = cx + rx * k * Math.cos(th), y = cy + ry * k * Math.sin(th);
+      if (x < cx + rx * 0.8) {
+        put(x, y, G);
+        if (puff) put(cx + rx * 1.45 * Math.cos(th), cy + ry * 1.45 * Math.sin(th), G);
+      }
+    }
+    const ex = Math.round(cx - rx * 0.5), ey = Math.round(cy - ry * 0.3);
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) put(ex + a, ey + b, K);
+    put(ex, ey, "#fff");
+    put(cx - rx, cy + 1, K);
+    put(cx - rx + 1, cy + 1, K);
+    return [...c.values()];
+  };
+  const draw = (el, N, pad, puff, burst) => {
+    if (!el) return;
+    const u = 200 / N;
+    const rects = sprite(N, puff).map(([x, y, col], i) => {
+      const px = (x + (x - N / 2) * burst * (1 + (i % 5) * 0.14)) * u;
+      const py = (y + (y - N / 2) * burst * (1 + (i % 3) * 0.2)) * u;
+      return `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${(u + 0.3).toFixed(1)}" height="${(u + 0.3).toFixed(1)}" fill="${col}"/>`;
+    });
+    el.innerHTML = `<svg viewBox="${-pad} ${-pad} ${200 + 2 * pad} ${200 + 2 * pad}" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+  };
   const fugu = document.querySelector(".fugu-art");
+  const fuguStep = (p) => {
+    const k = p >= 26 ? (31 - p) * 0.07 : p >= 20 ? (p - 19) * 0.07 : 0;
+    draw(fugu, 28, 18, p >= 12, k);
+  };
+
+  const mark = document.querySelector(".mark");
+  const markFugu = document.querySelector(".mark-fugu");
+  let bursting = null;
+  const burstMark = () => {
+    if (reduce.matches || bursting) return;
+    const frames = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0];
+    bursting = setInterval(() => {
+      draw(markFugu, 16, 8, true, frames.shift() * 0.07);
+      if (!frames.length) { clearInterval(bursting); bursting = null; }
+    }, 90);
+  };
+  draw(markFugu, 16, 8, true, 0);
+  mark.addEventListener("pointerenter", burstMark);
+  mark.addEventListener("focus", burstMark);
   let step = 0, bar = 1, timer = null, next = 0;
 
   const tick = () => {
@@ -113,7 +169,7 @@
       barEl.textContent = String(bar).padStart(4, "0");
       bar++;
     }
-    if (fugu) fugu.classList.toggle("puff", s < 4);
+    if (step % 2 === 0) fuguStep(step % 32);
     step++;
   };
 
@@ -132,7 +188,7 @@
     timer = null;
     if (cued) applyChannel(cued);
     lanes.forEach((l) => l.cells.forEach((c) => c.classList.remove("now")));
-    if (fugu) fugu.classList.remove("puff");
+    fuguStep(12);
   };
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   reduce.addEventListener("change", () => (reduce.matches ? stop() : start()));

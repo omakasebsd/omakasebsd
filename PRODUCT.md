@@ -111,7 +111,8 @@ affection, not hostility: a loving pun on OpenBSD culture (Puffy, man pages,
 ## Evidence on Hand
 
 - `README.md`: idea, approach, installer changes, build/test, milestones.
-- No screenshots, recordings, logos, testers, benchmarks, or releases yet.
+- Logo: the pixel fugu (see DESIGN.md). Nostr: `omakasebsd@cypherpunk.today`.
+- No screenshots, recordings, testers, benchmarks, or releases yet.
   Do not fabricate any of them. Demonstration content (e.g. an installer
   session transcript) must be labeled as illustrative.
 
