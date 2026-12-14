@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OmakaseBSD — OpenBSD, chef's choice</title>
-<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution with an encrypted, offline installer, working wifi, Hyprland + Omarchy desktop, and Crush.">
+<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution in two flavours: a Hyprland + Omarchy desktop, or a server without GUI. Offline installer, encrypted by default.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://omakasebsd.org/">
 <meta property="og:site_name" content="OmakaseBSD">
 <meta property="og:url" content="https://omakasebsd.org/">
 <meta property="og:title" content="OmakaseBSD — OpenBSD, chef's choice">
-<meta property="og:description" content="An opinionated OpenBSD distribution in the making: the careful system, served as a finished one.">
+<meta property="og:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://omakasebsd.org/og.png">
 <meta property="og:image:type" content="image/png">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. An opinionated OpenBSD distribution on an algorave console.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="OmakaseBSD — OpenBSD, chef's choice">
-<meta name="twitter:description" content="An opinionated OpenBSD distribution in the making: the careful system, served as a finished one.">
+<meta name="twitter:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
 <meta name="twitter:image" content="https://omakasebsd.org/og.png">
 <meta name="twitter:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. An opinionated OpenBSD distribution on an algorave console.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -47,7 +47,11 @@
 <section class="stage" id="top" aria-labelledby="hero-title">
   <div class="stage-copy">
     <h1 id="hero-title" class="display"><span class="g">OpenBSD.</span><span class="m">Chef's choice.</span></h1>
-    <p class="lede">OmakaseBSD is being built to take the most careful operating system there is and serve it finished: an encrypted, offline install with working wifi, a desktop ready when you log in, and a system designed as a safe home for AI coding agents.</p>
+    <p class="lede">OmakaseBSD is being built to serve the most careful operating system there is, finished: offline install, working wifi, encryption by default and a safe home for AI coding agents. It comes in two flavours.</p>
+    <dl class="flavours">
+      <dt>desktop</dt><dd>With a GUI: Hyprland and the Omarchy shell.</dd>
+      <dt>server</dt><dd>No GUI, no X. Just sshd and your ssh key.</dd>
+    </dl>
     <div class="actions">
       <a class="btn btn-solid" href="https://github.com/omakasebsd/omakasebsd/releases">download image <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       <a class="btn-text" href="#install">usb install <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" class="fill"/></svg></a>
@@ -61,10 +65,10 @@
       <span class="set-meta">openbsd 8.0 · amd64</span>
     </div>
     <div class="mixer" role="tablist" aria-label="Layers of the distribution">
-      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · working" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.">
+      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · working" data-state="active" data-text="An installer that asks a few questions, desktop or server among them, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.">
         <span class="ch-name">first boot</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · working" data-state="active" data-text="Full disk encryption is the default: softraid CRYPTO on one disk, or an encrypted RAID 1C mirror on two. One password unlocks the disk and your account.">
+      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · working" data-state="active" data-text="Full disk encryption is the default: softraid CRYPTO on one disk, or an encrypted RAID 1C mirror on two. One password unlocks the disk and your account. A server can instead encrypt only /data.">
         <span class="ch-name">encryption</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
       <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · working" data-state="active" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after. Tested on real hardware.">
@@ -72,6 +76,9 @@
       </button>
       <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="now · in progress" data-state="active" data-text="Hyprland 0.57.2 and Omarchy (Quickshell bar, dock, lockscreen, themes) are packaged for OpenBSD and running on Intel GPU hardware.">
         <span class="ch-name">desktop</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
+      </button>
+      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-server" data-pattern="x.....o.x.....o." data-title="Server" data-status="now · tested in qemu" data-state="active" data-text="The flavour without a GUI: no X, no desktop packages, sshd on and your ssh key. It can boot unattended and keep /data encrypted until you unlock it over ssh.">
+        <span class="ch-name">server</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
       <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="now · in progress" data-state="active" data-text="Crush 0.100.0 and Omarchy/OmakaseBSD agent skills are packaged and running; pledge(2) and unveil(2) sandbox profiles are next.">
         <span class="ch-name">agents</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
@@ -82,7 +89,7 @@
     </div>
     <div class="ch-panel" id="ch-panel" role="tabpanel" aria-live="polite">
       <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag tag-live">0.1 · working</span></p>
-      <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.</p>
+      <p id="ch-text">An installer that asks a few questions, desktop or server among them, then installs offline, encrypted, with wifi that works. Tested in QEMU and on real hardware.</p>
     </div>
     <div class="strip" aria-hidden="true">
       <span class="strip-run">playing</span>
@@ -107,7 +114,7 @@
       <div>
         <p>At an omakase counter you don't read a menu. You trust the chef, and the chef has opinions. OmakaseBSD is that for OpenBSD, the way Omarchy is for Arch Linux.</p>
         <p>OpenBSD is admired far more than it is installed. Its code is audited, its defaults are conservative, and its people invented a lot of the security the rest of the industry now takes for granted. But getting from a USB stick to a laptop you'd actually work on takes an afternoon, a cable, and a fair amount of folklore.</p>
-        <p>We do that afternoon once, carefully, and ship the result. The base system stays OpenBSD's: each release is pinned to one OpenBSD release, our changes are a small patch stack, and the base sets ship unmodified, so <code>pkg_add</code> and <code>syspatch</code> keep working. What changes is everything between the boot prompt and a productive desktop.</p>
+        <p>We do that afternoon once, carefully, and ship the result. The base system stays OpenBSD's: each release is pinned to one OpenBSD release, our changes are a small patch stack, and the base sets ship unmodified, so <code>pkg_add</code> and <code>syspatch</code> keep working. What changes is everything between the boot prompt and a finished desktop or server.</p>
       </div>
       <figure class="fugu" aria-labelledby="fugu-cap">
 <pre class="fugu-art" aria-hidden="true"><span class="fugu-a">
@@ -140,18 +147,18 @@
     <li class="course play">
       <h3 class="course-name">First boot</h3>
       <div class="course-body">
-        <p>The installer asks only for what it cannot know: a secret or a yes. Keyboard layout, so the passphrase you type is the one you meant. Wifi and its password, unless a cable already has link. One username and password, which also unlocks the disk. Which disk, if there's a choice, and a clear "this erases it". Then it hands off to OpenBSD's own unattended install and you can walk away.</p>
+        <p>The installer asks only for what it cannot know. Desktop or server. Keyboard layout, so the passphrase you type is the one you meant. Wifi and its password, unless a cable already has link. One username and password, which also unlocks the disk. Which disk, if there's a choice, and a clear "this erases it". A server is also asked for an ssh key and how its encryption gets unlocked. Then it hands off to OpenBSD's own unattended install and you can walk away.</p>
       </div>
       <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
-        <dt>decided</dt><dd>4 questions, <code>autoinstall(8)</code> hand-off, tested on real hardware</dd>
+        <dt>decided</dt><dd>a few questions, <code>autoinstall(8)</code> hand-off, tested on real hardware</dd>
         <dt>open</dt><dd>signed release image &amp; polish</dd>
       </dl>
     </li>
     <li class="course play m">
       <h3 class="course-name">Encryption</h3>
       <div class="course-body">
-        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up, and with two matching disks it builds an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life.</p>
+        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up, and with two matching disks it builds an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life. A server has one more option, described under Server.</p>
       </div>
       <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
@@ -179,6 +186,18 @@
       <dl class="course-ledger">
         <dt>decided</dt><dd>Hyprland + Omarchy ports, <code>pkg.omakasebsd.org</code>, <code>omakase-update</code></dd>
         <dt>open</dt><dd>monitor hotplug &amp; first-boot polish</dd>
+      </dl>
+    </li>
+    <li class="course play">
+      <h3 class="course-name">Server</h3>
+      <div class="course-body">
+        <p>The flavour without a GUI. It gets no X Window System sets and no desktop packages, only a few command line tools (btop, Crush, git, restic), and it starts sshd. Give it your ssh key, pasted or fetched from GitHub by user name, and ssh takes no passwords. For a data center machine without DHCP, the installer takes a fixed address, gateway and DNS servers.</p>
+        <p>An encrypted root disk asks for its passphrase before there is any network, which hurts on a rented box. So a server can leave the system unencrypted, boot on its own and encrypt only <code>/data</code>, which <code>doas unlock-data</code> unlocks over ssh. Everything outside <code>/data</code>, including <code>/home</code> and <code>/var</code>, is then unencrypted. Full disk encryption stays the default.</p>
+      </div>
+      <span class="course-tag">now · tested in qemu</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd>no X, sshd, ssh keys, fixed network, <code>/data</code> unlocked over ssh</dd>
+        <dt>open</dt><dd>release image &amp; a run on real hardware</dd>
       </dl>
     </li>
     <li class="course play m">
@@ -232,7 +251,7 @@
   </div>
   <div class="release-grid">
     <div class="release-copy">
-      <p>The first release changes nothing you'd notice after install, and everything before it. A small front-end asks its questions, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has. We didn't rewrite the installer; we answered it.</p>
+      <p>The first release changes nothing you'd notice after install, and everything before it. A small front-end asks its questions, desktop or server among them, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has. We didn't rewrite the installer; we answered it.</p>
       <p>The image and the site set are signed with our own <a href="https://man.openbsd.org/signify.1"><code>signify(1)</code></a> keys. Those keys will be published with the first image, not before.</p>
     </div>
     <table class="diffstat">
@@ -250,7 +269,7 @@
 <section class="install" id="install" aria-labelledby="install-h">
   <div class="sec-head">
     <h2 id="install-h" class="sec-title">Write a USB drive</h2>
-    <p class="sec-note">Download <code>omakasebsd80.img</code> from the public repository and write it raw to a USB stick.</p>
+    <p class="sec-note">Download <code>omakasebsd80.img</code> from the public repository and write it raw to a USB stick. One image holds both flavours.</p>
   </div>
   <div class="install-lead">
     <a class="btn btn-solid" href="https://github.com/omakasebsd/omakasebsd/releases">github releases <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
@@ -289,6 +308,7 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
   <ol class="track">
     <li><span class="t-ver">0.1</span><span class="t-what">An image that boots in QEMU, installs encrypted single-disk or RAID 1C mirror, and passes automated boot tests.</span><span class="t-state">done</span></li>
     <li><span class="t-ver">0.1</span><span class="t-what">Full question front-end and wifi with bundled firmware, tested on real hardware.</span><span class="t-state">done</span></li>
+    <li><span class="t-ver">0.1</span><span class="t-what">A server flavour without X: sshd, ssh keys, a fixed network and <code>/data</code> unlocked over ssh.</span><span class="t-state">tested in qemu</span></li>
     <li class="t-now"><span class="t-ver">next</span><span class="t-what">The desktop layer: Hyprland 0.57.2, Omarchy shell, Crush, and signed packages at <code>pkg.omakasebsd.org</code>.</span><span class="t-state">now</span></li>
     <li class="t-later"><span class="t-ver">then</span><span class="t-what">Agent sandbox profiles (<code>pledge</code>/<code>unveil</code>) and a thinner base.</span><span class="t-state">planned</span></li>
   </ol>
@@ -299,7 +319,7 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
     <h2 id="bugs-h" class="man-name">BUGS</h2>
     <div class="man-body">
       <p class="big">The installer, Hyprland, Omarchy and Crush run on real hardware, with rough edges.</p>
-      <p>Automated installs run in QEMU over a serial console, and the full stack now runs on real hardware too. If you want to build an image or test on your own laptop, follow the repo and file what breaks.</p>
+      <p>Automated installs run in QEMU over a serial console, and the desktop stack now runs on real hardware too. The server flavour has only been run in QEMU so far. If you want to build an image or test on your own laptop, follow the repo and file what breaks.</p>
       <div class="actions">
         <a class="btn btn-solid" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       </div>

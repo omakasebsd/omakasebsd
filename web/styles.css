@@ -125,6 +125,15 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 }
 .display .g, .display .m { display: block; }
 .lede { font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.75; margin-top: 2.2rem; color: var(--text); max-width: 46ch; }
+.flavours {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .55rem 1rem;
+  margin: .4rem 0 0; max-width: 34rem;
+  padding: .9rem 1.1rem; border: 1px solid var(--grid); background: var(--buffer);
+  font-size: .8rem; line-height: 1.5;
+}
+.flavours dt { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--green); padding-top: .1em; }
+.flavours dt:nth-of-type(2) { color: var(--magenta); }
+.flavours dd { margin: 0; color: var(--text); }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: center; margin-top: 1.6rem; }
 
 .set { background: var(--buffer); border-left: 1px solid var(--magenta); display: flex; flex-direction: column; min-width: 0; }
@@ -202,6 +211,7 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .course.mute .course-name { color: var(--dim); }
 .course-body { grid-area: body; }
 .course-body p { font-size: .92rem; color: #cdd3ca; margin: 0; }
+.course-body p + p { margin-top: .9rem; }
 .course.mute .course-body p { color: var(--dim); }
 .course-tag { grid-area: tag; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--green); }
 .course.mute .course-tag { color: var(--dim); }
@@ -315,6 +325,7 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
   .strip { gap: .5rem 1.2rem; }
   .course { grid-template-columns: 1fr; grid-template-areas: "name" "tag" "body" "ledger"; padding: 1.6rem 0; }
   .course-ledger { margin-top: .4rem; }
+  .flavours { grid-template-columns: 5.2rem minmax(0, 1fr); padding: .8rem .9rem; }
   .man-head .man-mid { display: none; }
   .track li { grid-template-columns: 3.5rem minmax(0, 1fr); padding: 1rem .6rem; }
   .t-state { grid-column: 2; text-align: left; }
