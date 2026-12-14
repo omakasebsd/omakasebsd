@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 16:20:20 +0100
+Subject: [PATCH] Fetch firmware at the end of the install only with a network
+
+At its end the installer runs fw_update(8) to fetch the firmware the
+machine's devices need from firmware.openbsd.org. Without a network that
+fails with "fw_update: failed", "Cannot fetch .../SHA256.sig" and "no
+address associated with name", which reads like a broken install although
+nothing is lost: rc.firsttime runs fw_update again on the first boot.
+
+The installer now runs it only when there is a default route, or a proxy
+was given, and otherwise says that fw_update will run on the first boot.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NZTR74WPwAB3qyKDer9U1G
+---
+ distrib/miniroot/install.sub | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 7077a56..a365127 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3119,6 +3119,15 @@ __EOT
+ 	esac
+ }
+ 
++# Return true if there is a default route, the least a fetch from the
++# internet needs. Without one, fetching firmware can only fail, with an
++# error that looks worse than it is: rc.firsttime fetches it on the first
++# boot anyway.
++have_default_route() {
++	route -n get -inet default >/dev/null 2>&1 ||
++	    route -n get -inet6 default >/dev/null 2>&1
++}
++
+ finish_up() {
+ 	local _dev _mp _fstype _rest _d
+ 	local _kernel_dir=/mnt/usr/share/relink/kernel
+@@ -3215,7 +3224,11 @@ fi
+ __EOT
+ 
+ 	if [[ -x /mnt/usr/sbin/fw_update ]]; then
+-		DESTDIR=/mnt /mnt/usr/sbin/fw_update
++		if [[ -n $http_proxy ]] || have_default_route; then
++			DESTDIR=/mnt /mnt/usr/sbin/fw_update
++		else
++			echo "No network: fw_update will run on the first boot."
++		fi
+ 		# Rerun installboot(8) to pick up just fetched boot firmware.
+ 		typeset -f md_fw >/dev/null && md_fw $ROOTDISK apple-boot
+ 	fi
