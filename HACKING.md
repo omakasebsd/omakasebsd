@@ -25,7 +25,8 @@ The build scripts (`build/image.sh`, `build/packages.sh`,
 tools and refuse to run anywhere else: the machine must run the OpenBSD
 release and architecture named in `upstream.conf`. They run as a normal
 user and call `doas` for the steps that need root, so the user must be
-allowed to use it.
+allowed to use it. `BUILDBOX.md` describes setting up a rented Hetzner
+server as such a machine.
 
 These scripts were ported from a flow that did the same steps in VMs, and
 the port was written on a machine that cannot run them. **They have not been

@@ -14,6 +14,7 @@ Read these before changing anything in their area:
 - `README.md`: scope, approach and status.
 - `HACKING.md`: layout, patch stack, image build, tests, moving to a new
   OpenBSD release.
+- `BUILDBOX.md`: setting up a Hetzner server as the build and test machine.
 - `ports/README.md`: the ports we add and their status.
 - `PRODUCT.md`, `DESIGN.md`, `web/README.md`: the website in `web/`.
 
