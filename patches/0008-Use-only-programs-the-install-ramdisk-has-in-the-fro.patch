@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 01:59:39 +0100
+Subject: [PATCH] Use only programs the install ramdisk has in the front-end
+
+The ramdisk has neither awk(1) nor tr(1). Writing resolv.conf for a
+fixed network configuration used tr, and listing the ssh keys from
+GitHub used awk, so both failed. Use the shell instead.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/omakase.sh | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 3a5c970..0fac517 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -314,7 +314,7 @@ unconfigure() {
+ # autoconf. Return non-zero if the user answers 'none', to install offline.
+ # Servers in data centers often have no DHCP and need this.
+ ask_static() {
+-	local _if=$1 _auto=$2
++	local _if=$1 _auto=$2 _ns
+ 
+ 	[[ -n $_auto ]] || echo "No address was assigned to $_if automatically."
+ 	while :; do
+@@ -374,8 +374,9 @@ ask_static() {
+ 			ask "DNS servers? (addresses separated by spaces)"
+ 			DNS=$resp
+ 		done
+-		print -r -- "$DNS" | tr ' ' '\n' | sed '/^$/d;s/^/nameserver /' \
+-		    >/etc/resolv.conf
++		for _ns in $DNS; do
++			echo "nameserver $_ns"
++		done >/etc/resolv.conf
+ 
+ 		ping -c 1 -w 3 $V4GW >/dev/null 2>&1 && return
+ 		ask "The gateway $V4GW does not answer. Use these settings anyway? (yes or no)" no
+@@ -478,7 +479,7 @@ ask_profile() {
+ # $SSHKEY. With a GitHub user name, fetch the keys from GitHub and let the
+ # user pick one, as the installer takes a single key.
+ ask_sshkey() {
+-	local _keys=/tmp/sshkeys _n _i
++	local _keys=/tmp/sshkeys _n _i _t _k _r
+ 
+ 	SSHKEY=
+ 	[[ $PROFILE == server ]] || return
+@@ -512,7 +513,13 @@ ask_sshkey() {
+ 		_i=1
+ 		if ((_n > 1)); then
+ 			echo "GitHub has $_n keys for '$resp':"
+-			awk 'NF { printf "    %d: %s ...%s\n", ++n, $1, substr($2, length($2) - 15) }' $_keys
++			# The type and the end of each key, to tell them apart.
++			_i=0
++			while read -r _t _k _r; do
++				[[ -n $_k ]] || continue
++				_i=$((_i + 1))
++				print -r -- "    $_i: $_t ...${_k#${_k%????????????????}}"
++			done <$_keys
+ 			ask "Which one?" 1
+ 			_i=$resp
+ 		fi
