@@ -5,7 +5,12 @@
 #
 # usage: install.exp logfile login-name disk-answer kind qemu-command ...
 #
-# The password is taken from OMAKASE_TEST_PASSWORD. kind, 'desktop' or
+# The password is taken from OMAKASE_TEST_PASSWORD. For a fixed network
+# configuration, OMAKASE_TEST_NET holds the answers to the network questions:
+# IPv4 address/prefix, IPv4 gateway, IPv6 address/prefix, IPv6 gateway and
+# DNS server, separated by spaces; without it, the network is set up
+# automatically. OMAKASE_TEST_SSHKEY is the answer to the ssh key question
+# of a server ('none' if unset). kind, 'desktop' or
 # 'server', is the answer to the question what to install. disk-answer is
 # the answer to the disk question, which is asked if the VM has more than one disk
 # besides the install image; an empty answer picks the default. The VM must
@@ -44,10 +49,45 @@ answer "boot>" "boot"
 set timeout 1800
 answer "(A)utoinstall or (S)hell?" ""
 
+set net {}
+if {[info exists env(OMAKASE_TEST_NET)]} { set net $env(OMAKASE_TEST_NET) }
+set sshkey none
+if {[info exists env(OMAKASE_TEST_SSHKEY)]} { set sshkey $env(OMAKASE_TEST_SSHKEY) }
+
+# Answer $i of the fixed network configuration, or 'autoconf' without one.
+proc net {i} {
+	global net
+	if {$net eq {}} { return autoconf }
+	return [lindex $net $i]
+}
+
 set timeout 120
 answer "Install a desktop or a server?" $kind
-answer "Your login name?" $user
-answer "Password? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
+
+# The network questions come only for a server or without DHCP.
+set timeout 300
+expect {
+	"IPv4 address for"	{ send "[net 0]\r"; exp_continue }
+	"IPv4 gateway?"		{ send "[net 1]\r"; exp_continue }
+	"IPv6 address for"	{ send "[net 2]\r"; exp_continue }
+	"IPv6 gateway?"		{ send "[net 3]\r"; exp_continue }
+	"DNS servers?"		{ send "[net 4]\r"; exp_continue }
+	"does not answer. Use these settings anyway?"
+				{ send "yes\r"; exp_continue }
+	"is not a"		{ fail "a network answer was refused" }
+	"Your login name?"	{ send "$user\r" }
+	timeout		{ fail "no login name prompt" }
+	eof		{ fail "QEMU exited before the login name prompt" }
+}
+
+set timeout 120
+expect {
+	"Public ssh key for"	{ send "$sshkey\r"; exp_continue }
+	"Password? (will not echo)"
+				{ send "$env(OMAKASE_TEST_PASSWORD)\r" }
+	timeout		{ fail "no password prompt" }
+	eof		{ fail "QEMU exited before the password prompt" }
+}
 answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
 expect {
 	"Which disk do you want to install to?" { send "$disk\r"; exp_continue }

@@ -154,9 +154,11 @@ question, the mirror. It boots the result and checks that `/` is on a
 softraid RAID 1C volume, then boots the second disk alone and checks that
 the system comes up on the degraded volume.
 
-`install` installs a desktop. `server` installs a server and boots it,
-checking that it has no X Window System, none of the desktop-only
-packages, and sshd enabled.
+`install` installs a desktop. `server` installs a server with a fixed
+network configuration (QEMU's addresses, IPv6 with a link-local gateway)
+and a throwaway ssh key, and boots it. It checks that the server has no X
+Window System, none of the desktop-only packages, sshd enabled, the network
+configuration, the key, and no password logins over ssh.
 
 `upstream` is the baseline: the same checks against the stock OpenBSD install
 image, driven by an `autoinstall(8)` response file served over HTTP. Use it
@@ -175,8 +177,9 @@ the offline path of the installer.
 
 Not covered: wifi (QEMU has no wifi adapter; the picker has only been run
 against made-up scan output), the keyboard layout question (not asked on a
-serial console) and picking one of several disks (only the mirror answers
-the disk question). Those need a real machine.
+serial console), picking one of several disks (only the mirror answers
+the disk question) and fetching ssh keys from GitHub (the test pastes its
+key). Those need a real machine.
 
 ## Package repository
 

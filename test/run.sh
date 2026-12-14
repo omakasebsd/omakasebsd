@@ -14,8 +14,10 @@
 #             check that the root disk is a softraid RAID 1C volume, then
 #             boot the second disk alone and check that the system comes
 #             up on the degraded volume.
-#   server    Install a server, boot it and check that it has no X Window
-#             System, only the server packages and sshd(8) enabled.
+#   server    Install a server with a fixed network configuration and an
+#             ssh key, boot it and check that it has no X Window System,
+#             only the server packages, sshd(8) enabled, the network
+#             configuration, the key and no passwords over ssh.
 #   upstream  Baseline: unattended, encrypted install of the stock OpenBSD
 #             install image from a response file, then boot.
 #
@@ -180,7 +182,16 @@ server() {
 		*)		OMAKASE_TEST_NO_PACKAGES="$OMAKASE_TEST_NO_PACKAGES $_p";;
 		esac
 	done
-	export OMAKASE_TEST_SERVER=1 OMAKASE_TEST_NO_PACKAGES
+	# QEMU's user network: the guest's address, the gateway, the IPv6
+	# prefix it routes, a link-local gateway as at many hosting providers,
+	# and its DNS server. A throwaway key; it never logs in.
+	OMAKASE_TEST_NET='10.0.2.15/24 10.0.2.2 fec0::15/64 fe80::2 10.0.2.3'
+	rm -f "$T/id_test" "$T/id_test.pub"
+	mkdir -p "$T"
+	ssh-keygen -q -t ed25519 -N '' -C omakase-test -f "$T/id_test"
+	OMAKASE_TEST_SSHKEY=$(cat "$T/id_test.pub")
+	export OMAKASE_TEST_SERVER=1 OMAKASE_TEST_NO_PACKAGES OMAKASE_TEST_NET \
+	    OMAKASE_TEST_SSHKEY
 	install '' server
 	boot
 }

@@ -10,7 +10,10 @@
 # If OMAKASE_TEST_PACKAGES is set, also check that the packages it names are
 # installed, and if OMAKASE_TEST_SERVER is set, that the system is a server:
 # no X Window System, none of the packages named in
-# OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled.
+# OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled. If OMAKASE_TEST_NET is set
+# (see install.exp), check that the fixed network configuration is in place,
+# and with OMAKASE_TEST_SSHKEY, that the user has that key and ssh takes no
+# passwords.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -116,6 +119,45 @@ if {[info exists env(OMAKASE_TEST_SERVER)]} {
 	expect {
 		-re "\n1\r"	{}
 		timeout		{ fail "sshd is not enabled" }
+	}
+	expect -re "# $"
+}
+
+if {[info exists env(OMAKASE_TEST_NET)]} {
+	set v4 [lindex $env(OMAKASE_TEST_NET) 0]
+	set gw [lindex $env(OMAKASE_TEST_NET) 1]
+	send "cat /etc/hostname.* | grep -c '^inet [lindex [split $v4 /] 0] '\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "$v4 is not configured" }
+	}
+	expect -re "# $"
+	send "route -n show -inet | grep -c '^default *$gw '\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "the IPv4 default route is not $gw" }
+	}
+	expect -re "# $"
+	send "route -n show -inet6 | grep -c '^default '\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "there is no IPv6 default route" }
+	}
+	expect -re "# $"
+}
+
+if {[info exists env(OMAKASE_TEST_SSHKEY)]} {
+	set body [lindex $env(OMAKASE_TEST_SSHKEY) 1]
+	send "cat /home/*/.ssh/authorized_keys | grep -c '$body'\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "the user does not have the ssh key" }
+	}
+	expect -re "# $"
+	send "sshd -T | grep -c '^passwordauthentication no'\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "ssh still takes passwords" }
 	}
 	expect -re "# $"
 }

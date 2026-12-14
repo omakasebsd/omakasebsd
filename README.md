@@ -35,10 +35,14 @@ for you:
 - **A few questions up front, then zero-touch.** Wifi and encryption both
   need a secret, so the installer cannot be literally question-free. It asks:
   - keyboard layout
-  - wifi network and password (skipped if ethernet has link)
   - desktop or server; server is the suggestion on a serial console or
     without a graphics driver the desktop can run on
+  - wifi network and password (skipped if ethernet has link)
+  - a fixed address, gateway and DNS servers, if ethernet gets no address
+    by DHCP; a server is offered this even with DHCP
   - username and one password, reused as the disk passphrase
+  - for a server, an ssh key for the user: pasted, or fetched from GitHub
+    by user name
   - target disk, only if there is more than one, plus one "this erases the
     disk" confirmation
 - **Full disk encryption by default** (softraid CRYPTO), not opt-in.
@@ -51,7 +55,10 @@ for you:
   needs the network. Wifi credentials are carried into the installed system.
 - **Servers without a desktop.** A server gets neither the X Window System
   sets nor the desktop packages, only a few command line tools, and starts
-  sshd.
+  sshd. With an ssh key, ssh takes no passwords. A fixed network
+  configuration makes data center machines without DHCP work. The root
+  disk is still encrypted, so every boot needs the passphrase on the
+  console.
 
 ## Approach: a thin fork
 

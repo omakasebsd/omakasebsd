@@ -1,0 +1,279 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 01:42:04 +0100
+Subject: [PATCH] Ask for a fixed network and an ssh key where a server needs
+ them
+
+Servers in data centers often get no address by DHCP and are only
+reachable over ssh. omakase now tries DHCP on the wired interface
+itself. If that fails, or for a server, it asks for a fixed IPv4
+address and gateway, an optional IPv6 address and gateway (a link-local
+gateway such as fe80::1 gets the interface added) and DNS servers,
+applies them and checks that the gateway answers. The answers go into
+the response file, where the unattended installer takes them as it
+would interactively.
+
+For a server it also asks for the user's public ssh key: pasted, or
+fetched from GitHub by user name, picking one if there are several,
+since the installer takes a single key.
+
+The desktop or server question now comes before the network, as the
+network questions depend on it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/omakase.sh | 188 ++++++++++++++++++++++++++++++++++--
+ 1 file changed, 178 insertions(+), 10 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 32d4ead..3a5c970 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -3,8 +3,8 @@
+ # OmakaseBSD installer front-end.
+ #
+ # Ask the few questions that cannot be decided for the user (keyboard layout,
+-# wifi network, desktop or server, login name, password, target disk), write
+-# the answers to an autoinstall(8) response file and hand over to the unattended
++# desktop or server, the network if it cannot be set up automatically, login
++# name, an ssh key for a server, password, target disk), write the answers to an autoinstall(8) response file and hand over to the unattended
+ # installer, which installs from the sets on the install media onto an
+ # encrypted root disk, or onto an encrypted mirror of two disks, and reboots.
+ 
+@@ -286,9 +286,107 @@ ask_wifi() {
+ 	fi
+ }
+ 
++# Try to get an IPv4 address for interface $1 by DHCP, for up to 15 seconds.
++dhcp_probe() {
++	local _i=0
++
++	ifconfig $1 inet autoconf 2>/dev/null || return
++	while ((_i++ < 15)); do
++		ifconfig $1 | grep -q '^[[:space:]]*inet ' && return
++		sleep 1
++	done
++	return 1
++}
++
++# Remove the IPv4 and IPv6 configuration of interface $1 and the default
++# routes.
++unconfigure() {
++	ifconfig $1 inet -autoconf 2>/dev/null
++	ifconfig $1 -inet 2>/dev/null
++	ifconfig $1 -inet6 2>/dev/null
++	route -qn delete -inet default >/dev/null 2>&1
++	route -qn delete -inet6 default >/dev/null 2>&1
++}
++
++# Ask for a fixed network configuration of interface $1 and apply it, or
++# accept 'autoconf' if $2 is 'autoconf': DHCP works there. Store the answers
++# in $V4ADDR, $V4GW, $V6ADDR, $V6GW and $DNS; $V4ADDR stays empty for
++# autoconf. Return non-zero if the user answers 'none', to install offline.
++# Servers in data centers often have no DHCP and need this.
++ask_static() {
++	local _if=$1 _auto=$2
++
++	[[ -n $_auto ]] || echo "No address was assigned to $_if automatically."
++	while :; do
++		V4ADDR= V4GW= V6ADDR=none V6GW= DNS=
++		ask "IPv4 address for $_if? (address/prefix, e.g. 192.0.2.10/24, ${_auto:+'autoconf' }or 'none')" $_auto
++		case $resp in
++		autoconf)
++			[[ -n $_auto ]] && return
++			;;
++		none)	unconfigure $_if
++			return 1
++			;;
++		+([0-9]).+([0-9]).+([0-9]).+([0-9])/+([0-9]))
++			unconfigure $_if
++			ifconfig $_if inet $resp up && V4ADDR=$resp
++			;;
++		esac
++		if [[ -z $V4ADDR ]]; then
++			echo "'$resp' is not an IPv4 address with a prefix length."
++			continue
++		fi
++
++		ask "IPv4 gateway?"
++		if [[ $resp != +([0-9]).+([0-9]).+([0-9]).+([0-9]) ]] ||
++		    ! route -qn add -inet default $resp >/dev/null; then
++			echo "'$resp' is not a usable gateway."
++			continue
++		fi
++		V4GW=$resp
++
++		ask "IPv6 address for $_if? (address/prefix, or 'none')" none
++		case $resp in
++		none)	;;
++		*:*/+([0-9]))
++			if ! ifconfig $_if inet6 $resp; then
++				echo "'$resp' is not a usable IPv6 address."
++				continue
++			fi
++			V6ADDR=$resp
++			ask "IPv6 gateway? (e.g. fe80::1)"
++			# A link-local gateway needs the interface.
++			[[ $resp == [Ff][Ee]80:* && $resp != *%* ]] &&
++				resp=$resp%$_if
++			if [[ $resp != *:* ]] ||
++			    ! route -qn add -inet6 default $resp >/dev/null; then
++				echo "'$resp' is not a usable gateway."
++				continue
++			fi
++			V6GW=$resp
++			;;
++		*)	echo "'$resp' is not an IPv6 address with a prefix length."
++			continue
++			;;
++		esac
++
++		while [[ -z $DNS ]]; do
++			ask "DNS servers? (addresses separated by spaces)"
++			DNS=$resp
++		done
++		print -r -- "$DNS" | tr ' ' '\n' | sed '/^$/d;s/^/nameserver /' \
++		    >/etc/resolv.conf
++
++		ping -c 1 -w 3 $V4GW >/dev/null 2>&1 && return
++		ask "The gateway $V4GW does not answer. Use these settings anyway? (yes or no)" no
++		[[ $resp == yes ]] && return
++	done
++}
++
+ # Decide how the network is configured. If a wired interface has a link, the
+-# installer configures it and its name is stored in $NETIF. Otherwise the
+-# install runs offline, the installer is told not to configure anything and
++# installer configures it and its name is stored in $NETIF: by DHCP if that
++# works (for a server, if the user agrees), else as ask_static asks. Without
++# a wired link, or if the user declines both, the install runs offline, the installer is told not to configure anything and
+ # the hostname.if(5) files for the new system are written here: for wired
+ # interfaces, so that they work once a cable is plugged in, and for the first
+ # wifi adapter after asking for the network. The adapter's firmware is on the
+@@ -299,7 +397,16 @@ setup_network() {
+ 	NETIF=
+ 	for _if in $(get_ifs); do
+ 		is_wifi $_if && continue
+-		has_link $_if && NETIF=$_if && return
++		has_link $_if || continue
++		NETIF=$_if
++		if dhcp_probe $_if; then
++			[[ $PROFILE == server ]] || return
++			ask_static $_if autoconf && return
++		else
++			ask_static $_if && return
++		fi
++		NETIF=
++		break
+ 	done
+ 
+ 	for _if in $(get_ifs); do
+@@ -367,6 +474,55 @@ ask_profile() {
+ 	done
+ }
+ 
++# For a server, ask for the public ssh key of the user and store it in
++# $SSHKEY. With a GitHub user name, fetch the keys from GitHub and let the
++# user pick one, as the installer takes a single key.
++ask_sshkey() {
++	local _keys=/tmp/sshkeys _n _i
++
++	SSHKEY=
++	[[ $PROFILE == server ]] || return
++	while :; do
++		ask "Public ssh key for $USERNAME? (paste it, a GitHub user name, or 'none')" none
++		case $resp in
++		none)	return
++			;;
++		ssh-*\ *|ecdsa-*\ *|sk-*\ *)
++			SSHKEY=$resp
++			return
++			;;
++		+([A-Za-z0-9-]))
++			if [[ -z $NETIF ]]; then
++				echo "There is no network to fetch keys with; paste the key."
++				continue
++			fi
++			rm -f $_keys
++			if ! ftp -V -o $_keys "https://github.com/$resp.keys" ||
++			    [[ ! -s $_keys ]]; then
++				echo "No keys found for GitHub user '$resp'."
++				continue
++			fi
++			;;
++		*)	echo "That is neither an ssh key nor a GitHub user name."
++			continue
++			;;
++		esac
++
++		_n=$(grep -c . $_keys)
++		_i=1
++		if ((_n > 1)); then
++			echo "GitHub has $_n keys for '$resp':"
++			awk 'NF { printf "    %d: %s ...%s\n", ++n, $1, substr($2, length($2) - 15) }' $_keys
++			ask "Which one?" 1
++			_i=$resp
++		fi
++		SSHKEY=$(sed '/^$/d' $_keys | sed -n "${_i}p" 2>/dev/null)
++		rm -f $_keys
++		[[ -n $SSHKEY ]] && return
++		echo "There is no key $_i."
++	done
++}
++
+ # Ask for the login name and store it in $USERNAME.
+ ask_user() {
+ 	while :; do
+@@ -472,7 +628,8 @@ __EOT
+ # Write the response file for the unattended installer.
+ # Questions that are not listed get the default answer.
+ write_respfile() {
+-	local _pt=whole _sshd=no _server=
++	local _pt=whole _sshd=no _server= _net="
++Default IPv4 route = none"
+ 
+ 	# A server goes without the X Window System sets. The installer then
+ 	# installs the server packages; see install.sub.
+@@ -483,17 +640,27 @@ Set name(s) = -x* done
+ Do you expect to run the X Window System = no"
+ 	fi
+ 
++	# A fixed network configuration, see ask_static.
++	if [[ -n $V4ADDR ]]; then
++		_net="
++IPv4 address for $NETIF = $V4ADDR
++Default IPv4 route = $V4GW
++IPv6 address for $NETIF = $V6ADDR${V6GW:+
++IPv6 default router = $V6GW}
++DNS nameservers = $DNS"
++	fi
++
+ 	# Use GPT if the machine was booted via UEFI. The question is asked
+ 	# for each disk and for the encrypted volume on top.
+ 	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
+ 
+ 	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
+-Network interface to configure = ${NETIF:-done}
+-Default IPv4 route = none
++Network interface to configure = ${NETIF:-done}$_net
+ Password for root account = $PASSWORD
+ Start sshd(8) by default = $_sshd
+ Setup a user = $USERNAME
+-Password for user $USERNAME = $PASSWORD
++Password for user $USERNAME = $PASSWORD${SSHKEY:+
++Public ssh key for user $USERNAME = $SSHKEY}
+ Which disk is the root disk = $ROOTDISK
+ Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+ New passphrase = $PASSWORD${MIRROR:+
+@@ -527,9 +694,10 @@ if ! find_media; then
+ fi
+ 
+ ask_keyboard
+-setup_network
+ ask_profile
++setup_network
+ ask_user
++ask_sshkey
+ ask_password
+ ask_disk || exit 1
+ write_respfile

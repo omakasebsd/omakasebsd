@@ -6,8 +6,9 @@
 #
 # usage: setup [user [desktop | server]]
 #
-# Both get our package repository and doas(1) for the user. The rest is for
-# a desktop only, the default; a server has no X Window System sets and
+# Both get our package repository and doas(1) for the user. A server whose
+# user has an ssh key allows only keys over ssh. The rest is for a desktop
+# only, the default; a server has no X Window System sets and
 # none of the desktop packages.
 #
 # A desktop boots into the Omarchy desktop of the user: the first console
@@ -52,6 +53,18 @@ KIND=${2:-desktop}
 if [ ! -e /etc/doas.conf ]; then
 	echo 'permit persist setenv { PKG_PATH } :wheel' >/etc/doas.conf
 	chmod 600 /etc/doas.conf
+fi
+
+# A server whose user got an ssh key in the installer: log in over ssh with
+# keys only.
+if [ "$KIND" = server ] && [ -n "$USER" ] &&
+    [ -s "/home/$USER/.ssh/authorized_keys" ]; then
+	cat >>/etc/ssh/sshd_config <<'__EOT'
+
+# OmakaseBSD: the user has an ssh key, so no passwords over ssh.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+__EOT
 fi
 
 [ "$KIND" = desktop ] || exit 0
