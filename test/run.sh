@@ -64,6 +64,10 @@ TEST_USER=chef
 # the 'upstream' baseline, has none.
 export OMAKASE_TEST_PACKAGES="$BUNDLED_PACKAGES_DESKTOP"
 
+# QEMU allocates the guest's 2G of memory up front, more than the soft data
+# size limit of a login class such as staff (1536M) allows.
+ulimit -d "$(ulimit -Hd)"
+
 for _t in $QEMU qemu-img expect python3 curl; do
 	command -v $_t >/dev/null 2>&1 || die "$_t not found"
 done
