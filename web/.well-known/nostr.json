@@ -1,0 +1,12 @@
+{
+  "names": {
+    "omakasebsd": "b433f6995a33079cb73419810a2bc835945975f1f2617b5e44bc169fd469356d",
+    "_": "b433f6995a33079cb73419810a2bc835945975f1f2617b5e44bc169fd469356d"
+  },
+  "relays": {
+    "b433f6995a33079cb73419810a2bc835945975f1f2617b5e44bc169fd469356d": [
+      "wss://nostr.cypherpunk.today",
+      "wss://relay.primal.net"
+    ]
+  }
+}
