@@ -116,7 +116,9 @@ OpenBSD's base sets unmodified for now.
 3. **Wifi firmware**: firmware files are bundled on the image, copied into the
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
    the target. The installer scans, shows a network picker and writes
-   `hostname.if` with `join`.
+   `hostname.if` with `join`. CPU microcode and graphics firmware are
+   bundled too and installed to the target, so an install without a
+   network still has them.
 4. **Sets on the image**, like upstream's `installXX.img`. The front-end
    leaves out the `game` set.
 5. **Packages on the image**: Hyprland, Crush, Kitty, Firefox (with

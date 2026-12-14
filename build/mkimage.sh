@@ -10,7 +10,11 @@
 #   dir       directory with the build input:
 #              distrib/     patched OpenBSD source (only distrib/ is needed)
 #              SHA256.sig   OpenBSD's signed checksums of the sets
-#              firmware/    firmware packages to bundle
+#              firmware/    firmware packages to bundle and to unpack
+#                           for the ramdisk kernel
+#              firmware-system/
+#                           firmware packages to bundle for the installed
+#                           system only
 #              packages/    packages to bundle, the list of those to
 #                           install ("install") and the script that sets
 #                           the new system up for them ("setup")
@@ -22,8 +26,9 @@
 #   a  boot loader, ramdisk kernel, sets with their signed checksums, the
 #      firmware packages, which the installer adds to the new system, and
 #      the packages it installs there
-#   b  the unpacked firmware, base system's included, for the installer to
-#      mount on /etc/firmware so that the ramdisk kernel can load it
+#   b  the unpacked firmware of firmware/, base system's included, for the
+#      installer to mount on /etc/firmware so that the ramdisk kernel can
+#      load it
 #
 # The ramdisk kernel is OpenBSD's; only the installer scripts in its ramdisk
 # are replaced, by the files the ramdisk's list file names with the SCRIPT
@@ -116,7 +121,8 @@ ln $DSTMNT/bsd $DSTMNT/bsd.rd
 mkdir -p $DSTMNT/$OSREV/$ARCH
 cp -p $SRCMNT/$OSREV/$ARCH/* $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR/SHA256.sig" $DSTMNT/$OSREV/$ARCH
-install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz $DSTMNT
+install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz \
+    "$DIR"/firmware-system/*.tgz $DSTMNT
 mkdir $DSTMNT/packages
 install -c -m 644 -o root -g wheel "$DIR"/packages/* $DSTMNT/packages
 df -k $DSTMNT | sed 1d

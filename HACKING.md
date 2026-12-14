@@ -121,8 +121,10 @@ a new image with:
   `distrib/amd64/ramdisk_cd/list` names with `SCRIPT`);
 - the sets, copied from the OpenBSD image, with OpenBSD's signed
   `SHA256.sig`, so the installer verifies them;
-- the firmware packages named by `BUNDLED_FIRMWARE` in `upstream.conf`. The
-  installer adds them to the installed system;
+- the firmware packages named by `BUNDLED_FIRMWARE` (wifi) and
+  `BUNDLED_FIRMWARE_SYSTEM` (CPU microcode and graphics) in `upstream.conf`.
+  The installer adds them to the installed system, so that it has them
+  without a network;
 - a directory `packages` with the package files to bundle, the list of
   those to install (`install`) and `build/pkg-setup.sh` as `setup`. At the
   end of the install the installer mounts the media in the new system, runs
@@ -133,7 +135,7 @@ a new image with:
   For Firefox it raises the soft data size limit of the login class
   `staff`, which the user is in, to 4G and creates `~/Downloads`, the
   directory Firefox's unveil(2) sandbox lets it save to;
-- a second filesystem (partition `b`) with that firmware unpacked, plus the
+- a second filesystem (partition `b`) with the wifi firmware unpacked, plus the
   base system's, taken from the base set. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.
 

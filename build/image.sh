@@ -38,7 +38,7 @@ for _f in "$PKGS"/ours/*.tgz; do
 done
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/firmware" "$STAGE/packages"
+mkdir -p "$STAGE/firmware" "$STAGE/firmware-system" "$STAGE/packages"
 cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
 
 # Every package the installer is told to install must be on the image, or
@@ -61,10 +61,14 @@ done
 size_mb() {
 	echo $(( ($(cat "$@" | wc -c) + 1048575) / 1048576 ))
 }
-_fw=$(firmware_files | sed "s,^,$DL/,")
 # shellcheck disable=SC2086
-ROOTMB=$(( $(size_mb "$DL/$UPSTREAM") + $(size_mb $_fw) +
+_fw=$(firmware_files $BUNDLED_FIRMWARE | sed "s,^,$DL/,")
+# shellcheck disable=SC2086
+_fwsys=$(firmware_files $BUNDLED_FIRMWARE_SYSTEM | sed "s,^,$DL/,")
+# shellcheck disable=SC2086
+ROOTMB=$(( $(size_mb "$DL/$UPSTREAM") + $(size_mb $_fw $_fwsys) +
     $(size_mb "$STAGE"/packages/*.tgz) + 16 ))
+# Only the firmware the ramdisk kernel may load is unpacked.
 # shellcheck disable=SC2086
 FWMB=$(( ($(for _f in $_fw; do gzip -dc "$_f"; done | wc -c) / 1048576 + 11) * 12 / 10 + 8 ))
 
@@ -74,6 +78,8 @@ cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 # shellcheck disable=SC2086
 cp $_fw "$STAGE/firmware"
+# shellcheck disable=SC2086
+cp $_fwsys "$STAGE/firmware-system"
 cp "$PINNED/$OPENBSD_ARCH/SHA256.sig" "$STAGE"
 ln -s "$SRC/distrib" "$STAGE/distrib"
 echo "ROOTMB=$ROOTMB" >"$STAGE/sizes"
