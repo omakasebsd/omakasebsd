@@ -16,7 +16,7 @@ description: >
 - **Main repository:** https://github.com/omakasebsd/omakasebsd
 - **Package repository:** http://pkg.omakasebsd.org (served from https://github.com/omakasebsd/pkg)
 - **Website:** https://omakasebsd.org (source in `web/` of `omakasebsd/omakasebsd`)
-- **Base OS:** Pinned to a single OpenBSD release (currently **OpenBSD 8.0**; primary target `amd64`, ports also built on `arm64`)
+- **Base OS:** Pinned to a single OpenBSD release (currently **OpenBSD 8.0**; `amd64` only)
 
 > **Respect OpenBSD upstream policy:** OpenBSD does not accept AI-generated code. OmakaseBSD keeps all of its changes in its own thin patch stack, ports, and `site/` overlay — never send AI-generated patches upstream to OpenBSD.
 
@@ -78,7 +78,7 @@ When using the `omarchy` skill on OmakaseBSD:
 upstream.conf     Pinned OpenBSD release and bundled firmware list
 upstream/         Release signing keys and signed SHA256.sig files
 patches/          Installer patch stack applied on top of OpenBSD distrib/
-scripts/          Host-side tooling (fetch, patch stack, portvm, pkg repo)
+scripts/          Host-side tooling (fetch, patch stack, ports build, pkg repo)
 build/            Builds the install image inside an OpenBSD builder VM
 ports/            OpenBSD ports added by OmakaseBSD (Hyprland stack, crush)
 test/             Automated QEMU install, encrypted boot, and mirror tests
@@ -89,7 +89,7 @@ web/              Static website source for omakasebsd.org
 Key docs in the repo:
 - `README.md` — Project overview, installer design, milestones
 - `HACKING.md` — Patch stack workflow, building images, QEMU tests, package repo publishing
-- `ports/README.md` — Port inventory, build VM (`scripts/portvm.sh`), and known gaps (e.g., monitor hotplug)
+- `ports/README.md` — Port inventory, native ports build (`scripts/ports.sh`), and known gaps (e.g., monitor hotplug)
 
 ---
 

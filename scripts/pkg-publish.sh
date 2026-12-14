@@ -1,7 +1,8 @@
 #!/bin/sh
 #
 # Publish the packages of our own ports to the public package repository,
-# which GitHub Pages serves as https://pkg.omakasebsd.org/.
+# which GitHub Pages serves as http://pkg.omakasebsd.org/ (no certificate
+# yet; pkg_add(1) checks the signatures).
 #
 # usage: pkg-publish.sh [-n]
 #
@@ -99,7 +100,7 @@ done
 {
 	page "OmakaseBSD packages"
 	echo '<p>Packages of the ports OmakaseBSD adds to OpenBSD.</p>'
-	echo "<pre>PKG_PATH=https://$PKG_HOST/%v/packages/%a/:installpath</pre>"
+	echo "<pre>PKG_PATH=http://$PKG_HOST/%v/packages/%a/:installpath</pre>"
 	echo "<p>They are signed with <a href=\"$KEYNAME.pub\">$KEYNAME.pub</a>,"
 	echo 'which belongs in <code>/etc/signify/</code>.</p>'
 	echo '<ul>'
@@ -125,4 +126,4 @@ git -c user.name="OmakaseBSD" -c user.email="pkg@omakasebsd.org" \
     commit -q -m "Publish packages"
 git push --force "$PKG_REPO" main
 rm -rf "$SITE/.git"
-echo "published to https://$PKG_HOST/"
+echo "published to http://$PKG_HOST/"

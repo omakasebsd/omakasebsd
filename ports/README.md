@@ -98,7 +98,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   file's download URL on addons.mozilla.org) and run `make makesum`.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   machine it runs on, an OmakaseBSD machine, and publishes them to
-  the public package repository, https://pkg.omakasebsd.org/ (the
+  the public package repository, http://pkg.omakasebsd.org/ (the
   `omakasebsd/pkg` repository on GitHub). The public key is
   `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
   it in `/etc/signify/`.
