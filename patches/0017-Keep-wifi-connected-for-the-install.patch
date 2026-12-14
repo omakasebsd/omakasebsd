@@ -1,0 +1,186 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 16:26:36 +0100
+Subject: [PATCH] Keep wifi connected for the install
+
+The front-end connected to the wifi network only to check the password,
+wrote hostname.if for the new system and took the adapter down again, so
+an install over wifi ran offline: the installer could neither fetch
+firmware updates nor install the binary patches, and failed visibly at
+both.
+
+Once the adapter has connected, the front-end now tries DHCP on it, or
+asks for a fixed address as for a wired link without DHCP, and hands the
+adapter to the installer with the network name and password in the
+response file, as it does a wired interface. The installer unmounts all
+filesystems when it starts; it now mounts the firmware filesystem of the
+install media again when the front-end names it in /tmp/firmware.dev, as
+the adapter loads its firmware again when it is set up anew.
+
+A network name or password the response file cannot carry, one with
+blanks at either end or a name the installer takes as a choice from its
+list, keeps the old way: the install runs offline and wifi comes up on
+the new system.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NZTR74WPwAB3qyKDer9U1G
+---
+ distrib/miniroot/install.sub |  5 +++
+ distrib/miniroot/omakase.sh  | 78 +++++++++++++++++++++++++++++++-----
+ 2 files changed, 74 insertions(+), 9 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index a365127..f3ab646 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3877,6 +3877,11 @@ done
+ cd /
+ umount -af >/dev/null 2>&1
+ 
++# The OmakaseBSD front-end hands a connected wifi adapter to the install.
++# Mount its firmware again, which the adapter loads when it is set up anew.
++[[ -s /tmp/firmware.dev ]] &&
++	mount -o ro "$(</tmp/firmware.dev)" /etc/firmware >/dev/null 2>&1
++
+ # Save the current boot's dmesg.
+ DMESGBOOT=/var/run/dmesg.boot
+ dmesgtail >$DMESGBOOT
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 0f03de3..c852f16 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -15,6 +15,9 @@ ARCH=$(sysctl -n hw.machine)
+ OMA_HOSTNAME=omakasebsd
+ OMA_DOMAIN=
+ RESPFILE=/auto_install.conf
++# Names the install media's firmware filesystem when the installer is to
++# mount it again for a wifi adapter it uses; see setup_network.
++FWDEV=/tmp/firmware.dev
+ 
+ # Ask question $1 with optional default answer $2 and store the answer in
+ # the global variable $resp.
+@@ -203,10 +206,13 @@ wifi_connect() {
+ 
+ # Ask which network 802.11 interface $1 should join and for its password,
+ # try to connect and write the hostname.if(5) file. Return non-zero if wifi
+-# is not set up.
++# is not set up. If it connected, store the network and its password, empty
++# for an open network, in $WIFI_NWID and $WIFI_KEY.
+ ask_wifi() {
+ 	local _if=$1 _i _nwid _sec _key
+ 
++	WIFI_NWID= WIFI_KEY=
++
+ 	if ! ifconfig $_if up 2>/dev/null; then
+ 		echo "The wifi adapter $_if could not be started; skipping wifi."
+ 		return 1
+@@ -275,6 +281,7 @@ ask_wifi() {
+ 		echo -n "Connecting to '$_nwid'..."
+ 		if wifi_connect $_if "$_nwid" "$_key"; then
+ 			echo " connected."
++			WIFI_NWID=$_nwid WIFI_KEY=$_key
+ 			break
+ 		fi
+ 		echo " failed."
+@@ -287,6 +294,7 @@ ask_wifi() {
+ 				echo -n "Connecting to '$_nwid'..."
+ 				if wifi_connect $_if "$_nwid" "$_key"; then
+ 					echo " connected."
++					WIFI_NWID=$_nwid WIFI_KEY=$_key
+ 					break
+ 				fi
+ 				echo " failed."
+@@ -403,18 +411,50 @@ ask_static() {
+ 	done
+ }
+ 
++# Test if the installer can take over the wifi connection of interface $1
++# that ask_wifi made, so that the install has a network. It configures the
++# adapter again from the response file, which strips blanks at either end of
++# an answer and takes a number, 'any' or '?' for an access point as a choice
++# from its list, so a network name or password like that cannot pass. DHCP
++# must work there, or else a fixed address as ask_static asks, which is also
++# offered to a server, as for a wired link.
++wifi_handover() {
++	local _if=$1
++
++	[[ -n $WIFI_NWID ]] || return
++	if [[ $WIFI_NWID == @(+([0-9])|any|\?|[[:blank:]]*|*[[:blank:]]) ||
++	    $WIFI_KEY == @([[:blank:]]*|*[[:blank:]]) ]]; then
++		echo "The installer cannot use this wifi network; it is set up for the new system only."
++		return 1
++	fi
++
++	echo -n "Getting an address on $_if..."
++	if dhcp_probe $_if; then
++		echo " done."
++		[[ $PROFILE == server ]] || return 0
++		ask_static $_if autoconf
++	else
++		echo " none."
++		ask_static $_if
++	fi
++}
++
+ # Decide how the network is configured. If a wired interface has a link, the
+ # installer configures it and its name is stored in $NETIF: by DHCP if that
+-# works (for a server, if the user agrees), else as ask_static asks. Without
+-# a wired link, or if the user declines both, the install runs offline, the installer is told not to configure anything and
+-# the hostname.if(5) files for the new system are written here: for wired
+-# interfaces, so that they work once a cable is plugged in, and for the first
+-# wifi adapter after asking for the network. The adapter's firmware is on the
+-# second filesystem of the install media.
++# works (for a server, if the user agrees), else as ask_static asks.
++# Otherwise the hostname.if(5) files for the new system are written here:
++# for wired interfaces, so that they work once a cable is plugged in, and
++# for the first wifi adapter after asking for the network. If the adapter
++# connects and wifi_handover agrees, the installer configures it as well and
++# its name is stored in $NETIF; else the install runs offline and the
++# installer is told not to configure anything. The adapter's firmware is on
++# the second filesystem of the install media, which stays mounted for the
++# install when the installer uses the adapter, see $FWDEV.
+ setup_network() {
+ 	local _if
+ 
+-	NETIF=
++	NETIF= WIFI_NWID= WIFI_KEY=
++	rm -f $FWDEV
+ 	for _if in $(get_ifs); do
+ 		is_wifi $_if && continue
+ 		has_link $_if || continue
+@@ -436,7 +476,13 @@ setup_network() {
+ 	for _if in $(get_ifs); do
+ 		is_wifi $_if || continue
+ 		mount -o ro /dev/${MEDIA}b /etc/firmware 2>/dev/null
+-		ask_wifi $_if
++		if ask_wifi $_if && wifi_handover $_if; then
++			NETIF=$_if
++			echo /dev/${MEDIA}b >$FWDEV
++			return
++		fi
++		WIFI_NWID= WIFI_KEY=
++		unconfigure $_if
+ 		ifconfig $_if -nwid -wpa -wpakey down 2>/dev/null
+ 		umount /etc/firmware 2>/dev/null
+ 		break
+@@ -862,6 +908,20 @@ IPv6 default router = $V6GW}
+ DNS nameservers = $DNS"
+ 	fi
+ 
++	# A wifi network the installer joins again, see wifi_handover.
++	if [[ -n $WIFI_NWID ]]; then
++		_net="$_net
++Access point = $WIFI_NWID"
++		if [[ -n $WIFI_KEY ]]; then
++			_net="$_net
++Security protocol = P
++WPA passphrase = $WIFI_KEY"
++		else
++			_net="$_net
++Security protocol = O"
++		fi
++	fi
++
+ 	# Use GPT if the machine was booted via UEFI. The question is asked
+ 	# for each disk and for the encrypted volume on top.
+ 	dmesg | grep -q '^efi0 at bios0' && _pt=gpt

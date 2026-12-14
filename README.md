@@ -64,6 +64,8 @@ for you:
   loaded in the installer and installed to the target.
 - **Offline install.** The sets are on the image, so the install itself never
   needs the network. Wifi credentials are carried into the installed system.
+  With a network, wired or wifi, the install also fetches firmware updates
+  and installs the release's binary patches.
 - **A desktop needs a disk of at least 32 GB.** OpenBSD's automatic
   layout gives `/usr/local` a share of the disk, and the bundled desktop
   packages take 2.9G there, Firefox alone about 700M. On a smaller disk
@@ -116,9 +118,11 @@ OpenBSD's base sets unmodified for now.
 3. **Wifi firmware**: firmware files are bundled on the image, copied into the
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
    the target. The installer scans, shows a network picker and writes
-   `hostname.if` with `join`. CPU microcode and graphics firmware are
-   bundled too and installed to the target, so an install without a
-   network still has them.
+   `hostname.if` with `join`. Once connected and given an address by DHCP,
+   the adapter stays up and the install uses it, as it does a wired link;
+   its firmware filesystem stays mounted for that. CPU microcode and
+   graphics firmware are bundled too and installed to the target, so an
+   install without a network still has them.
 4. **Sets on the image**, like upstream's `installXX.img`. The front-end
    leaves out the `game` set.
 5. **Packages on the image**: Hyprland, Crush, Kitty, Firefox (with
