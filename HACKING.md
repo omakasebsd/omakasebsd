@@ -97,7 +97,10 @@ a new image with:
   `pkg_add` there for the packages on the list, and then runs `setup` with
   the login name of the user. `setup` also installs the public key of our package
   repository, which is in that directory too, and puts the repository in
-  front of OpenBSD's in `PKG_PATH`, so `pkg_add -u` updates our packages;
+  front of OpenBSD's in `PKG_PATH`, so `pkg_add -u` updates our packages.
+  For Firefox it raises the soft data size limit of the login class
+  `staff`, which the user is in, to 4G and creates `~/Downloads`, the
+  directory Firefox's unveil(2) sandbox lets it save to;
 - a second filesystem (partition `b`) with that firmware unpacked, plus the
   base system's, taken from the base set. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.

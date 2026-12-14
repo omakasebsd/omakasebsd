@@ -1,0 +1,9 @@
+How Firefox comes on OmakaseBSD: uBlock Origin, the content blocker, in
+every new profile, and default preferences that drop the first-run pages,
+the "what's new" page after each update, data reporting and sponsored
+suggestions, and turn on HTTPS-only mode. They are defaults: each can be
+changed in Firefox's settings, and uBlock Origin can be removed like any
+add-on.
+
+The OpenBSD package already turns off studies, Pocket, sponsored content
+on the new tab page and the AI features; this adds to it.

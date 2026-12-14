@@ -22,3 +22,16 @@ if [ ! -s "$config/omarchy/defaults/agent" ] && command -v crush >/dev/null; the
 	mkdir -p "$config/omarchy/defaults"
 	echo crush >"$config/omarchy/defaults/agent"
 fi
+
+# Firefox comes with the system, so it is the browser until another is
+# chosen ("omarchy default browser"). A mimeapps.list of the user's own is
+# left alone.
+if [ ! -e "$config/mimeapps.list" ] && command -v firefox >/dev/null; then
+	cat >"$config/mimeapps.list" <<'EOF'
+[Default Applications]
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+text/html=firefox.desktop
+application/xhtml+xml=firefox.desktop
+EOF
+fi

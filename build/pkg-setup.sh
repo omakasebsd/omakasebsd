@@ -14,6 +14,10 @@
 # Hyprland reaches the graphics and input devices through seatd(8), which
 # only serves members of the group _seatd, and wants a private runtime
 # directory.
+#
+# Firefox needs more memory than the login class of the user allows by
+# default, and its unveil(2) sandbox only lets it save to ~/Downloads, which
+# has to exist before it starts.
 
 set -u
 
@@ -48,8 +52,17 @@ AUTOLOGIN=/usr/local/libexec/omarchy/autologin
 
 rcctl enable seatd
 
+# The user is in the login class staff, whose soft data size limit is 1536M:
+# a browser with a few tabs goes over it and its tabs crash. 4G still keeps
+# a runaway process in check.
+sed -i '/^staff:/,/:tc=default:/s/:datasize-cur=[^:]*:/:datasize-cur=4096M:/' \
+    /etc/login.conf
+[ -f /etc/login.conf.db ] && cap_mkdb /etc/login.conf
+
 if [ -n "$USER" ] && id "$USER" >/dev/null 2>&1; then
 	usermod -G _seatd "$USER"
+	install -d -o "$USER" -g "$(id -gn "$USER")" -m 755 \
+	    "/home/$USER/Downloads"
 	cat >>"/home/$USER/.profile" <<'__EOT'
 
 # For Wayland: a private runtime directory. The desktop starts by itself

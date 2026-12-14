@@ -2,7 +2,7 @@
 
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
-built from, and a newer Crush.
+built from, a newer Crush, and our defaults for Firefox.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ built from, and a newer Crush.
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
+| `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -77,6 +78,19 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   original port has too.
 - Everything is built for amd64 too: the ten Hyprland ports in an emulated
   VM, Quickshell and Crush on real hardware.
+- `www/omakasebsd-firefox` adds to OpenBSD's Firefox package, which it
+  depends on; it has not been built yet. It puts uBlock Origin, the
+  Mozilla-signed file from addons.mozilla.org, in
+  `lib/firefox/distribution/extensions/`, from where Firefox copies it into
+  each new profile and then updates it itself; a user who removes it keeps
+  it removed. `lib/firefox/defaults/pref/omakasebsd.js` sets default
+  preferences (no first-run and "what's new" pages, no data reporting or
+  sponsored suggestions, HTTPS-only mode) on top of what the OpenBSD package
+  already sets in `distribution/policies.json` and
+  `browser/defaults/preferences/all-openbsd.js`. Its PLIST was written by
+  hand: check it with `make update-plist` on the first build. To move to a
+  newer uBlock Origin, change `UBO_V` and `UBO_FILE` (the number in the
+  file's download URL on addons.mozilla.org) and run `make makesum`.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   machine it runs on, an OmakaseBSD machine, and publishes them to
   the public package repository, https://pkg.omakasebsd.org/ (the

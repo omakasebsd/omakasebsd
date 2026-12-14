@@ -82,6 +82,15 @@ if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
 		}
 		expect -re "# $"
 	}
+
+	# packages/setup raised the data size limit of the class staff for
+	# Firefox.
+	send "sed -n '/^staff:/,/:tc=default:/p' /etc/login.conf | grep -c ':datasize-cur=4096M:'\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "class staff has no 4096M data size limit" }
+	}
+	expect -re "# $"
 }
 
 # The first boot relinks the kernel in the background; let that finish
