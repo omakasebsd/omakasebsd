@@ -1,0 +1,20 @@
+Index: packages/zingod-grpc/Cargo.toml
+--- packages/zingod-grpc/Cargo.toml.orig
++++ packages/zingod-grpc/Cargo.toml
+@@ -60,11 +60,14 @@
+ tonic-web = "0.14"
+ tower-http = { version = "0.6", features = ["cors"] }
+ rayon.workspace = true
++tokio-metrics = { version = "0.5.2", default-features = false }
++hyper.workspace = true
++
++# OpenBSD: no netlink, so no kernel TCP stats of the connections
++[target.'cfg(not(target_os = "openbsd"))'.dependencies]
+ netlink-packet-sock-diag = { version = "0.5", features = ["rich_nlas"] }
+ netlink-sys = "0.9"
+ netlink-packet-core = "0.9"
+-tokio-metrics = { version = "0.5.2", default-features = false }
+-hyper.workspace = true
+ 
+ [dev-dependencies]
+ tempfile = { workspace = true }

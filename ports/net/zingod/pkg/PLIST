@@ -1,0 +1,14 @@
+@newgroup _zingod:989
+@newuser _zingod:989:989::Zingod Account:${LOCALSTATEDIR}/zingod:/sbin/nologin
+@rcscript ${RCDIR}/zingod
+@bin bin/zingod
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/login.conf.d/zingod
+@sample ${SYSCONFDIR}/login.conf.d/zingod
+share/examples/zingod/
+share/examples/zingod/zingod.toml
+@sample ${SYSCONFDIR}/zingod.toml
+@mode 0750
+@owner _zingod
+@group _zingod
+@sample ${LOCALSTATEDIR}/zingod/

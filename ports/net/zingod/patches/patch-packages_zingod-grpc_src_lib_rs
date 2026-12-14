@@ -1,0 +1,11 @@
+Index: packages/zingod-grpc/src/lib.rs
+--- packages/zingod-grpc/src/lib.rs.orig
++++ packages/zingod-grpc/src/lib.rs
+@@ -26,6 +26,7 @@
+ mod service;
+ mod stall;
+ mod summary;
++#[cfg(not(target_os = "openbsd"))]
+ mod tcp_info;
+ #[cfg(test)]
+ mod testing;

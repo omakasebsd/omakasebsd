@@ -1,0 +1,33 @@
+Index: packages/zingod-persistence/src/fs/real.rs
+--- packages/zingod-persistence/src/fs/real.rs.orig
++++ packages/zingod-persistence/src/fs/real.rs
+@@ -208,10 +208,29 @@
+ /// - other processes kept out by `LOCK`
+ /// - broken rule = SIGBUS (uncatchable) or corrupted zero-copy `Bytes` already handed out
+ #[allow(unsafe_code)]
++#[cfg(not(target_os = "openbsd"))]
+ fn map_read_only(file: &File) -> io::Result<Mmap> {
+     unsafe { Mmap::map(file) }
+ }
+ 
++/// OpenBSD has no unified buffer cache: while an older mapping of the file lives, a new one
++/// shares its pages and misses what `write_all_at` added to them since. `MS_INVALIDATE` drops
++/// those pages, so the new mapping reads the file as written (older mappings only read below
++/// their own, unchanged, length).
++#[allow(unsafe_code)]
++#[cfg(target_os = "openbsd")]
++fn map_read_only(file: &File) -> io::Result<Mmap> {
++    let map = unsafe { Mmap::map(file) }?;
++    if !map.is_empty() {
++        // sound: the range is exactly this live mapping
++        let rc = unsafe { libc::msync(map.as_ptr() as *mut libc::c_void, map.len(), libc::MS_INVALIDATE) };
++        if rc != 0 {
++            return Err(io::Error::last_os_error());
++        }
++    }
++    Ok(map)
++}
++
+ /// `sync_file_range(SYNC_FILE_RANGE_WRITE)`: dirty pages in `range` queued, no wait (sound: fd
+ /// borrowed from a live `File`, no memory passed)
+ #[cfg(target_os = "linux")]

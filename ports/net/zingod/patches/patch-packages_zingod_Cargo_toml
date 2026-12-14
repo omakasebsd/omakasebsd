@@ -1,0 +1,22 @@
+Index: packages/zingod/Cargo.toml
+--- packages/zingod/Cargo.toml.orig
++++ packages/zingod/Cargo.toml
+@@ -31,7 +31,6 @@
+ tokio-util.workspace = true
+ futures.workspace = true
+ bytes.workspace = true
+-tikv-jemallocator.workspace = true
+ rlimit = "0.11"
+ 
+ # CLI + default config/store paths
+@@ -65,6 +64,10 @@
+ tar = "0.4.46"
+ sd-notify = "0.5"
+ psl = "2.1.252"
++
++# OpenBSD: its own malloc, no procfs (physical memory from sysctl(8))
++[target.'cfg(not(target_os = "openbsd"))'.dependencies]
++tikv-jemallocator.workspace = true
+ procfs = { version = "0.18", default-features = false }
+ 
+ [dev-dependencies]

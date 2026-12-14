@@ -1,0 +1,32 @@
+# Configuration for zingod as started by rc.d(8). Only what differs from
+# zingod's defaults is set here: the validator, a local zakurad, and the
+# directories, which all go to ${LOCALSTATEDIR}/zingod. "zingod
+# generate-config -o /dev/stdout" prints every setting with its default.
+
+network = "mainnet"
+
+# zakurad on this machine, with listen_addr = "127.0.0.1:8232" and
+# enable_cookie_auth = false under [rpc] in ${SYSCONFDIR}/zakura.toml.
+# zakurad's cookie is readable by _zakura only.
+[[trusted_validators]]
+jsonrpc_address = "127.0.0.1:8232"
+
+[serve]
+# light wallets connect here; loopback only, without TLS
+grpc_listen_address = "127.0.0.1:8137"
+state_dir = "${LOCALSTATEDIR}/zingod/state"
+
+[index.compact_block]
+path = "${LOCALSTATEDIR}/zingod/indexes/compact_block"
+
+[index.block_hash]
+path = "${LOCALSTATEDIR}/zingod/indexes/block_hash"
+
+[index.tree_state]
+path = "${LOCALSTATEDIR}/zingod/indexes/tree_state"
+
+[index.transparent_address]
+path = "${LOCALSTATEDIR}/zingod/indexes/transparent_address"
+
+[index.txid_location]
+path = "${LOCALSTATEDIR}/zingod/indexes/txid_location"

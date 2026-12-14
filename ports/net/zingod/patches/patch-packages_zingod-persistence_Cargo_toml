@@ -1,0 +1,13 @@
+Index: packages/zingod-persistence/Cargo.toml
+--- packages/zingod-persistence/Cargo.toml.orig
++++ packages/zingod-persistence/Cargo.toml
+@@ -34,7 +34,8 @@
+ proptest.workspace = true
+ tempfile.workspace = true
+ 
+-[target.'cfg(target_os = "linux")'.dependencies]
++# OpenBSD: msync(2) in fs::real
++[target.'cfg(any(target_os = "linux", target_os = "openbsd"))'.dependencies]
+ libc.workspace = true
+ 
+ [lints.rust]

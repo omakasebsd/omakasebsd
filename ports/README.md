@@ -2,8 +2,8 @@
 
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
-built from, a newer Crush, our defaults for Firefox and the Zakura Zcash
-node.
+built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
+node and the Zingod indexer for light wallets.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ node.
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
 | `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
+| `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -128,6 +129,26 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   are not in OpenBSD's `infrastructure/db/user.list`, which
   pkg_create(1) checks; `ports/user.list` has our users and the build
   scripts add them to the tree's list.
+- `net/zingod` is Zingod, Zingo Labs' Zcash indexer for light wallets,
+  built from its 1.2.0 tag on GitHub; it is not on crates.io. Five of
+  its dependencies are forks that its Cargo.lock takes from git, which
+  the cargo module cannot fetch. They come as distfiles of their own,
+  unpacked to `modcargo-git/`, and the patches turn the git entries in
+  Cargo.toml into path entries and drop their sources from Cargo.lock.
+  For OpenBSD the patches also leave out jemalloc (the system's malloc
+  instead), procfs (physical memory from sysctl(8)) and the TCP
+  statistics of the connections, which Linux reads over netlink. And
+  OpenBSD has no unified buffer cache: zingod appends to its index
+  files with pwrite(2) and reads them through mmap(2), and a new
+  mapping did not see what was written to a page that an older mapping
+  held, so zingod stopped on a page checksum mismatch within a minute.
+  Each new mapping is now invalidated with msync(2). Built on amd64,
+  `port-lib-depends-check` is clean; tested with `rcctl` against
+  `zakurad`, syncing for minutes and restarted, with `zingod verify`
+  clean afterwards. It cannot read `zakurad`'s cookie (mode 0600), so
+  the package readme has `zakurad`'s RPC on loopback without cookie
+  authentication. A login class raises its open-file limit to 4096: it
+  refuses to start below 1280. User and group `_zingod`, ID 989.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

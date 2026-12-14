@@ -4,3 +4,4 @@
 # tree's list before building. Our IDs count down from 990; OpenBSD's
 # count up and reach 905 in 8.0.
 990 _zakura		_zakura		net/zakura
+989 _zingod		_zingod		net/zingod

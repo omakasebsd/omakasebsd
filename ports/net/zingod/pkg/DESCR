@@ -1,0 +1,4 @@
+Zingod is a Zcash indexer from Zingo Labs, written in Rust. It follows
+the chain from one or more trusted validators, such as zakurad or
+zebrad, over their JSON-RPC interface, builds its own indexes, and
+serves light wallets over the lightwalletd-compatible gRPC interface.

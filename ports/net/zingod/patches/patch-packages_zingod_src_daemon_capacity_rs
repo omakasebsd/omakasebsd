@@ -1,0 +1,63 @@
+Index: packages/zingod/src/daemon/capacity.rs
+--- packages/zingod/src/daemon/capacity.rs.orig
++++ packages/zingod/src/daemon/capacity.rs
+@@ -5,9 +5,12 @@
+ //!   1 / [`MEMORY_SHARE`]; streams waiting on their clients within 1 / [`PARKED_SHARE`]
+ 
+ use std::num::NonZeroUsize;
++#[cfg(not(target_os = "openbsd"))]
+ use std::path::Path;
+ 
++#[cfg(not(target_os = "openbsd"))]
+ use procfs::process::Process;
++#[cfg(not(target_os = "openbsd"))]
+ use procfs::{Current as _, Meminfo};
+ use rlimit::Resource;
+ use tracing::info;
+@@ -43,8 +46,8 @@
+ pub(crate) fn host_capacity() -> Result<HostCapacity, IndexerError> {
+     let (open_files, _) =
+         rlimit::getrlimit(Resource::NOFILE).map_err(IndexerError::OpenFileLimit)?;
+-    let host = Meminfo::current().map_err(|error| IndexerError::Memory(error.to_string()))?;
+-    let memory = cgroup_memory_limit().map_or(host.mem_total, |limit| limit.min(host.mem_total));
++    let mem_total = mem_total()?;
++    let memory = cgroup_memory_limit().map_or(mem_total, |limit| limit.min(mem_total));
+     let capacity = derive(open_files, memory)?;
+     let (connections, parked_mib) = (capacity.connections, capacity.parked_bytes >> 20);
+     info!(connections, parked_mib, open_files, memory_mib = memory >> 20, "Connection cap");
+@@ -65,7 +68,35 @@
+     }
+ }
+ 
++#[cfg(not(target_os = "openbsd"))]
++fn mem_total() -> Result<u64, IndexerError> {
++    let host = Meminfo::current().map_err(|error| IndexerError::Memory(error.to_string()))?;
++    Ok(host.mem_total)
++}
++
++/// Physical memory: sysctl(8) hw.physmem
++#[cfg(target_os = "openbsd")]
++fn mem_total() -> Result<u64, IndexerError> {
++    let memory = |error: String| IndexerError::Memory(format!("sysctl hw.physmem: {error}"));
++    let output = std::process::Command::new("/sbin/sysctl")
++        .args(["-n", "hw.physmem"])
++        .output()
++        .map_err(|error| memory(error.to_string()))?;
++    if !output.status.success() {
++        return Err(memory(output.status.to_string()));
++    }
++    let text = String::from_utf8_lossy(&output.stdout);
++    text.trim().parse().map_err(|error: std::num::ParseIntError| memory(error.to_string()))
++}
++
++/// No cgroups on OpenBSD
++#[cfg(target_os = "openbsd")]
++fn cgroup_memory_limit() -> Option<u64> {
++    None
++}
++
+ /// Lowest `memory.max` from this process's cgroup v2 up to the root (`None` = unlimited / v1)
++#[cfg(not(target_os = "openbsd"))]
+ fn cgroup_memory_limit() -> Option<u64> {
+     let cgroups = Process::myself().ok()?.cgroups().ok()?;
+     let own = cgroups.0.into_iter().find(|cgroup| cgroup.hierarchy == 0)?;

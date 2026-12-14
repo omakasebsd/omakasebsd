@@ -1,0 +1,21 @@
+Index: packages/zingod-grpc/src/transport.rs
+--- packages/zingod-grpc/src/transport.rs.orig
++++ packages/zingod-grpc/src/transport.rs
+@@ -38,6 +38,7 @@
+ use crate::service::{Dispatch, Routing};
+ use crate::stall::Parked;
+ use crate::summary::{self, INTERVAL};
++#[cfg(not(target_os = "openbsd"))]
+ use crate::tcp_info;
+ use crate::{metrics, GrpcLimits, HostCapacity};
+ 
+@@ -296,6 +297,9 @@
+         if let Some(tls) = &server.tls {
+             tokio::spawn(tls.reload(cancel.clone()).instrument(Span::current()));
+         }
++        #[cfg(target_os = "openbsd")]
++        warn!("Kernel TCP stats unavailable on OpenBSD, uplink not watched");
++        #[cfg(not(target_os = "openbsd"))]
+         match listener.local_addr() {
+             Ok(bound) => {
+                 let proxies = server.limits.trusted_proxies.clone();

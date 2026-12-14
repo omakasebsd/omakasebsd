@@ -1,0 +1,11 @@
+Index: packages/zingod/src/main.rs
+--- packages/zingod/src/main.rs.orig
++++ packages/zingod/src/main.rs
+@@ -26,6 +26,7 @@
+ mod telemetry;
+ 
+ // Every build, not musl only (profiles + benchmarks measure the shipped allocator)
++#[cfg(not(target_os = "openbsd"))]
+ #[global_allocator]
+ static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+ 

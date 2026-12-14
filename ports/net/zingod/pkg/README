@@ -1,0 +1,59 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+zingod runs as the _zingod user and keeps its indexes and state in
+${LOCALSTATEDIR}/zingod. The configuration is ${SYSCONFDIR}/zingod.toml;
+it follows a zakurad on this machine and serves light wallets on
+127.0.0.1:8137. Its log goes to syslog(3) as daemon.info.
+
+Following a local zakurad
+=========================
+
+zakurad's JSON-RPC interface is off until it has a listen_addr. zingod
+cannot read zakurad's cookie, which only _zakura may read, so switch
+cookie authentication off and keep the interface on the loopback
+address. Add to the [rpc] section of ${SYSCONFDIR}/zakura.toml:
+
+    listen_addr = "127.0.0.1:8232"
+    enable_cookie_auth = false
+
+Every local user can then use zakurad's JSON-RPC interface; its admin
+methods stay refused. Then:
+
+    # rcctl restart zakurad
+    # rcctl enable zingod
+    # rcctl start zingod
+
+zingod starts while zakurad is still syncing and follows it; it serves
+wallets once both have caught up with the tip. A validator on another
+machine goes in [[trusted_validators]], with cookie_path or user and
+password.
+
+Open files
+==========
+
+zingod sizes its connection limit from its open-file limit and refuses
+to start below 1280. The login class "zingod" in
+${SYSCONFDIR}/login.conf.d/zingod raises it to 4096, which allows 3072
+wallet connections.
+
+Serving wallets on the network
+==============================
+
+zingod serves without TLS only on a loopback address. Before setting
+grpc_listen_address under [serve] to another address, set tls there to
+a certificate and key, or to "self_signed".
+
+Index snapshots, which fill empty indexes from a download before the
+first sync, need aria2c (net/aria2).
+
+OpenBSD
+=======
+
+The package differs from upstream zingod in a few places. It uses the
+system's malloc(3) instead of jemalloc, reads physical memory with
+sysctl(8), and does not watch the kernel's TCP statistics of the
+connections, for which Linux uses netlink. OpenBSD has no unified
+buffer cache, so each new mapping of an index file is invalidated with
+msync(2) to see what zingod wrote to the file since the last one.
