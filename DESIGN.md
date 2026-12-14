@@ -201,6 +201,10 @@ Components feel like hardware-console switches and terminal tables: crisp 1px ed
 
 The mark is an original pixel fugu (`web/logo.svg`, `web/favicon.svg`): phosphor green body, amber belly, magenta tail, square cells. It rests puffed; the header mark bursts once on hover or focus, and the `fugu(6)` figure puffs, bursts and reassembles on the clock. Reduced motion leaves it still. The amber belly is the one static use of Cue Amber.
 
+`web/avatar.png` is `web/logo.svg` on black at 560×560, drawn at two pixels per unit with a 30 px margin, for the GitHub organization avatar. Regenerate it after changing the logo:
+
+    magick -background black -density 192 web/logo.svg -depth 8 -bordercolor black -border 30 web/avatar.png
+
 ## Do's and Don'ts
 
 ### Do:
