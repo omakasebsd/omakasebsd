@@ -62,6 +62,10 @@ for you:
   loaded in the installer and installed to the target.
 - **Offline install.** The sets are on the image, so the install itself never
   needs the network. Wifi credentials are carried into the installed system.
+- **A desktop needs a disk of at least 32 GB.** OpenBSD's automatic
+  layout gives `/usr/local` a share of the disk, and the bundled desktop
+  packages take 2.9G there, Firefox alone about 700M. On a smaller disk
+  some of them do not fit and are not installed.
 - **Servers without a desktop.** A server gets neither the X Window System
   sets nor the desktop packages, only a few command line tools, and starts
   sshd. With an ssh key, ssh takes no passwords. A fixed network

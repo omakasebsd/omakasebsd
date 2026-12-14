@@ -160,7 +160,9 @@ the setup Firefox needs: the data size limit of the class `staff` and the
 user's `~/Downloads`. The desktop tests need 40G: on a 20G disk the
 automatic layout makes `/usr/local` 1.9G, which the desktop packages no
 longer fit into (up to 2.9G, 700M of it Firefox and what only it needs);
-at 40G it is 4.9G.
+at 40G it is 4.9G. The smallest disk the README promises a desktop, one
+sold as 32 GB (32,000,000,000 bytes, `DISK_SIZE=31250000K`), gets 3.4G
+and passes `all` too.
 
 `mirror` installs onto two 40G disks, taking the default answer of the disk
 question, the mirror. It boots the result and checks that `/` is on a
