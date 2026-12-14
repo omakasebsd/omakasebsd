@@ -265,6 +265,10 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .t-now .t-what { color: var(--text); }
 .t-now .t-state { color: var(--green); }
 .t-later .t-ver, .t-later .t-what { color: var(--dim); }
+.tasks li { grid-template-columns: 8rem minmax(0, 1fr) 8rem; }
+.install-build { margin-bottom: 2.5rem; max-width: 60rem; }
+.install-build .install-cmd { margin-bottom: .8rem; }
+.install-sub { color: #cdd3ca; margin: 0 0 1.5rem; }
 
 /* caveats + bugs */
 .caveats { background: var(--buffer); }
@@ -326,6 +330,8 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
   .man-head .man-mid { display: none; }
   .track li { grid-template-columns: 3.5rem minmax(0, 1fr); padding: 1rem .6rem; }
   .t-state { grid-column: 2; text-align: left; }
+  .tasks li { grid-template-columns: 1fr; gap: .4rem; }
+  .tasks .t-state { grid-column: 1; }
   .foot-row { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 420px) {
