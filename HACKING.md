@@ -272,10 +272,9 @@ the site to about 1 GB.
 - The parts of the native build that have not been run, see "Where to build
   and test".
 - The tests have not been run with an OmakaseBSD machine as the host.
-- Wifi on real hardware: written, not yet seen working.
 - The timezone: there is deliberately no question. It is UTC unless the
   install is online and OpenBSD's mirror service guesses it; detecting it on
   the installed system is future work.
 - Signing the image with our own key.
-- The desktop: Hyprland is installed but not configured, not started at
-  login, and has not been seen working on real hardware.
+- The desktop: parts of Omarchy do not work yet, see "Status" in
+  `ports/README.md`.

@@ -15,8 +15,8 @@ The whole distribution is the product. The installer is only the first step:
 
 - **0.1, the installer** (in progress): a few questions, then zero-touch;
   encryption, wifi firmware and offline install by default. Details below.
-- **Next, the desktop layer**: a preconfigured user interface, packages and
-  configs, set up on first boot.
+- **Now, the desktop layer** (in progress): a preconfigured user interface,
+  packages and configs, set up by the installer.
 - **Then, agents and thinning**: first-class support for AI coding harnesses,
   built on OpenBSD's `pledge(2)`/`unveil(2)` tradition of telling programs no,
   and a thinner, secure-by-default base with fewer services to keep secure.
@@ -189,11 +189,12 @@ installer wrote into it. Replace the old disk's DUID in
 duid`), or it keeps unlocking `/data` without the new disk. None of this
 has been run yet.
 
-## Later: the desktop layer
+## The desktop layer
 
-The opinionated Omarchy-style part starts with the packages the installer
-adds (see above). Configuration files and starting the desktop at login are
-still to come.
+The opinionated Omarchy-style part is our ports of Hyprland and Omarchy and
+the packages the installer adds (see above), with the desktop started on the
+first console. Filling in the rest of the Omarchy UI and a good set of
+default software is the current work.
 
 ## Milestones
 
@@ -220,12 +221,19 @@ Design context lives in `PRODUCT.md`, `DESIGN.md` and `.impeccable/`.
 
 ## Status
 
-`build/image.sh` produces an install image that asks for a wifi network (if
-there is no wired link), a login name, one password and a confirmation, then
-installs OpenBSD 8.0 onto an encrypted disk on its own, offline, with the
-sets verified against OpenBSD's signature. A QEMU test installs it and boots
-the result, with BIOS and UEFI, with and without network. The wifi step has
-not been confirmed on real hardware yet. Hyprland, Crush, Kitty and Firefox
-are installed, but Hyprland has not been seen drawing a frame on OpenBSD yet,
-and it is not configured or started automatically. The timezone is not
-done. See [HACKING.md](HACKING.md) for how to build and test.
+The installer works, wifi included, on real hardware. `build/image.sh`
+produces an install image that asks a few questions, desktop or server among
+them, and installs OpenBSD 8.0 on its own, offline, with the sets verified
+against OpenBSD's signature. A desktop is installed onto an encrypted disk.
+QEMU tests install the image and boot the result.
+
+The desktop works on amd64, tested on a laptop with Intel graphics: it starts
+on the first console with the screen locked, and Hyprland and the Omarchy
+shell bring up the bar, menu, launcher and themed terminals. The image also
+installs Firefox, Flare, Kitty and Crush. Parts of Omarchy do not work yet,
+such as the network and Bluetooth panels; [ports/README.md](ports/README.md)
+lists them. The server flavour has only been run in QEMU.
+
+No image is published yet, and the image is not signed with our own key. The
+installer asks no timezone question. See [HACKING.md](HACKING.md) for how to
+build and test.

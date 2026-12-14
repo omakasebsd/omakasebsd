@@ -35,10 +35,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the library lives in its own directory, the binary has the run path for
   it and loads it.
 - `Hyprland` starts, reads its configuration, opens a seat through `seatd`,
-  finds the keyboards and mice through `libinput-openbsd`, and then stops
-  because the build VM has no graphics device: QEMU offers none that OpenBSD
-  has a DRM driver for. **It has not drawn a frame yet.** That needs a
-  machine with an Intel or AMD GPU.
+  finds the keyboards and mice through `libinput-openbsd`. In a VM it stops
+  there, because QEMU offers no graphics device that OpenBSD has a DRM
+  driver for: drawing needs a machine with an Intel or AMD GPU.
 - `wayland/quickshell` is the commit Omarchy builds, with Omarchy's three
   patches and two of ours for OpenBSD (no `memfd_create`, no
   `sys/sysmacros.h`). PAM and greetd support are off: OpenBSD has neither.
