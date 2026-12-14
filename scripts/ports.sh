@@ -45,12 +45,14 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox"
 
 # Packages the ports above need to build or to run. What is missing here is
-# built from the ports tree instead, which works but takes longer.
-DEPS="cmake ninja portcheck abseil-cpp cairo e2fsprogs epoll-shim giflib
+# built from the ports tree instead, which works but takes longer. unzip--
+# is unzip without a flavor, the one the framework uses for .zip distfiles
+# (devel/crush); plain "unzip" is ambiguous with the iconv flavor.
+DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
     libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
-    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip wayland
+    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
     qt6-qtwayland vulkan-headers firefox"
