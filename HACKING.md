@@ -116,7 +116,11 @@ against the committed `upstream/<version>/firmware/SHA256.sig`. The mirror
 replaces packages when firmware is updated; when a download fails for that
 reason, update the committed checksum file from the mirror.
 
-The packages to install are named by `BUNDLED_PACKAGES` in `upstream.conf`.
+The packages to install are named in `upstream.conf`:
+`BUNDLED_PACKAGES_DESKTOP` for a desktop and `BUNDLED_PACKAGES_SERVER` for a
+server, which has no X Window System sets, so nothing on its list may need
+them. The image carries both lists, as `packages/install-desktop` and
+`packages/install-server`, and the package files of both.
 Those from our own ports must be in `work/packages/amd64/ours/` (see
 `ports/README.md` for building them) and are not signed.
 `build/packages.sh` gets the rest without installing anything: it runs
@@ -135,10 +139,12 @@ checkout, so several checkouts can test on one machine at once.
     test/run.sh install
     test/run.sh boot
     test/run.sh mirror
+    test/run.sh server
     test/run.sh upstream
 
 `install` boots the OmakaseBSD image in QEMU, switches to the serial console,
-answers the front-end's questions (login name, password, erase confirmation)
+answers the front-end's questions (desktop or server, login name, password,
+erase confirmation)
 and waits for the unattended install onto a fresh 20G disk. `boot` starts the
 installed disk, enters the passphrase, logs in as root and checks that `/` is
 on a softraid CRYPTO volume.
@@ -147,6 +153,10 @@ on a softraid CRYPTO volume.
 question, the mirror. It boots the result and checks that `/` is on a
 softraid RAID 1C volume, then boots the second disk alone and checks that
 the system comes up on the degraded volume.
+
+`install` installs a desktop. `server` installs a server and boots it,
+checking that it has no X Window System, none of the desktop-only
+packages, and sshd enabled.
 
 `upstream` is the baseline: the same checks against the stock OpenBSD install
 image, driven by an `autoinstall(8)` response file served over HTTP. Use it

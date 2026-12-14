@@ -2,10 +2,10 @@
 #
 # Install into a QEMU VM over the serial console and boot the result.
 #
-# usage: run.sh [install | boot | all | mirror | upstream]
+# usage: run.sh [install | boot | all | mirror | server | upstream]
 #
 #   install   Boot the OmakaseBSD install image, answer the installer's
-#             questions and let it install onto a fresh disk.
+#             questions and let it install a desktop onto a fresh disk.
 #   boot      Boot the installed disk, unlock it, log in and check that the
 #             root disk is a softraid CRYPTO volume.
 #   all       install, then boot (default).
@@ -14,6 +14,8 @@
 #             check that the root disk is a softraid RAID 1C volume, then
 #             boot the second disk alone and check that the system comes
 #             up on the degraded volume.
+#   server    Install a server, boot it and check that it has no X Window
+#             System, only the server packages and sshd(8) enabled.
 #   upstream  Baseline: unattended, encrypted install of the stock OpenBSD
 #             install image from a response file, then boot.
 #
@@ -54,7 +56,7 @@ TEST_USER=chef
 
 # The packages the installer is expected to have installed. Stock OpenBSD,
 # the 'upstream' baseline, has none.
-export OMAKASE_TEST_PACKAGES="$BUNDLED_PACKAGES"
+export OMAKASE_TEST_PACKAGES="$BUNDLED_PACKAGES_DESKTOP"
 
 for _t in $QEMU qemu-img expect python3 curl; do
 	command -v $_t >/dev/null 2>&1 || die "$_t not found"
@@ -98,14 +100,15 @@ new_disks() {
 }
 
 # Install onto $DISKS, giving answer $1 to the disk question, which is only
-# asked if there is more than one disk.
+# asked if there is more than one disk, and $2 ('desktop' by default) to the
+# question what to install.
 install() {
 	[ -f "$IMAGE" ] || die "$IMAGE not found; run build/image.sh"
 
 	new_disks
 	# shellcheck disable=SC2046
 	expect "$ROOT/test/install.exp" "$T/install.log" "$TEST_USER" "${1-}" \
-	    $QEMU $(qemu_args "$IMAGE")
+	    "${2:-desktop}" $QEMU $(qemu_args "$IMAGE")
 }
 
 upstream_install() {
@@ -166,11 +169,28 @@ mirror() {
 	boot RAID1C Degraded boot-degraded.log
 }
 
+# Install a server and boot it. The desktop packages that a server does not
+# get must be missing.
+server() {
+	OMAKASE_TEST_PACKAGES=$BUNDLED_PACKAGES_SERVER
+	OMAKASE_TEST_NO_PACKAGES=
+	for _p in $BUNDLED_PACKAGES_DESKTOP; do
+		case " $BUNDLED_PACKAGES_SERVER " in
+		*" $_p "*)	;;
+		*)		OMAKASE_TEST_NO_PACKAGES="$OMAKASE_TEST_NO_PACKAGES $_p";;
+		esac
+	done
+	export OMAKASE_TEST_SERVER=1 OMAKASE_TEST_NO_PACKAGES
+	install '' server
+	boot
+}
+
 case ${1-all} in
 install)	install;;
 boot)		boot;;
 all)		install; boot;;
 mirror)		mirror;;
+server)		server;;
 upstream)	unset OMAKASE_TEST_PACKAGES; upstream_install; boot;;
-*)		die "usage: run.sh [install | boot | all | mirror | upstream]";;
+*)		die "usage: run.sh [install | boot | all | mirror | server | upstream]";;
 esac

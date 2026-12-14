@@ -4,9 +4,13 @@
 # installer runs this in the new system at the end of the install; it is
 # packages/setup on the install image.
 #
-# usage: setup [user]
+# usage: setup [user [desktop | server]]
 #
-# The system boots into the Omarchy desktop of the user: the first console
+# Both get our package repository and doas(1) for the user. The rest is for
+# a desktop only, the default; a server has no X Window System sets and
+# none of the desktop packages.
+#
+# A desktop boots into the Omarchy desktop of the user: the first console
 # runs Omarchy's autologin in place of getty(8), see ttys(5). The desktop
 # comes up locked and asks for the user's password. The other consoles
 # keep their login prompt (Ctrl-Alt-F2 and up).
@@ -41,6 +45,7 @@ fi
 __EOT
 
 USER=${1-}
+KIND=${2:-desktop}
 
 # doas(1) for the members of wheel, which the user is. It asks for the
 # password once per session and passes PKG_PATH on, for "doas pkg_add -u".
@@ -48,6 +53,9 @@ if [ ! -e /etc/doas.conf ]; then
 	echo 'permit persist setenv { PKG_PATH } :wheel' >/etc/doas.conf
 	chmod 600 /etc/doas.conf
 fi
+
+[ "$KIND" = desktop ] || exit 0
+
 AUTOLOGIN=/usr/local/libexec/omarchy/autologin
 
 rcctl enable seatd

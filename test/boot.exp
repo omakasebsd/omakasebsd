@@ -8,7 +8,9 @@
 #
 # OMAKASE_TEST_PASSWORD is both the disk passphrase and the root password.
 # If OMAKASE_TEST_PACKAGES is set, also check that the packages it names are
-# installed.
+# installed, and if OMAKASE_TEST_SERVER is set, that the system is a server:
+# no X Window System, none of the packages named in
+# OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -84,11 +86,36 @@ if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
 	}
 
 	# packages/setup raised the data size limit of the class staff for
-	# Firefox.
-	send "sed -n '/^staff:/,/:tc=default:/p' /etc/login.conf | grep -c ':datasize-cur=4096M:'\r"
+	# Firefox, on a desktop.
+	if {![info exists env(OMAKASE_TEST_SERVER)]} {
+		send "sed -n '/^staff:/,/:tc=default:/p' /etc/login.conf | grep -c ':datasize-cur=4096M:'\r"
+		expect {
+			-re "\n1\r"	{}
+			timeout		{ fail "class staff has no 4096M data size limit" }
+		}
+		expect -re "# $"
+	}
+}
+
+if {[info exists env(OMAKASE_TEST_SERVER)]} {
+	send "ls /usr/X11R6/lib/libX11.so.* 2>/dev/null | wc -l\r"
+	expect {
+		-re "\n *0\r"	{}
+		timeout		{ fail "the X Window System is installed" }
+	}
+	expect -re "# $"
+	foreach pkg $env(OMAKASE_TEST_NO_PACKAGES) {
+		send "pkg_info -q | grep -c '^$pkg-'\r"
+		expect {
+			-re "\n0\r"	{}
+			timeout		{ fail "package $pkg is installed" }
+		}
+		expect -re "# $"
+	}
+	send "rcctl ls on | grep -c '^sshd\$'\r"
 	expect {
 		-re "\n1\r"	{}
-		timeout		{ fail "class staff has no 4096M data size limit" }
+		timeout		{ fail "sshd is not enabled" }
 	}
 	expect -re "# $"
 }

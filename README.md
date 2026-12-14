@@ -36,6 +36,8 @@ for you:
   need a secret, so the installer cannot be literally question-free. It asks:
   - keyboard layout
   - wifi network and password (skipped if ethernet has link)
+  - desktop or server; server is the suggestion on a serial console or
+    without a graphics driver the desktop can run on
   - username and one password, reused as the disk passphrase
   - target disk, only if there is more than one, plus one "this erases the
     disk" confirmation
@@ -47,6 +49,9 @@ for you:
   loaded in the installer and installed to the target.
 - **Offline install.** The sets are on the image, so the install itself never
   needs the network. Wifi credentials are carried into the installed system.
+- **Servers without a desktop.** A server gets neither the X Window System
+  sets nor the desktop packages, only a few command line tools, and starts
+  sshd.
 
 ## Approach: a thin fork
 
@@ -85,6 +90,11 @@ OpenBSD's base sets unmodified for now.
    uBlock Origin) with everything they depend on are bundled as package files, and a small patch has the
    installer add them to the new system at the end of the install, without
    a network. Log in on the console and run `start-hyprland`.
+6. **Desktop or server**: for a server the front-end deselects the `x*` sets
+   and turns on sshd in the response file. The installer picks the desktop
+   or the server package list depending on whether the X sets were
+   installed, so a plain OpenBSD install from our image without them gets
+   the server packages too.
 
 ## Build and test
 

@@ -46,7 +46,8 @@ FWMB=$(( ($(for _f in $_fw; do gzip -dc "$_f"; done | wc -c) / 1048576 + 11) * 1
 rm -rf "$STAGE"
 mkdir -p "$STAGE/firmware" "$STAGE/packages"
 cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
-echo "$BUNDLED_PACKAGES" >"$STAGE/packages/install"
+echo "$BUNDLED_PACKAGES_DESKTOP" >"$STAGE/packages/install-desktop"
+echo "$BUNDLED_PACKAGES_SERVER" >"$STAGE/packages/install-server"
 cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 # shellcheck disable=SC2086

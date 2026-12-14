@@ -1,0 +1,175 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 01:17:01 +0100
+Subject: [PATCH] Offer a server install without X and the desktop
+
+omakase asks whether to install a desktop or a server, and suggests a
+server on a serial console and on machines without a graphics driver
+the desktop can run on (inteldrm, amdgpu, radeondrm). For a server the
+response file deselects the X Window System sets and starts sshd(8).
+
+The installer picks the bundled packages by what was installed: those
+in packages/install-desktop if the X sets are on the new system, else
+those in packages/install-server. packages/setup is told which, so that
+it only sets up the desktop on a desktop.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub | 22 +++++++++++------
+ distrib/miniroot/omakase.sh  | 48 +++++++++++++++++++++++++++++++-----
+ 2 files changed, 56 insertions(+), 14 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index ea84d19..c917222 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -2944,7 +2944,7 @@ store_random() {
+ finish_up() {
+ 	local _dev _mp _fstype _rest _d
+ 	local _kernel_dir=/mnt/usr/share/relink/kernel
+-	local _kernel=${MDKERNEL:-GENERIC} _syspatch_archs="amd64 arm64 i386"
++	local _kernel=${MDKERNEL:-GENERIC} _syspatch_archs="amd64 arm64 i386" _kind
+ 
+ 	# Mount all known swap partitions.  This gives systems with little
+ 	# memory a better chance at running 'MAKEDEV all'.
+@@ -3058,20 +3058,26 @@ __EOT
+ 		) >/dev/null 2>&1 && echo " done." || echo " failed."
+ 	fi
+ 
+-	# Install the packages bundled on the install media: those named in
+-	# its packages/install, from the package files next to it, some of
+-	# which are not signed. Then let its packages/setup configure the new
+-	# system for them; its argument is the login name of the user.
++	# Install the packages bundled on the install media, from the package
++	# files in its packages directory, some of which are not signed: those
++	# named in packages/install-desktop if the X Window System sets were
++	# installed, else those in packages/install-server. Then let its
++	# packages/setup configure the new system for them; its arguments are
++	# the login name of the user and 'desktop' or 'server'.
+ 	if [[ -n $PKGDEV ]] && mount -o ro $PKGDEV /mnt/mnt; then
+-		echo "Installing packages..."
++		_kind=server
++		ls /mnt/usr/X11R6/lib/libX11.so.* >/dev/null 2>&1 &&
++			_kind=desktop
++		echo "Installing packages for a $_kind..."
+ 		# The programs that packages run when they are installed need
+ 		# the shared library hints, which are normally made at boot.
+ 		chroot /mnt /bin/ksh -c 'ldconfig /usr/X11R6/lib /usr/local/lib
+ 			PKG_PATH=/mnt/packages/ \
+-			pkg_add -D unsigned -I -x $(</mnt/packages/install)' ||
++			pkg_add -D unsigned -I -x $(</mnt/packages/install-$1)' \
++			ksh $_kind ||
+ 			echo "Installing packages failed."
+ 		[[ -f /mnt/mnt/packages/setup ]] &&
+-			chroot /mnt /bin/sh /mnt/packages/setup "$ADMIN"
++			chroot /mnt /bin/sh /mnt/packages/setup "$ADMIN" $_kind
+ 		umount /mnt/mnt
+ 	fi
+ 
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index bc135bd..32d4ead 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -3,8 +3,8 @@
+ # OmakaseBSD installer front-end.
+ #
+ # Ask the few questions that cannot be decided for the user (keyboard layout,
+-# wifi network, login name, password, target disk), write the
+-# answers to an autoinstall(8) response file and hand over to the unattended
++# wifi network, desktop or server, login name, password, target disk), write
++# the answers to an autoinstall(8) response file and hand over to the unattended
+ # installer, which installs from the sets on the install media onto an
+ # encrypted root disk, or onto an encrypted mirror of two disks, and reboots.
+ 
+@@ -316,13 +316,18 @@ setup_network() {
+ 	done
+ }
+ 
++# Test if the console is a serial line.
++serial_console() {
++	[[ -n $(dmesg | sed -n '/^\([^ ]*\).*: console$/s//\1/p') ]]
++}
++
+ # Ask for the keyboard layout, apply it and store it in $KBD.
+ # Nothing to do on a serial console.
+ ask_keyboard() {
+ 	local _layouts
+ 
+ 	KBD=
+-	[[ -n $(dmesg | sed -n '/^\([^ ]*\).*: console$/s//\1/p') ]] && return
++	serial_console && return
+ 	[[ -x /sbin/kbd ]] || return
+ 
+ 	_layouts=$(kbd -l | egrep -v "^(user|tables|encoding)")
+@@ -341,6 +346,27 @@ ask_keyboard() {
+ 	done
+ }
+ 
++# Ask whether to install a desktop or a server and store the answer in
++# $PROFILE. A server gets neither the X Window System sets nor the desktop
++# packages, and starts sshd(8). Suggest a server on a serial console and on
++# machines without a graphics driver that the desktop can run on.
++ask_profile() {
++	local _def=desktop
++
++	serial_console && _def=server
++	dmesg | egrep -q '^(inteldrm|amdgpu|radeondrm)[0-9]+ at ' ||
++		_def=server
++
++	while :; do
++		ask "Install a desktop or a server? (desktop or server)" $_def
++		case $resp in
++		d|desktop)	PROFILE=desktop; return;;
++		s|server)	PROFILE=server; return;;
++		esac
++		echo "'$resp' is neither 'desktop' nor 'server'."
++	done
++}
++
+ # Ask for the login name and store it in $USERNAME.
+ ask_user() {
+ 	while :; do
+@@ -446,7 +472,16 @@ __EOT
+ # Write the response file for the unattended installer.
+ # Questions that are not listed get the default answer.
+ write_respfile() {
+-	local _pt=whole
++	local _pt=whole _sshd=no _server=
++
++	# A server goes without the X Window System sets. The installer then
++	# installs the server packages; see install.sub.
++	if [[ $PROFILE == server ]]; then
++		_sshd=yes
++		_server="
++Set name(s) = -x* done
++Do you expect to run the X Window System = no"
++	fi
+ 
+ 	# Use GPT if the machine was booted via UEFI. The question is asked
+ 	# for each disk and for the encrypted volume on top.
+@@ -456,7 +491,7 @@ write_respfile() {
+ Network interface to configure = ${NETIF:-done}
+ Default IPv4 route = none
+ Password for root account = $PASSWORD
+-Start sshd(8) by default = no
++Start sshd(8) by default = $_sshd
+ Setup a user = $USERNAME
+ Password for user $USERNAME = $PASSWORD
+ Which disk is the root disk = $ROOTDISK
+@@ -469,7 +504,7 @@ or (E)dit = $_pt
+ Location of sets = disk
+ Is the disk partition already mounted = no
+ Which disk contains the install media = $MEDIA
+-Which $MEDIA partition has the install sets = a${KBD:+
++Which $MEDIA partition has the install sets = a$_server${KBD:+
+ Choose your keyboard layout = $KBD}" >$RESPFILE)
+ }
+ 
+@@ -493,6 +528,7 @@ fi
+ 
+ ask_keyboard
+ setup_network
++ask_profile
+ ask_user
+ ask_password
+ ask_disk || exit 1

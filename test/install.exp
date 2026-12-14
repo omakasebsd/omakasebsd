@@ -3,10 +3,11 @@
 # Drive an OmakaseBSD install over the serial console: answer the questions
 # of the installer front-end, then wait for the unattended install.
 #
-# usage: install.exp logfile login-name disk-answer qemu-command ...
+# usage: install.exp logfile login-name disk-answer kind qemu-command ...
 #
-# The password is taken from OMAKASE_TEST_PASSWORD. disk-answer is the answer
-# to the disk question, which is asked if the VM has more than one disk
+# The password is taken from OMAKASE_TEST_PASSWORD. kind, 'desktop' or
+# 'server', is the answer to the question what to install. disk-answer is
+# the answer to the disk question, which is asked if the VM has more than one disk
 # besides the install image; an empty answer picks the default. The VM must
 # be started with -no-reboot, so that the installer's final reboot ends the
 # run.
@@ -28,8 +29,9 @@ proc answer {what answer} {
 set log [lindex $argv 0]
 set user [lindex $argv 1]
 set disk [lindex $argv 2]
+set kind [lindex $argv 3]
 log_file -noappend $log
-spawn {*}[lrange $argv 3 end]
+spawn {*}[lrange $argv 4 end]
 
 # The boot loader talks to the BIOS console, which QEMU mirrors to the serial
 # line. Switch the loader and the kernel to the serial console proper.
@@ -43,6 +45,7 @@ set timeout 1800
 answer "(A)utoinstall or (S)hell?" ""
 
 set timeout 120
+answer "Install a desktop or a server?" $kind
 answer "Your login name?" $user
 answer "Password? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
 answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)

@@ -1,8 +1,8 @@
 #!/bin/sh
 #
 # Collect the packages that are bundled on the install image, in
-# work/packages/<arch>/: those named by BUNDLED_PACKAGES in upstream.conf and
-# everything they depend on.
+# work/packages/<arch>/: those named by BUNDLED_PACKAGES_DESKTOP and
+# BUNDLED_PACKAGES_SERVER in upstream.conf and everything they depend on.
 #
 # usage: packages.sh
 #
@@ -31,7 +31,8 @@ mkdir "$P/deps.tmp"
 # shellcheck disable=SC2086
 PKG_DBDIR=$DB PKG_CACHE=$P/deps.tmp \
 PKG_PATH=$P/ours/:$(cat /etc/installurl)/$OPENBSD_VERSION/packages/$OPENBSD_ARCH/ \
-    pkg_add -n -D unsigned -I -x $BUNDLED_PACKAGES
+    pkg_add -n -D unsigned -I -x $(printf '%s\n' $BUNDLED_PACKAGES_DESKTOP \
+    $BUNDLED_PACKAGES_SERVER | sort -u)
 
 ls "$P"/deps.tmp/*.tgz >/dev/null 2>&1 ||
 	die "pkg_add fetched no packages into $P/deps.tmp"
