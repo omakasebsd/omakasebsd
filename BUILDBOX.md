@@ -14,10 +14,22 @@ at once (each takes 2 cores and 2 GB).
 
 - **Stock OpenBSD, not our own image.** The build scripts only require the
   release and architecture in `upstream.conf` (`need_native` in
-  `scripts/lib.sh`), so stock OpenBSD 8.0/amd64 is enough. Our installer only
-  configures the network automatically and sets no default route. On
-  Hetzner's network, which needs a static address and gateway, the box would
-  come up with no network, and the only way back in is the KVM console.
+  `scripts/lib.sh`), so stock OpenBSD 8.0/amd64 is enough. Our installer
+  can now set up Hetzner's fixed network and install the user's ssh key
+  (answer "server"), but it still doesn't fit a build box:
+  - It always encrypts the root disk. Every boot then needs the passphrase
+    on the KVM console. The layout below, with the system unencrypted and
+    the work on an encrypted disk unlocked over ssh, is not one of its
+    choices.
+  - A server install leaves out the X Window System sets, which building
+    our ports needs. A desktop install has them, but also the whole
+    desktop.
+  - It suggests mirroring two disks of the same size, which the AX42 has.
+    Installing to one of them stays a choice.
+
+  For a plain server that may ask for its passphrase on the console, the
+  OmakaseBSD installer works on an AX42; see "Encrypting the system disk"
+  at the end for what that means at Hetzner.
 - **One disk for the system, one encrypted disk for the work.** Install
   the system to the first NVMe disk, unencrypted. The second one becomes a
   softraid CRYPTO volume mounted on `/build`. It holds the checkout,
@@ -252,6 +264,7 @@ In `tmux`, since everything runs for a long time:
     build/image.sh
     test/run.sh upstream
     test/run.sh
+    test/run.sh server
 
 Follow the test consoles with `test/watch.sh` in a second tmux window.
 `scripts/ports.sh`, `build/packages.sh` and `build/image.sh` have not run
