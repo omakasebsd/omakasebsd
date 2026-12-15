@@ -1,0 +1,14 @@
+Index: shell/plugins/image-picker/list.sh
+--- shell/plugins/image-picker/list.sh.orig
++++ shell/plugins/image-picker/list.sh
+@@ -34,7 +34,9 @@ generate_video_thumbnail() {
+     # Remember a rejected video so it costs nothing on the next scan; the key
+     # covers size and mtime, so a repaired file starts clean. A timeout is
+     # left to retry: the machine may only have been busy.
+-    (( status == 124 || status == 137 )) || : >"$thumbnail.failed"
++    # OmakaseBSD: so is a missing ffmpegthumbnailer (127), which is not
++    # installed with the desktop and may be later.
++    (( status == 124 || status == 137 || status == 127 )) || : >"$thumbnail.failed"
+     return 1
+   fi
+ }

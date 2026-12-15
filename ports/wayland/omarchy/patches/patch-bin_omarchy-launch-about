@@ -27,3 +27,13 @@ Index: bin/omarchy-launch-about
    fi
  }
  
+@@ -463,6 +467,9 @@ if [[ ${1:-} == "--render" ]]; then
+     fi
+   done
+ fi
++
++# OmakaseBSD: fastfetch is installed the first time About is opened.
++omarchy-require-pkg fastfetch "The About window" || exit 1
+ 
+ render_args=(--render)
+ presize_window && render_args+=(--presized)

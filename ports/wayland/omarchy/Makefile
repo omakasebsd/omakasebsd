@@ -25,21 +25,25 @@ MODPY_BUILDDEP =	No
 # GTK programs take the theme's light or dark mode from GSettings, which
 # needs dconf to reach them, and libadwaita takes it only from the portal.
 # Adwaita's cursors are the pointer's theme (start-omarchy). The pickers
-# of themes and backgrounds make their previews with vipsthumbnail and, of
-# videos, ffmpegthumbnailer. Screenshots are grim's, of an area slurp
-# picks, and go to the clipboard with wl-copy, as do picked emoji and
-# clipboard history. fzf is the pickers of Omarchy's terminal scripts, and
-# fastfetch is the About window. Themes, icons and shell plugins are
-# installed with git clone. Sound is PipeWire, which plays to sndiod, and
+# of themes and backgrounds make their previews with vipsthumbnail.
+# Screenshots are grim's, of an area slurp picks, and go to the clipboard
+# with wl-copy, as do picked emoji and clipboard history. fzf is the
+# pickers of Omarchy's terminal scripts. Themes, icons and shell plugins
+# are installed with git clone. Sound is PipeWire, which plays to sndiod, and
 # WirePlumber; xdg-desktop-portal brings them already. The bar's battery
 # is UPower's, on the system bus (messagebus), which reads apmd.
+#
+# What only one feature needs is not here: it is installed the first time
+# the feature is used (omarchy-require-pkg). fastfetch for About,
+# hyprpicker for the color picker, hyprsunset for Nightlight, tesseract
+# for capturing text and localsend-cli for Share. Without
+# ffmpegthumbnailer, video backgrounds have no previews.
 RUN_DEPENDS =	devel/dconf \
 		devel/git \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
 		fonts/nerd-fonts/symbolsonly \
 		graphics/ImageMagick \
-		graphics/ffmpegthumbnailer \
 		graphics/libvips \
 		lang/gawk \
 		misc/findutils \
@@ -48,7 +52,6 @@ RUN_DEPENDS =	devel/dconf \
 		net/socat \
 		shells/bash \
 		sysutils/coreutils \
-		sysutils/fastfetch \
 		sysutils/flatpak/xdg-desktop-portal-gtk \
 		sysutils/flock \
 		sysutils/fzf \
