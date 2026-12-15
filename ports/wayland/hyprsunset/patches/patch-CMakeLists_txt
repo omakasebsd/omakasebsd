@@ -1,0 +1,45 @@
+Index: CMakeLists.txt
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -60,6 +60,7 @@ pkg_check_modules(
+   REQUIRED
+   IMPORTED_TARGET
+   wayland-client
++  wayland-cursor
+   wayland-protocols
+   hyprutils>=0.2.3
+   hyprlang
+@@ -114,17 +115,18 @@ target_compile_definitions(
+   hyprsunset PRIVATE "-DGIT_COMMIT_MESSAGE=\"${GIT_COMMIT_MESSAGE}\"")
+ target_compile_definitions(hyprsunset PRIVATE "-DGIT_DIRTY=\"${GIT_DIRTY}\"")
+ 
+-target_link_libraries(hyprsunset rt)
+-
+ set(CPACK_PROJECT_NAME ${PROJECT_NAME})
+ set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
+ include(CPack)
+ 
+ target_link_libraries(hyprsunset PkgConfig::deps)
+ 
+-target_link_libraries(hyprsunset pthread ${CMAKE_THREAD_LIBS_INIT}
+-                      wayland-cursor)
++target_link_libraries(hyprsunset pthread ${CMAKE_THREAD_LIBS_INIT})
+ 
++# OpenBSD: timerfd and poll(2) on those come from epoll-shim
++pkg_check_modules(epoll REQUIRED IMPORTED_TARGET epoll-shim)
++target_link_libraries(hyprsunset PkgConfig::epoll)
++
+ if(CMAKE_BUILD_TYPE MATCHES Debug OR CMAKE_BUILD_TYPE MATCHES DEBUG)
+   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pg -no-pie -fno-builtin")
+   set(CMAKE_EXE_LINKER_FLAGS
+@@ -150,10 +152,3 @@ endif()
+ include(GNUInstallDirs)
+ 
+ install(TARGETS hyprsunset)
+-
+-pkg_get_variable(SYSTEMD_USER_UNIT_DIR systemd systemduserunitdir)
+-if (NOT SYSTEMD_USER_UNIT_DIR)
+-  set(SYSTEMD_USER_UNIT_DIR "${CMAKE_INSTALL_PREFIX}/lib/systemd/user")
+-endif()
+-
+-install(FILES ${CMAKE_BINARY_DIR}/systemd/hyprsunset.service DESTINATION "${SYSTEMD_USER_UNIT_DIR}")

@@ -1,0 +1,11 @@
+Index: src/ConfigManager.cpp
+--- src/ConfigManager.cpp.orig
++++ src/ConfigManager.cpp
+@@ -3,7 +3,6 @@
+ #include <hyprlang.hpp>
+ #include <hyprutils/path/Path.hpp>
+ #include <string>
+-#include <sys/ucontext.h>
+ #include "helpers/Log.hpp"
+ 
+ static std::string getMainConfigPath() {

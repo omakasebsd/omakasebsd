@@ -1,0 +1,4 @@
+hyprsunset sets the color temperature and gamma of the screen on
+Hyprland, through its hyprland-ctm-control protocol. It filters out
+blue light at a time of day set in its configuration file, or by
+command through hyprctl-like IPC (`hyprsunset -t 4000`).

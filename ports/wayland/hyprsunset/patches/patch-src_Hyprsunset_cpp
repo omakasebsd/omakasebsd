@@ -1,0 +1,67 @@
+Index: src/Hyprsunset.cpp
+--- src/Hyprsunset.cpp.orig
++++ src/Hyprsunset.cpp
+@@ -1,3 +1,4 @@
++#include <ctime>
+ #include "ConfigManager.hpp"
+ #include "helpers/Log.hpp"
+ #include "IPCSocket.hpp"
+@@ -315,13 +316,37 @@ void CHyprsunset::loadCurrentProfile() {
+     Debug::log(NONE, "┣ Applying profile from: {}:{}", profile.time.hour.count(), profile.time.minute.count());
+ }
+ 
++// OpenBSD's libc++ has no time zone database (std::chrono::zoned_time):
++// the local time comes from localtime_r(3) and mktime(3).
++static std::chrono::local_seconds localNow() {
++    const time_t t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
++    struct tm    tm;
++    localtime_r(&t, &tm);
++    return std::chrono::local_seconds{std::chrono::seconds{t + tm.tm_gmtoff}};
++}
++
++static std::chrono::system_clock::time_point localToSys(std::chrono::local_seconds lt) {
++    const auto                        day = std::chrono::floor<std::chrono::days>(lt);
++    const std::chrono::year_month_day ymd{std::chrono::sys_days{day.time_since_epoch()}};
++    const std::chrono::hh_mm_ss       hms{lt - day};
++    struct tm                         tm = {};
++    tm.tm_year                           = int(ymd.year()) - 1900;
++    tm.tm_mon                            = int(unsigned(ymd.month())) - 1;
++    tm.tm_mday                           = int(unsigned(ymd.day()));
++    tm.tm_hour                           = int(hms.hours().count());
++    tm.tm_min                            = int(hms.minutes().count());
++    tm.tm_sec                            = int(hms.seconds().count());
++    tm.tm_isdst                          = -1;
++    return std::chrono::system_clock::from_time_t(mktime(&tm));
++}
++
+ int CHyprsunset::currentProfile() {
+     if (profiles.empty())
+         return -1;
+     else if (profiles.size() == 1)
+         return 0;
+ 
+-    auto now = std::chrono::zoned_time(std::chrono::current_zone(), std::chrono::system_clock::now()).get_local_time();
++    auto now = localNow();
+ 
+     for (size_t i = 0; i < profiles.size(); ++i) {
+         const auto& p = profiles[i];
+@@ -355,16 +380,16 @@ void CHyprsunset::schedule() {
+ 
+             SSunsetProfile nextProfile = (size_t)current == profiles.size() - 1 ? profiles[0] : profiles[current + 1];
+ 
+-            auto           now  = std::chrono::zoned_time(std::chrono::current_zone(), std::chrono::system_clock::now()).get_local_time();
++            auto           now  = localNow();
+             auto           time = std::chrono::floor<std::chrono::days>(now) + nextProfile.time.hour + nextProfile.time.minute;
+ 
+             if (now >= time)
+                 time += std::chrono::days(1);
+ 
+-            while (time >= std::chrono::zoned_time(std::chrono::current_zone(), std::chrono::system_clock::now()).get_local_time() + std::chrono::minutes(1))
++            while (time >= localNow() + std::chrono::minutes(1))
+                 std::this_thread::sleep_for(std::chrono::minutes(1));
+ 
+-            auto system_time = std::chrono::zoned_time{std::chrono::current_zone(), time}.get_sys_time();
++            auto system_time = localToSys(time);
+ 
+             std::this_thread::sleep_until(system_time);
+ 
