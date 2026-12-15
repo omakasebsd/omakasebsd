@@ -17,3 +17,11 @@ Index: default/hypr/bindings/utilities.lua
  o.bind("SUPER + ESCAPE", "System menu", { menu = "system" })
  o.bind("XF86PowerOff", "Power menu", { menu = "system" }, { locked = true })
  o.bind("SUPER + K", "Keybindings", { menu = "learn.keybindings" })
+@@ -121,7 +121,6 @@ o.bind("SUPER + CTRL + ALT + W", "Toggle weather", "om
+ 
+ o.bind("SUPER + SHIFT + CTRL + A", "Agent", "omarchy-agent --pick")
+ o.bind("SUPER + CTRL + A", "Audio", { panel = "omarchy.audio" })
+-o.bind("SUPER + CTRL + B", "Bluetooth", { panel = "omarchy.bluetooth" })
+ o.bind("SUPER + CTRL + D", "Display", { panel = "omarchy.monitor" })
+ o.bind("SUPER + CTRL + ALT + D", "Calendar", { panel = "omarchy.clock" })
+ o.bind("SUPER + CTRL + ALT + E", "World clock", { panel = "omarchy.elsewhen" })
