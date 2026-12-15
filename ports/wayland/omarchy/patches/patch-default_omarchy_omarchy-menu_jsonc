@@ -35,7 +35,22 @@ Index: default/omarchy/omarchy-menu.jsonc
    "appearance.branding.screensaver": {"icon":"󱄄","label":"Screensaver"},
    "appearance.branding.about": {"icon":"","label":"About"},
    "appearance.branding.about.text": {"icon":"","label":"Edit Text","action":"omarchy-branding-about text"},
-@@ -210,6 +207,8 @@
+@@ -172,14 +169,8 @@
+   "trigger.hardware.laptop-display-off": {"icon":"󰛧","label":"Laptop Display Off","when":"omarchy-hw-laptop && ! omarchy-hyprland-toggle-enabled internal-monitor-disable","action":"omarchy-hyprland-monitor-internal toggle"},
+   "trigger.hardware.mirror-display-on": {"icon":"󰍹","label":"Mirror Display On","when":"omarchy-hw-laptop && ! omarchy-hyprland-toggle-enabled internal-monitor-mirror","action":"omarchy-hyprland-monitor-internal-mirror toggle"},
+   "trigger.hardware.mirror-display-off": {"icon":"󰍹","label":"Mirror Display Off","when":"omarchy-hw-laptop && omarchy-hyprland-toggle-enabled internal-monitor-mirror","action":"omarchy-hyprland-monitor-internal-mirror toggle"},
+-  "trigger.hardware.hybrid-gpu-on": {"icon":"","label":"Switch to dGPU","description":"Enable hybrid dedicated GPU","when":"omarchy-hw-hybrid-gpu && grep -q '\"mode\": \"Integrated\"' /etc/supergfxd.conf","action":"omarchy-launch-floating-terminal-with-presentation omarchy-device-gpu-hybrid"},
+-  "trigger.hardware.hybrid-gpu-off": {"icon":"","label":"Switch to iGPU","description":"Use integrated GPU only","when":"omarchy-hw-hybrid-gpu && ! grep -q '\"mode\": \"Integrated\"' /etc/supergfxd.conf","action":"omarchy-launch-floating-terminal-with-presentation omarchy-device-gpu-hybrid"},
+   "trigger.hardware.touchpad-on": {"icon":"󰟸","label":"Enable Touchpad","when":"omarchy-hw-touchpad && [[ -f ~/.local/state/omarchy/toggles/hypr/touchpad-disabled-name ]]","action":"omarchy-device-touchpad"},
+   "trigger.hardware.touchpad-off": {"icon":"󰟸","label":"Disable Touchpad","when":"omarchy-hw-touchpad && [[ ! -f ~/.local/state/omarchy/toggles/hypr/touchpad-disabled-name ]]","action":"omarchy-device-touchpad"},
+-  "trigger.hardware.touchpad-haptics": {"icon":"󰌌","label":"Touchpad Haptics"},
+-  "trigger.hardware.touchpad-haptics.low": {"icon":"󰌌","label":"low","when":"omarchy-hw-dell-xps-haptic-touchpad && omarchy-cmd-present dell-xps-touchpad-haptics","checked":"[[ \"$(dell-xps-touchpad-haptics get)\" == \"low\" ]]","action":"dell-xps-touchpad-haptics set low"},
+-  "trigger.hardware.touchpad-haptics.mid": {"icon":"󰌌","label":"mid","when":"omarchy-hw-dell-xps-haptic-touchpad && omarchy-cmd-present dell-xps-touchpad-haptics","checked":"[[ \"$(dell-xps-touchpad-haptics get)\" == \"mid\" ]]","action":"dell-xps-touchpad-haptics set mid"},
+-  "trigger.hardware.touchpad-haptics.high": {"icon":"󰌌","label":"high","when":"omarchy-hw-dell-xps-haptic-touchpad && omarchy-cmd-present dell-xps-touchpad-haptics","checked":"[[ \"$(dell-xps-touchpad-haptics get)\" == \"high\" ]]","action":"dell-xps-touchpad-haptics set high"},
+   "trigger.hardware.touchscreen-on": {"icon":"󰆽","label":"Enable Touchscreen","when":"omarchy-hw-touchscreen && [[ -f ~/.local/state/omarchy/toggles/hypr/touchscreen-disabled-name ]]","action":"omarchy-device-touchscreen"},
+   "trigger.hardware.touchscreen-off": {"icon":"󰆽","label":"Disable Touchscreen","when":"omarchy-hw-touchscreen && [[ ! -f ~/.local/state/omarchy/toggles/hypr/touchscreen-disabled-name ]]","action":"omarchy-device-touchscreen"},
+   "trigger.reminder.set": {"icon":"󰢌","label":"Set one","aliases":["reminder-set","remind"],"action":"omarchy-reminder -i"},
+@@ -210,6 +201,8 @@
    "setup.default.voice": {"icon":"󰍬","label":"Voice","title":"Default Voice"},
    "setup.default.voice.woman": {"icon":"󰍬","label":"Woman","checked":"[[ \"$(omarchy-voice voice --current)\" == \"woman\" ]]","action":"omarchy-voice voice woman"},
    "setup.default.voice.man": {"icon":"󰍬","label":"Man","checked":"[[ \"$(omarchy-voice voice --current)\" == \"man\" ]]","action":"omarchy-voice voice man"},
@@ -44,7 +59,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
-@@ -265,6 +264,7 @@
+@@ -265,6 +258,7 @@
    "setup.region.edition.global": {"icon":"","label":"Global","checked":"[[ \"$(omarchy-region)\" == \"global\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set global'"},
    "setup.region.edition.cn": {"icon":"🇨🇳","label":"China","checked":"[[ \"$(omarchy-region)\" == \"cn\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set cn'"},
    "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
@@ -52,7 +67,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,7 +272,7 @@
+@@ -272,7 +266,7 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -61,7 +76,7 @@ Index: default/omarchy/omarchy-menu.jsonc
  
    // Install
    "install.package": {"icon":"󰣇","label":"Package","action":"xdg-terminal-exec --app-id=org.omarchy.terminal omarchy-pkg-install"},
-@@ -517,7 +517,7 @@
+@@ -517,7 +511,7 @@
    "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
  
    // Update
@@ -70,10 +85,10 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.channel": {"icon":"󰔫","label":"Channel"},
    "update.kernel": {"icon":"","label":"Kernel","when":"(( $(omarchy-kernel list | wc -l) > 1 ))","provider":"kernels"},
    "update.config": {"icon":"","label":"Config","title":"Reset to default"},
-@@ -543,6 +543,5 @@
+@@ -543,6 +537,4 @@
    "update.config.dock": {"icon":"󱂩","label":"Dock","action":"omarchy-launch-floating-terminal-with-presentation omarchy-refresh-dock"},
    "update.hardware.audio": {"icon":"","label":"Audio","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-audio"},
    "update.hardware.wifi": {"icon":"󱚾","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},
 -  "update.hardware.bluetooth": {"icon":"󰂯","label":"Bluetooth","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-bluetooth"},
-   "update.hardware.trackpad": {"icon":"󰟸","label":"Trackpad","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-trackpad"},
+-  "update.hardware.trackpad": {"icon":"󰟸","label":"Trackpad","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-trackpad"},
  }
