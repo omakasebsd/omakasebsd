@@ -13,7 +13,7 @@
 autoreload=
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
 	autoreload=$(hyprctl -j getoption misc.disable_autoreload 2>/dev/null |
-	    jq -r '.bool // empty' 2>/dev/null)
+	    jq -r '.bool' 2>/dev/null)
 	case $autoreload in
 	true|false)
 		hyprctl eval 'hl.config({ misc = { disable_autoreload = true } })' \
