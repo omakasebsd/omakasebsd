@@ -31,7 +31,8 @@ MODPY_BUILDDEP =	No
 # clipboard history. fzf is the pickers of Omarchy's terminal scripts, and
 # fastfetch is the About window. Themes, icons and shell plugins are
 # installed with git clone. Sound is PipeWire, which plays to sndiod, and
-# WirePlumber; xdg-desktop-portal brings them already.
+# WirePlumber; xdg-desktop-portal brings them already. The bar's battery
+# is UPower's, on the system bus (messagebus), which reads apmd.
 RUN_DEPENDS =	devel/dconf \
 		devel/git \
 		devel/gsettings-desktop-schemas \
@@ -51,6 +52,7 @@ RUN_DEPENDS =	devel/dconf \
 		sysutils/flatpak/xdg-desktop-portal-gtk \
 		sysutils/flock \
 		sysutils/fzf \
+		sysutils/upower \
 		sysutils/ggrep \
 		sysutils/inotify-tools \
 		textproc/gsed \

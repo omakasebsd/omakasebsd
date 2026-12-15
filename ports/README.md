@@ -202,8 +202,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   acpibat(4)'s sensors for the power panel's battery line, acpibtn(4)'s
   lid sensor, wsconsctl(8)'s `display.brightness` for the brightness keys
   (through a `brightnessctl` stand-in), and a video(4) device the user may
-  open. The bar's battery comes from UPower, which is not installed, and
-  does not show yet.
+  open. The bar's battery comes from UPower, a dependency, which needs
+  the system's D-Bus (messagebus) and apmd; the installer enables both on
+  desktops.
 - Setup > Network > DNS writes the provider's servers to
   `/etc/resolv.conf` and stops resolvd, and DHCP starts resolvd again;
   OpenBSD's resolver has no DNS over TLS. Hostname writes `/etc/myname`
