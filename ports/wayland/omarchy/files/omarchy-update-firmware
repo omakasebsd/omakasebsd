@@ -1,0 +1,12 @@
+#!/bin/sh
+# omarchy:summary=Update the firmware of this machine's devices with fw_update
+# omarchy:requires-sudo=true
+#
+# Omarchy updates firmware with fwupd. On OpenBSD the firmware that drivers
+# load (Wi-Fi, graphics and others) comes from
+# fw_update(8), which installs what the machine's devices need and updates
+# what is installed. The firmware of the machine itself (UEFI) is not
+# updated from OpenBSD.
+
+printf '\033[32mUpdate Firmware\033[0m\n'
+doas fw_update

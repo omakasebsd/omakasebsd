@@ -99,7 +99,8 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # the packages or base patches (omarchy-version-pkgs); the network's state
 # is route(8)'s and ifconfig(8)'s, and Wi-Fi is joined through
 # /etc/hostname.if (omarchy-network-*, omarchy-restart-wifi); packages are
-# pkg_info's, pkg_add's and pkg_delete's (omarchy-pkg-*).
+# pkg_info's, pkg_add's and pkg_delete's (omarchy-pkg-*); firmware is
+# fw_update(8)'s (omarchy-update-firmware).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-audio-session omarchy-battery-present \
 			omarchy-battery-status \
@@ -114,7 +115,8 @@ OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-pkg-remove omarchy-privileged \
 			omarchy-restart-audio omarchy-restart-wifi \
 			omarchy-setup-keyboard omarchy-update \
-			omarchy-update-available omarchy-version-pkgs
+			omarchy-update-available omarchy-update-firmware \
+			omarchy-version-pkgs
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
