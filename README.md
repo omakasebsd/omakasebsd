@@ -234,6 +234,11 @@ installs Firefox, Flare, Kitty and Crush. Parts of Omarchy do not work yet,
 such as the network and Bluetooth panels; [ports/README.md](ports/README.md)
 lists them. The server flavour has only been run in QEMU.
 
+Try OmakaseBSD, an image for running OmakaseBSD in a VM on an Apple
+Silicon Mac, is built from `build/try-image.sh` ([try/README.md](try/README.md)):
+OpenBSD/arm64 with the desktop set up and a kernel with a display driver
+for QEMU. Its user is fixed, `omakase` with the password `omakase`.
+
 No image is published yet, and the image is not signed with our own key. The
 installer asks no timezone question. See [HACKING.md](HACKING.md) for how to
 build and test.

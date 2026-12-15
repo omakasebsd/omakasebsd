@@ -5,6 +5,8 @@
     upstream.conf     the OpenBSD release we are based on
     upstream/         release signing key and signed checksum files, per release
     patches/          our changes to the OpenBSD source, one file per commit
+    try/              the Try OmakaseBSD image for the Mac app: its kernel
+                      patches and setup, see try/README.md
     scripts/          tooling: downloads, patch stack, ports, packages
     build/            builds the install image
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
@@ -39,6 +41,20 @@ through `scripts/ports.sh build` of all our ports in one go,
 An image with Firefox passed `test/run.sh all` there too.
 Not run natively yet: `scripts/pkg-publish.sh` and the `mirror` test.
 
+The build scripts build for the architecture in `upstream.conf`, amd64,
+unless `OMAKASE_ARCH` names another. `OMAKASE_ARCH=arm64` is used in an
+OpenBSD/arm64 VM on an Apple Silicon Mac for the Try OmakaseBSD image
+(`try/README.md`): `scripts/ports.sh`, `build/packages.sh` and
+`build/try-image.sh` have been run there. The OmakaseBSD install image
+(`build/image.sh`) is amd64 only.
+
+The Try build is opt-in, through `OMAKASE_ARCH` and `build/try-image.sh`.
+Without `OMAKASE_ARCH` the build scripts run exactly the commands they
+ran before it was added: the few differences are blocks guarded by
+`try_build` (`scripts/lib.sh`), and the amd64 build does not read `try/`,
+whose port (`try/ports/wayland/libinput-openbsd`) would otherwise replace
+OpenBSD's as a dependency of Hyprland.
+
 ## Host requirements
 
 `git`, `curl`, `expect`, `python3` and `qemu` (which provides
@@ -71,6 +87,10 @@ patch. To change the installer:
 `work/src` is disposable; `patches/` is the source of truth. `src.sh init`
 refuses to overwrite an existing `work/src`, so run `refresh` before removing
 it.
+
+A second stack, `try/patches/`, changes the kernel (`sys/`) of the Try
+OmakaseBSD image only, never an installed system. `src.sh -s try` works on
+it the same way, in `work/src-try`; see `try/README.md`.
 
 ## Building the install image
 
@@ -254,8 +274,9 @@ the site to about 1 GB.
 ## Moving to a new OpenBSD release
 
 1. Set `OPENBSD_VERSION` in `upstream.conf`.
-2. Add `upstream/<version>/openbsd-<rev>-base.pub`, `upstream/<version>/SHA256.sig`
-   and `upstream/<version>/amd64/SHA256.sig` from the mirror, and
+2. Add `upstream/<version>/openbsd-<rev>-base.pub`, `upstream/<version>/SHA256.sig`,
+   `upstream/<version>/amd64/SHA256.sig` and `upstream/<version>/arm64/SHA256.sig`
+   from the mirror, and
    `openbsd-<rev>-fw.pub` and `firmware/SHA256.sig` from the firmware
    mirror. Check the keys against a second source: each release ships the next release's key in
    `/etc/signify/`, and it is in the OpenBSD source tree under `etc/signify/`.
@@ -266,6 +287,9 @@ the site to about 1 GB.
    rebuild the ports and packages (`scripts/ports.sh build`,
    `build/packages.sh`).
 5. Run `test/run.sh upstream`, then `build/image.sh` and `test/run.sh`.
+6. Remove `work/src-try`, run `scripts/src.sh -s try init` and fix the
+   kernel patches that no longer apply, then build the Try image
+   (`try/README.md`).
 
 ## Not there yet
 

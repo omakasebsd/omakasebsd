@@ -1,0 +1,59 @@
+#!/bin/sh
+#
+# Grow the root filesystem of the Try OmakaseBSD VM to the end of its disk.
+#
+# The app can give the VM a disk larger than the image it was made from,
+# but growfs(8) cannot grow a filesystem that is mounted read-write, and /
+# is read-write from early in rc(8) on. So this runs as the mount program
+# of a filesystem type of its own, "growfs", named in /etc/fstab:
+#
+#	root /dev growfs rw 0 0
+#
+# rc(8) mounts the filesystems in fstab, in their order, while / is still
+# read-only, and mount(8) runs this as mount_growfs there. The line has to
+# come before the one for /, whose mount makes / read-write.
+#
+# If the disk has grown, it moves the end of the GPT's OpenBSD partition,
+# the disklabel's bounds and partition a to the end of the disk, grows the
+# filesystem and restarts without writing anything else: the kernel still
+# has the old size of the read-only filesystem in memory. In every other
+# case it does nothing.
+#
+# It expects the layout build/mktryimage.sh makes: the EFI system
+# partition of 532480 sectors first, then the OpenBSD partition with
+# partition a, /, last in it.
+
+ESP=532480
+
+grow() {
+	# This early / is "root_device" in mount(8); the kernel's message
+	# says which disk it is.
+	mount | grep -q '^[^ ]* on / type ffs (.*read-only' || return 0
+	_disk=$(dmesg | sed -n 's/^root on \([a-z]*[0-9]*\)a .*/\1/p' | tail -1)
+	[ -n "$_disk" ] || return 0
+
+	_total=$(disklabel "$_disk" | sed -n 's/^total sectors: //p')
+	_end=$(disklabel "$_disk" | sed -n 's/^boundend: //p')
+	# The GPT keeps 33 sectors at the end of the disk for its backup.
+	[ -n "$_total" ] && [ -n "$_end" ] &&
+	    [ $((_total - _end)) -gt 2048 ] || return 0
+	fdisk "$_disk" | grep -q "^ *0: EFI Sys .*\[ *64: *$ESP \]" ||
+		return 0
+	_start=$(fdisk "$_disk" | sed -n 's/^ *1: OpenBSD *\[ *\([0-9]*\):.*/\1/p')
+	[ "$_start" = $((64 + ESP)) ] || return 0
+
+	echo "Growing the root filesystem to the end of the disk"
+	# A new GPT of the same layout: the partitions start where they did
+	# and the OpenBSD one reaches the new end. Their contents stay.
+	fdisk -gy -b $ESP "$_disk" >/dev/null || return 0
+	_size=$(fdisk "$_disk" | sed -n 's/^ *1: OpenBSD *\[ *[0-9]*: *\([0-9]*\) \].*/\1/p')
+	[ -n "$_size" ] || return 0
+	printf 'b\n\n%s\nc a\n*\nw\nq\n' "$_size" |
+	    disklabel -E "$_disk" >/dev/null || return 0
+	growfs -yq "/dev/r${_disk}a" && fsck_ffs -y "/dev/r${_disk}a"
+	echo "Restarting"
+	reboot -nq
+}
+
+grow
+exit 0

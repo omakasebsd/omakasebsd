@@ -1,0 +1,108 @@
+#!/bin/sh
+#
+# Build the Try OmakaseBSD factory image, work/out/try/omakasebsd-try<rev>.img,
+# the disk that the Try OmakaseBSD app for Apple Silicon Macs starts its VM
+# from. See try/README.md.
+#
+# usage: try-image.sh
+#
+# Runs in an OpenBSD/arm64 VM of the release in upstream.conf, as a normal
+# user who may use doas(1); the architecture is arm64 whatever OMAKASE_ARCH
+# says. Needs our arm64 packages and their dependencies (OMAKASE_ARCH=arm64
+# scripts/ports.sh build ... and build/packages.sh, see try/README.md).
+#
+# The image holds OpenBSD's sets, unchanged, the Try kernel (OpenBSD's
+# GENERIC.MP with the patches in try/patches/), and the desktop packages of
+# an OmakaseBSD install, set up the way the installer sets up a desktop.
+#
+# TRY_DISK_GIB sets the size of the disk, 16 by default. The VM grows the
+# root filesystem to a larger disk when it boots.
+
+OMAKASE_ARCH=arm64
+export OMAKASE_ARCH
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/scripts/lib.sh"
+
+T=$WORK/try
+OUTDIR=$WORK/out/try
+OUT=$OUTDIR/omakasebsd-try$OSREV.img
+STAGE=$OUTDIR/stage
+PKGS=$WORK/packages/$OPENBSD_ARCH
+SETS="base comp man xbase xfont xserv xshare"
+DISK_GIB=${TRY_DISK_GIB:-16}
+
+need_native
+ls "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz >/dev/null 2>&1 ||
+	die "no packages in $PKGS; see try/README.md"
+ls "$PKGS"/ours/libinput-openbsd-*.tgz >/dev/null 2>&1 ||
+	die "no libinput-openbsd in $PKGS/ours: build wayland/libinput-openbsd (try/ports)"
+
+_files="sys.tar.gz $OPENBSD_ARCH/bsd.rd"
+for _s in $SETS; do
+	_files="$_files $OPENBSD_ARCH/$_s$OSREV.tgz"
+done
+# shellcheck disable=SC2086
+"$ROOT/scripts/fetch.sh" $_files
+
+# The Try kernel: OpenBSD's sys/ with try/patches/, built again when the
+# patches change.
+_stamp=$(cat "$PINNED/SHA256.sig" "$ROOT"/try/patches/*.patch |
+    sha256_of /dev/stdin)
+if [ ! -f "$T/kernel/bsd" ] || [ "$(cat "$T/kernel.stamp" 2>/dev/null)" != "$_stamp" ]; then
+	echo "=== Try kernel"
+	rm -rf "$T/sys" "$T/kernel" "$T/kernel.stamp"
+	mkdir -p "$T"
+	tar -xzf "$DL/sys.tar.gz" -C "$T"
+	for _p in "$ROOT"/try/patches/*.patch; do
+		echo "${_p##*/}"
+		patch -s -p1 -d "$T" <"$_p" || die "${_p##*/} does not apply"
+	done
+	config -b "$T/kernel" -s "$T/sys" "$T/sys/arch/arm64/conf/GENERIC.MP"
+	(cd "$T/kernel" && make -s -j"$(sysctl -n hw.ncpuonline)") >"$T/kernel.log" 2>&1 ||
+		die "the kernel did not build, see $T/kernel.log"
+	echo "$_stamp" >"$T/kernel.stamp"
+fi
+
+# Every package the installer installs on a desktop must be there.
+_missing=
+for _s in $BUNDLED_PACKAGES_DESKTOP; do
+	ls "$PKGS"/ours "$PKGS"/deps | grep -q "^$_s-[0-9][^-]*\.tgz\$" ||
+		_missing="$_missing $_s"
+done
+[ -z "$_missing" ] || die "not in $PKGS:$_missing; run build/packages.sh"
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE/sets" "$STAGE/packages"
+for _s in $SETS; do
+	ln -s "$DL/$OPENBSD_ARCH/$_s$OSREV.tgz" "$STAGE/sets/"
+done
+cp "$T/kernel/bsd" "$STAGE/bsd"
+cp "$DL/$OPENBSD_ARCH/bsd.rd" "$STAGE/bsd.rd"
+# Ours in place of OpenBSD's of the same name: build/packages.sh fetches
+# OpenBSD's libinput-openbsd, which the Hyprland ports depend on, and
+# ours has to be the one installed.
+cp "$PKGS"/deps/*.tgz "$STAGE/packages"
+for _f in "$PKGS"/ours/*.tgz; do
+	_stem=$(basename "$_f" .tgz | sed 's/-[0-9][^-]*$//')
+	rm -f "$STAGE/packages/$_stem"-[0-9]*.tgz
+	cp "$_f" "$STAGE/packages"
+done
+echo "$BUNDLED_PACKAGES_DESKTOP libinput-openbsd" >"$STAGE/packages/install"
+cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
+cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
+cp "$ROOT/try/setup.sh" "$STAGE/packages/try-setup"
+cp "$ROOT/try/mount_growfs" "$STAGE/packages/mount_growfs"
+
+mkdir -p "$OUTDIR"
+rm -f "$OUT.tmp"
+dd if=/dev/null of="$OUT.tmp" bs=1m count=0 seek=$((DISK_GIB * 1024)) 2>/dev/null
+as_root sh "$ROOT/build/mktryimage.sh" "$OUT.tmp" "$STAGE"
+rm -rf "$STAGE"
+mv "$OUT.tmp" "$OUT"
+echo "built $OUT (${DISK_GIB}G)"
+
+# The compressed image the app takes (FACTORY_IMAGE=...img.zst).
+if command -v zstd >/dev/null; then
+	zstd -q -f -T0 -10 "$OUT" -o "$OUT.zst"
+	echo "built $OUT.zst ($(($(stat -f %z "$OUT.zst") / 1048576))M)"
+fi

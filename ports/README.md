@@ -37,11 +37,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the library lives in its own directory, the binary has the run path for
   it and loads it.
 - `wayland/hyprtoolkit` and `wayland/hyprland-guiutils` build, package
-  and install on OpenBSD 8.0/amd64; `portcheck` is clean, and so is
-  `port-lib-depends-check` but for the same `libinotify` complaint as
-  `wayland/hyprland`. `hyprland-dialog` connects to a running Hyprland
-  and maps its window; that it draws correctly has not been checked on
-  screen yet. Without `hyprland-dialog` from guiutils, Hyprland
+  and install on OpenBSD 8.0/amd64 and arm64; `portcheck` is clean, and
+  so is `port-lib-depends-check` but for the same `libinotify` complaint
+  as `wayland/hyprland`. In the Try OmakaseBSD VM (arm64, llvmpipe)
+  `hyprland-dialog` draws its window with title, text and buttons, and
+  Hyprland starts without the warning about guiutils. Without
+  `hyprland-dialog` from guiutils, Hyprland
   warns at every start, has no dialog for programs that stop responding
   and turns its permission control off. hyprtoolkit has one patch to its
   CMake file: it links `OpenGL::GL` in place of the GLVND
@@ -50,9 +51,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   file. It draws through GBM and dmabuf like Hyprland, so the missing
   Wayland platform for EGL (below) should not affect it.
 - `Hyprland` starts, reads its configuration, opens a seat through `seatd`,
-  finds the keyboards and mice through `libinput-openbsd`. In a VM it stops
-  there, because QEMU offers no graphics device that OpenBSD has a DRM
-  driver for: drawing needs a machine with an Intel or AMD GPU.
+  finds the keyboards and mice through `libinput-openbsd`. In a VM with
+  OpenBSD's kernel it stops there, because QEMU offers no graphics device
+  that OpenBSD has a DRM driver for. The Try OmakaseBSD kernel
+  (`try/README.md`) adds one for QEMU's bochs-display; with it Hyprland,
+  Quickshell and Omarchy draw in an arm64 VM on a Mac, rendered in
+  software by llvmpipe.
 - `wayland/quickshell` is the commit Omarchy builds, with Omarchy's three
   patches and two of ours for OpenBSD (no `memfd_create`, no
   `sys/sysmacros.h`). PAM and greetd support are off: OpenBSD has neither.
@@ -110,13 +114,17 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
   runs on arm64; `portcheck` complains only about one long line that the
   original port has too.
-- OmakaseBSD is for amd64, and only amd64 packages are built and
-  published. The arm64 results above are from before building moved to
-  OmakaseBSD machines: the ports were built in a VM on an Apple Silicon
-  Mac, which runs arm64 natively but has to emulate amd64. The amd64
-  packages came from the ten Hyprland ports in an emulated VM, and from
-  Quickshell and Crush on real hardware. The arm64 packages are no longer
-  in the package repository.
+- OmakaseBSD is for amd64, and only amd64 packages are published. The
+  ports are also built for arm64 (`OMAKASE_ARCH=arm64`), in an
+  OpenBSD/arm64 VM on an Apple Silicon Mac, for the Try OmakaseBSD image;
+  those packages go into the image only, not into the package repository.
+- `wayland/libinput-openbsd`, in `try/ports/` and not here, is OpenBSD's
+  port of 8.0 with one change: absolute pointer motion from tablets
+  (`WSMOUSE_TYPE_TPANEL`), such as QEMU's usb-tablet, scaled from the
+  device's calibration. OpenBSD's version drops those events, and the
+  pointer does not move. Built and tested on arm64 only, for the Try
+  image; `scripts/ports.sh` sees it only with `OMAKASE_ARCH` set, so that
+  for amd64 Hyprland keeps depending on OpenBSD's.
 - `www/omakasebsd-firefox` adds to OpenBSD's Firefox package, which it
   depends on. It builds and packages natively on OmakaseBSD/amd64,
   `make update-plist` leaves its PLIST as it is and `portcheck` is clean.

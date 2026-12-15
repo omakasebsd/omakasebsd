@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# What the Try OmakaseBSD VM needs beyond an OmakaseBSD desktop install.
+# build/mktryimage.sh runs it in the new system after the installer's
+# packages/setup (build/pkg-setup.sh), as packages/try-setup.
+#
+# usage: try-setup user
+
+set -u
+
+USER=${1-}
+DIR=$(dirname "$0")
+
+# The VM's console is its display; its serial port goes to a log file.
+echo 'set tty fb0' >/etc/boot.conf
+
+# Mesa has no driver of its own for bochsdrm(4), the VM's display. Name
+# kms_swrast, which renders with llvmpipe into the display's dumb
+# buffers; without it Hyprland finds no usable GPU and stops.
+cat >>/etc/profile <<'__EOT'
+
+# The Try OmakaseBSD VM: Mesa renders in software (llvmpipe) for the
+# display, which has no driver of its own in Mesa.
+MESA_LOADER_DRIVER_OVERRIDE=kms_swrast
+export MESA_LOADER_DRIVER_OVERRIDE
+__EOT
+
+# Grow / to the end of a larger disk at boot, see mount_growfs. Its line
+# goes first: rc(8) mounts what fstab lists in order, and the line for /
+# already makes / read-write.
+install -m 555 -o root -g bin "$DIR/mount_growfs" /sbin/mount_growfs
+{ echo 'root /dev growfs rw 0 0'; cat /etc/fstab; } >/etc/fstab.new
+mv /etc/fstab.new /etc/fstab
+chmod 644 /etc/fstab
+
+# No password for root: the user has doas(1).
+usermod -p '*' root
+
+# The user logs in on the first console without a prompt (pkg-setup.sh
+# set that up); the desktop starts locked. The password is the user's.
+# On arm64 ttyC0 is off in ttys(5): the console is the serial port, or,
+# with "set tty fb0", ttyC0 itself, which the "console" line serves. Here
+# the console is the display, so ttyC0 runs the autologin and the console
+# line no getty, which would compete with it for the same terminal.
+sed -i -e '/^ttyC0[[:space:]]/s/[[:space:]]off[[:space:]]/ on /' \
+    -e '/^console[[:space:]]/s/[[:space:]]on[[:space:]]/ off /' /etc/ttys
+[ -n "$USER" ] || exit 0
+grep -q "^ttyC0.*autologin $USER" /etc/ttys ||
+	echo "try-setup: no autologin for $USER on ttyC0" >&2

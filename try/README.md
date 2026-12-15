@@ -1,0 +1,121 @@
+# Try OmakaseBSD image
+
+The factory image of Try OmakaseBSD, the app that runs OmakaseBSD in a VM
+on an Apple Silicon Mac (QEMU with hvf). It is OpenBSD/arm64 with the
+OmakaseBSD desktop, set up the way the installer sets up a desktop, plus
+what the VM needs. The app's side of it is in its repository, in
+`docs/factory-image.md`.
+
+Installed OmakaseBSD systems are not affected by anything here: they keep
+OpenBSD's kernel and sets. Only this image carries a patched kernel.
+
+## What is in it
+
+- OpenBSD's sets of the release in `upstream.conf`, unchanged, without the
+  game set, and OpenBSD's `bsd.rd`.
+- The Try kernel as `/bsd`: OpenBSD's GENERIC.MP with the patches in
+  `patches/` here, which add `bochsdrm(4)`, a KMS driver for QEMU's
+  bochs-display, so that Hyprland has a DRM device. Mesa renders in
+  software (llvmpipe, through `kms_swrast`).
+- The desktop packages of `BUNDLED_PACKAGES_DESKTOP` in `upstream.conf`
+  with their dependencies, ours built for arm64, installed and set up by
+  the installer's `build/pkg-setup.sh`.
+- `wayland/libinput-openbsd` from `ports/` here, our version of OpenBSD's
+  port, which passes on the absolute positions of a tablet. The VM's pointer is QEMU's
+  usb-tablet, so that the Mac's pointer is not captured; with OpenBSD's
+  libinput the pointer would not move in Hyprland.
+- `setup.sh`, run after the installer's setup: the console on the
+  framebuffer (`set tty fb0`), `MESA_LOADER_DRIVER_OVERRIDE=kms_swrast` in
+  `/etc/profile`, no root password, the autologin on `ttyC0` (which is
+  off in OpenBSD/arm64's `ttys`), and `mount_growfs`, which grows the
+  root filesystem when the app gives the VM a larger disk (see the
+  comment in it).
+
+The disk: GPT, an EFI system partition with OpenBSD's boot loader as
+`\EFI\BOOT\BOOTAA64.EFI`, 2G of swap and one filesystem, `/`. The swap
+is needed even with memory to spare: without any, the kernel kills a
+process with SIGKILL when a page fault cannot get a page at once, and
+the VM lost dhcpleased(8) and other daemons while it booted. The network
+is configured by DHCP and SLAAC on `vio0` and on `em0`, so either NIC
+works. 16G by default (`TRY_DISK_GIB`).
+
+**The user is fixed: `omakase`, password `omakase`.** The desktop starts
+on the console without a login prompt and comes up locked; the password
+unlocks it and is the one `doas` asks for. Everybody who has the image
+knows it. A form that asks for a name and password on first boot is still
+to be written.
+
+Nothing that has to differ between machines is in the image: ssh host
+keys, random seeds and the other keys are made on first boot.
+
+## Separate from the OmakaseBSD build
+
+The Try build is opt-in: it runs only through `build/try-image.sh` and
+with `OMAKASE_ARCH` set (`scripts/lib.sh`, `try_build`). Without
+`OMAKASE_ARCH`, `scripts/ports.sh` and `build/packages.sh` run the same
+commands as they did before this image existed, and nothing in the amd64
+build (`scripts/ports.sh`, `build/packages.sh`, `build/image.sh`,
+`scripts/src.sh` without `-s try`, `test/`) reads `try/`. The port in
+`try/ports/` stays out of the amd64 ports build too, as a dependency
+included: there OpenBSD's `libinput-openbsd` is the one Hyprland is built
+against and depends on.
+
+## Building
+
+In an OpenBSD/arm64 VM of the release (HACKING.md, "Where to build and
+test"), as a user who may use doas:
+
+    export OMAKASE_ARCH=arm64
+    scripts/ports.sh build devel/glaze wayland/hyprwayland-scanner \
+        wayland/hyprutils wayland/hyprlang wayland/hyprland-protocols \
+        wayland/hyprcursor wayland/hyprgraphics wayland/hyprwire \
+        wayland/aquamarine wayland/hyprtoolkit wayland/hyprland-guiutils \
+        wayland/hyprland wayland/quickshell wayland/omarchy devel/crush \
+        www/omakasebsd-firefox wayland/libinput-openbsd
+    build/packages.sh
+    build/try-image.sh
+
+`scripts/ports.sh build` without names builds all ports, the Zcash ones
+too, and leaves out `wayland/libinput-openbsd`, which only this image
+needs. It is in `try/ports/`, which `scripts/ports.sh` looks in only
+with `OMAKASE_ARCH` set. `build/try-image.sh` downloads and verifies the sets and the kernel
+source, builds the kernel (again only when the patches change), and
+writes `work/out/try/omakasebsd-try80.img` and, with zstd installed,
+`omakasebsd-try80.img.zst`, which the app takes:
+
+    make build run FACTORY_IMAGE=/path/to/omakasebsd-try80.img.zst
+
+The part that needs root is `build/mktryimage.sh`.
+
+## The kernel patches
+
+`patches/` is a second patch stack, on `sys/`, kept like the installer's:
+
+    scripts/src.sh -s try init      # work/src-try: OpenBSD's sys/ plus patches/
+    cd work/src-try                 # edit, git commit
+    scripts/src.sh -s try refresh   # rewrite try/patches/
+
+`build/try-image.sh` applies the committed patches to a fresh copy of the
+release's `sys/`, so refresh before building. The amd64 kernel
+configuration in them has never been built or booted.
+
+## Known gaps
+
+- Fixed user and password, see above.
+- `syspatch` and `sysupgrade` would install OpenBSD's kernel in place of
+  the Try kernel, and the desktop would have no display driver. There is
+  no Try kernel with the release's binary patches yet. For the same
+  reason the image has no kernel objects for `reorder_kernel(8)`: the
+  kernel is not relinked at boot (no KARL).
+- `PKG_PATH` names OmakaseBSD's package repository first, as on an
+  installed system, but the repository has no arm64 packages; `pkg_add`
+  falls through to OpenBSD's mirror.
+- vio(4) under a long inbound stream (2000 MB over ssh from the host)
+  stopped with "vio0: device needs reset", QEMU logging that the guest
+  moved the used index backwards, and the network was gone until a
+  restart. Parallel downloads of about 100 MB each were fine. The same
+  stream over e1000e (em0) finished without errors, so e1000e is the
+  safer NIC for the VM.
+- Software rendering: moving a window at 1920x1200 takes about two of
+  the VM's CPUs and stays at 60 frames per second; at 2560x1600 it drops
+  to about 43.
