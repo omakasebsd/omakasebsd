@@ -1,7 +1,7 @@
 Index: bin/omarchy-theme-bg-generate
 --- bin/omarchy-theme-bg-generate.orig
 +++ bin/omarchy-theme-bg-generate
-@@ -1,12 +1,21 @@
+@@ -1,12 +1,23 @@
  #!/bin/bash
  
 -# omarchy:summary=Draw a theme background from its colors and the Omarchy mark
@@ -20,15 +20,17 @@ Index: bin/omarchy-theme-bg-generate
 +# OmakaseBSD: the mark is OmakaseBSD's fugu, the large one at U+E903 of
 +# its own font (omakasebsd.ttf), in place of Omarchy's; the name tells the
 +# two apart. Its pixels are 40 of the font's 1024 units: at 435.2 points
-+# each is 17 pixels of the picture, and their edges stay sharp.
++# each is 17 pixels of the picture, and their edges stay sharp. The glyph
++# is written as its UTF-8 bytes: bash turns \u escapes into characters only
++# in a UTF-8 locale, and passes them on as text in the C locale.
  
  theme=${1:?Usage: omarchy-theme-bg-generate <theme-dir>}
  
-@@ -19,5 +28,5 @@ fi
+@@ -19,5 +30,5 @@ fi
  
  mkdir -p "$theme/backgrounds"
  magick -size 3840x2160 "xc:$background" \
 -  -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
 -  "$theme/backgrounds/omarchy.png"
-+  -font omakasebsd -pointsize 435.2 -fill "$accent" -gravity center -annotate +0+0 $'\ue903' \
++  -font omakasebsd -pointsize 435.2 -fill "$accent" -gravity center -annotate +0+0 $'\xee\xa4\x83' \
 +  "$theme/backgrounds/omakasebsd-${background#\#}-${accent#\#}.png"
