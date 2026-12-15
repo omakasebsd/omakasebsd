@@ -1,0 +1,25 @@
+Index: bin/omarchy-install-service-tailscale
+--- bin/omarchy-install-service-tailscale.orig
++++ bin/omarchy-install-service-tailscale
+@@ -6,15 +6,15 @@
+ echo -e "\nInstalling Tailscale..."
+ omarchy-pkg-add tailscale
+ 
++# OpenBSD: tailscaled is started by rcctl. Taildrop's receiving service is
++# a systemd user unit and is not set up.
+ echo -e "\nStarting Tailscale..."
+-sudo systemctl enable --now tailscaled.service
+-sudo tailscale up --accept-routes
++doas rcctl enable tailscaled
++doas rcctl start tailscaled
++doas tailscale up --accept-routes
+ 
+ echo -e "\nAllowing $USER to manage Tailscale..."
+-sudo tailscale set --operator="$USER"
+-
+-echo -e "\nReceiving Taildrop files in $HOME/Downloads..."
+-systemctl --user enable --now omarchy-tailscale-receive.service
++doas tailscale set --operator="$USER"
+ 
+ echo -e "\nAdding Tailscale to the bar..."
+ omarchy-plugin-enable omarchy.tailscale

@@ -1,0 +1,12 @@
+Index: bin/omarchy-install-ai-cli
+--- bin/omarchy-install-ai-cli.orig
++++ bin/omarchy-install-ai-cli
+@@ -24,7 +24,7 @@ codex) package=openai-codex ;;
+ grok) package=grok-cli ;;
+ opencode) package=opencode ;;
+ copilot) package=github-copilot-cli ;;
+-crush) package=crush-bin ;;
++crush) package=crush ;;
+ cursor-agent) package=cursor-cli ;;
+ agy) package=antigravity-cli ;;
+ muse) package=muse-code ;;
