@@ -1,0 +1,21 @@
+Index: default/regions/cn/applications
+--- default/regions/cn/applications.orig
++++ default/regions/cn/applications
+@@ -1,16 +1,9 @@
+ # The launchers a fresh install in China gets: the global ones that work there,
+ # and China's own web apps in place of those blocked in mainland China.
++# OmakaseBSD: no launchers of proprietary web apps, Herdr or Game Vibes.
+ Activity Monitor
+-Amap
+-Bilibili
+-DeepSeek
+ foot
+-Game Vibes
+-Herdr
+ omarchy-agent
+ omarchy-browser
+ omarchy-launch-editor
+ omarchy-terminal
+-Qwen
+-Weibo
+-Zoom

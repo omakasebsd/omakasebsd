@@ -169,6 +169,26 @@ do-build:
 do-install:
 	${INSTALL_DATA_DIR} ${OMARCHY_DIR} ${COMPAT_DIR}
 	cd ${WRKSRC} && pax -rw ${OMARCHY_PARTS} ${OMARCHY_DIR}
+# No launchers of the web apps of proprietary services, nor their icons,
+# nor those of gaming and Docker, which OpenBSD does not run. Of the coding
+# agents' icons only Crush's stays, the one agent packaged for OpenBSD.
+# Install > Web App still makes a launcher of any address.
+	cd ${OMARCHY_DIR}/applications && rm -f -- Amap.desktop \
+	    Basecamp.desktop Bilibili.desktop ChatGPT.desktop \
+	    DeepSeek.desktop Discord.desktop "Google Contacts.desktop" \
+	    "Google Maps.desktop" "Google Messages.desktop" \
+	    "Google Photos.desktop" HEY.desktop Netflix.desktop Qwen.desktop \
+	    Spotify.desktop Weibo.desktop WhatsApp.desktop X.desktop \
+	    YouTube.desktop Zoom.desktop
+	cd ${OMARCHY_DIR}/applications/icons && rm -f -- Amap.png Basecamp.png \
+	    Battle.net.png Bilibili.png ChatGPT.png Docker.png \
+	    "Google Contacts.png" "Google Maps.png" "Google Messages.png" \
+	    "Google Photos.png" HEY.png Netflix.png "Retro Gaming.png" \
+	    Weibo.png WhatsApp.png X.png YouTube.png Zoom.png \
+	    omarchy-discord.png omarchy-spotify.png && \
+	    for f in omarchy-agent-*.png; do \
+		[ "$$f" = omarchy-agent-crush.png ] || rm -f -- "$$f"; \
+	    done
 	${INSTALL_DATA_DIR} ${PREFIX}/share/fonts/omarchy
 	${INSTALL_DATA} ${WRKSRC}/default/fonts/omarchy/omarchy.ttf \
 	    ${PREFIX}/share/fonts/omarchy

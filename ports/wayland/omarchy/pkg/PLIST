@@ -72,75 +72,15 @@ share/omarchy/
 share/omarchy/LICENSE
 share/omarchy/applications/
 share/omarchy/applications/Activity Monitor.desktop
-share/omarchy/applications/Amap.desktop
-share/omarchy/applications/Basecamp.desktop
-share/omarchy/applications/Bilibili.desktop
-share/omarchy/applications/ChatGPT.desktop
-share/omarchy/applications/DeepSeek.desktop
-share/omarchy/applications/Discord.desktop
 share/omarchy/applications/Game Vibes.desktop
-share/omarchy/applications/Google Contacts.desktop
-share/omarchy/applications/Google Maps.desktop
-share/omarchy/applications/Google Messages.desktop
-share/omarchy/applications/Google Photos.desktop
-share/omarchy/applications/HEY.desktop
 share/omarchy/applications/Herdr.desktop
-share/omarchy/applications/Netflix.desktop
-share/omarchy/applications/Qwen.desktop
-share/omarchy/applications/Spotify.desktop
-share/omarchy/applications/Weibo.desktop
-share/omarchy/applications/WhatsApp.desktop
-share/omarchy/applications/X.desktop
-share/omarchy/applications/YouTube.desktop
-share/omarchy/applications/Zoom.desktop
 share/omarchy/applications/foot.desktop
 share/omarchy/applications/icons/
-share/omarchy/applications/icons/Amap.png
-share/omarchy/applications/icons/Basecamp.png
-share/omarchy/applications/icons/Battle.net.png
-share/omarchy/applications/icons/Bilibili.png
-share/omarchy/applications/icons/ChatGPT.png
 share/omarchy/applications/icons/Disk Usage.png
-share/omarchy/applications/icons/Docker.png
-share/omarchy/applications/icons/Google Contacts.png
-share/omarchy/applications/icons/Google Maps.png
-share/omarchy/applications/icons/Google Messages.png
-share/omarchy/applications/icons/Google Photos.png
-share/omarchy/applications/icons/HEY.png
-share/omarchy/applications/icons/Netflix.png
-share/omarchy/applications/icons/Retro Gaming.png
-share/omarchy/applications/icons/Weibo.png
-share/omarchy/applications/icons/WhatsApp.png
-share/omarchy/applications/icons/X.png
-share/omarchy/applications/icons/YouTube.png
-share/omarchy/applications/icons/Zoom.png
-share/omarchy/applications/icons/omarchy-agent-agy.png
-share/omarchy/applications/icons/omarchy-agent-amp.png
-share/omarchy/applications/icons/omarchy-agent-claude.png
-share/omarchy/applications/icons/omarchy-agent-codex.png
-share/omarchy/applications/icons/omarchy-agent-commandcode.png
-share/omarchy/applications/icons/omarchy-agent-copilot.png
 share/omarchy/applications/icons/omarchy-agent-crush.png
-share/omarchy/applications/icons/omarchy-agent-cursor-agent.png
-share/omarchy/applications/icons/omarchy-agent-devin.png
-share/omarchy/applications/icons/omarchy-agent-dsh.png
-share/omarchy/applications/icons/omarchy-agent-freebuff.png
-share/omarchy/applications/icons/omarchy-agent-grok.png
-share/omarchy/applications/icons/omarchy-agent-kilo.png
-share/omarchy/applications/icons/omarchy-agent-kimi.png
-share/omarchy/applications/icons/omarchy-agent-kiro-cli.png
-share/omarchy/applications/icons/omarchy-agent-mcode.png
-share/omarchy/applications/icons/omarchy-agent-muse.png
-share/omarchy/applications/icons/omarchy-agent-omp.png
-share/omarchy/applications/icons/omarchy-agent-opencode.png
-share/omarchy/applications/icons/omarchy-agent-ori.png
-share/omarchy/applications/icons/omarchy-agent-pi.png
-share/omarchy/applications/icons/omarchy-agent-qwen.png
 share/omarchy/applications/icons/omarchy-agent.png
 share/omarchy/applications/icons/omarchy-browser.png
-share/omarchy/applications/icons/omarchy-discord.png
 share/omarchy/applications/icons/omarchy-game-vibes.png
-share/omarchy/applications/icons/omarchy-spotify.png
 share/omarchy/applications/icons/omarchy-terminal.png
 share/omarchy/applications/icons/windows.png
 share/omarchy/applications/omarchy-agent.desktop
