@@ -1,0 +1,35 @@
+#!/bin/sh
+#
+# Give Hyprland the display size the Try OmakaseBSD app asks for.
+#
+# When the app's window changes size, QEMU puts the new size into the
+# display's EDID as its preferred mode; bochsdrm(4) notices, probes the
+# modes again and reports a change on the DRM device. displaywatch prints
+# the new preferred mode, and this script has every running Hyprland
+# switch its monitor to it. Hyprland does not follow on its own: on
+# OpenBSD nothing passes the kernel's hotplug event on to aquamarine, and
+# aquamarine keeps the modes it read when the monitor appeared, so the new
+# size is set as a mode of Hyprland's own.
+#
+# Run as root by rc.d/try_display: it reaches the Hyprland of whoever is
+# logged in on the console, through its socket in $XDG_RUNTIME_DIR, which
+# start-omarchy sets to /tmp/run-<uid>.
+
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+first=1
+/usr/local/libexec/try-displaywatch | while read -r _output _mode; do
+	# The first line is the size Hyprland started with.
+	if [ "$first" = 1 ]; then
+		first=0
+		continue
+	fi
+	for _sock in /tmp/run-*/hypr/*/.socket.sock; do
+		[ -S "$_sock" ] || continue
+		_dir=${_sock%/.socket.sock}
+		env XDG_RUNTIME_DIR="${_dir%/hypr/*}" \
+		    HYPRLAND_INSTANCE_SIGNATURE="${_dir##*/}" \
+		    hyprctl eval "hl.monitor({ output = \"$_output\", mode = \"$_mode\" })" \
+		    >/dev/null 2>&1 &&
+			logger -t try_display "$_output: $_mode"
+	done
+done

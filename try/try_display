@@ -1,0 +1,20 @@
+#!/bin/ksh
+#
+# rc.d(8) script of the Try OmakaseBSD VM: follow-display, which gives
+# Hyprland the display size the app asks for.
+
+daemon="/usr/local/libexec/try-follow-display"
+
+. /etc/rc.d/rc.subr
+
+rc_bg=YES
+rc_reload=NO
+
+pexp="/bin/sh ${daemon}${daemon_flags:+ ${daemon_flags}}"
+
+rc_stop() {
+	pkill -xf "${pexp}"
+	pkill -x try-displaywatch
+}
+
+rc_cmd $1

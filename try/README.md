@@ -21,15 +21,19 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
   with their dependencies, ours built for arm64, installed and set up by
   the installer's `build/pkg-setup.sh`.
 - `wayland/libinput-openbsd` from `ports/` here, our version of OpenBSD's
-  port, which passes on the absolute positions of a tablet. The VM's pointer is QEMU's
-  usb-tablet, so that the Mac's pointer is not captured; with OpenBSD's
-  libinput the pointer would not move in Hyprland.
+  port, which passes on the absolute positions of a tablet. The VM's
+  pointer is QEMU's usb-tablet, so that the Mac's pointer is not
+  captured; with OpenBSD's libinput the pointer would not move in
+  Hyprland.
 - `setup.sh`, run after the installer's setup: the console on the
   framebuffer (`set tty fb0`), `MESA_LOADER_DRIVER_OVERRIDE=kms_swrast` in
   `/etc/profile`, no root password, the autologin on `ttyC0` (which is
   off in OpenBSD/arm64's `ttys`), and `mount_growfs`, which grows the
   root filesystem when the app gives the VM a larger disk (see the
   comment in it).
+- `follow-display`, with `displaywatch.c` and the rc.d script
+  `try_display`, which make the desktop follow the size of the app's
+  window (see "The display size").
 
 The disk: GPT, an EFI system partition with OpenBSD's boot loader as
 `\EFI\BOOT\BOOTAA64.EFI`, 2G of swap and one filesystem, `/`. The swap
@@ -99,6 +103,35 @@ The part that needs root is `build/mktryimage.sh`.
 release's `sys/`, so refresh before building. The amd64 kernel
 configuration in them has never been built or booted.
 
+## The display size
+
+When the app's window changes size, its QEMU writes a new EDID for the
+bochs-display, with the window's size as the preferred mode (the app's
+patch to QEMU's `hw/display/bochs-display.c`). The guest follows in
+three steps, about two to three seconds after the window stops
+changing:
+
+1. `bochsdrm(4)` reads the EDID once a second. When it has changed, the
+   driver probes the modes again, logs `bochsdrm0: display WxH` and
+   sends a hotplug event (a kevent, `EVFILT_DEVICE` with `NOTE_CHANGE`,
+   on the DRM device). The device has no interrupt for this.
+2. `try-displaywatch` (`displaywatch.c`) waits for that event on the
+   render node and prints the connector's new preferred mode, read
+   through the primary node, which it opens only for that moment: on
+   OpenBSD whoever opens it first becomes the DRM master for as long as
+   it keeps it open, and Hyprland could then not set modes.
+3. `try-follow-display`, started at boot by `rc.d/try_display` as root,
+   has every running Hyprland switch its monitor to that mode
+   (`hyprctl eval 'hl.monitor({ output = ..., mode = ... })'`), through
+   the socket in `/tmp/run-<uid>/hypr/`.
+
+Hyprland does not follow by itself: on OpenBSD nothing turns the kernel's
+event into the udev "change" that aquamarine listens for, and aquamarine
+keeps the modes it read when the monitor appeared, so the new size is
+set as a mode of Hyprland's own. The bar and the windows are laid out
+again; the session goes on. Any size whose frame fits in the VRAM is
+accepted; the console keeps the size it started with.
+
 ## Growing the disk
 
 The app gives the VM a disk larger than the image (64G by default).
@@ -134,6 +167,13 @@ problems of OpenBSD's tools with this are worked around:
   restart. Parallel downloads of about 100 MB each were fine. The same
   stream over e1000e (em0) finished without errors, so e1000e is the
   safer NIC for the VM.
+- After a change of the window size, a reload of Hyprland's
+  configuration takes the monitor back to the size Hyprland started
+  with, until the next change: its own list of modes is the old one.
+- `try-displaywatch` opens the primary DRM node for a moment after each
+  change of the window size. A Hyprland that starts in that moment does
+  not become the DRM master and fails; start-hyprland then starts it
+  again.
 - Software rendering: moving a window at 1920x1200 takes about two of
   the VM's CPUs and stays at 60 frames per second; at 2560x1600 it drops
   to about 43.

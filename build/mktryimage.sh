@@ -12,8 +12,10 @@
 #           bsd.rd     OpenBSD's ramdisk kernel
 #           packages/  the packages to install, the list of them
 #                      ("install"), build/pkg-setup.sh as "setup", our
-#                      package key, try/setup.sh as "try-setup" and
-#                      try/mount_growfs
+#                      package key, try/setup.sh as "try-setup",
+#                      try/mount_growfs, and try-displaywatch (built
+#                      from try/displaywatch.c), try-follow-display and
+#                      try_display, which try/setup.sh installs
 #
 # The disk: a GPT with an EFI system partition holding OpenBSD's boot
 # loader as \EFI\BOOT\BOOTAA64.EFI, and an OpenBSD partition with a

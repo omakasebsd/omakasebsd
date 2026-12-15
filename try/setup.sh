@@ -33,6 +33,16 @@ install -m 555 -o root -g bin "$DIR/mount_growfs" /sbin/mount_growfs
 mv /etc/fstab.new /etc/fstab
 chmod 644 /etc/fstab
 
+# The desktop follows the size of the app's window: follow-display
+# switches Hyprland to the display's new preferred mode when bochsdrm(4)
+# reports one.
+install -m 555 -o root -g bin "$DIR/try-displaywatch" \
+    /usr/local/libexec/try-displaywatch
+install -m 555 -o root -g bin "$DIR/try-follow-display" \
+    /usr/local/libexec/try-follow-display
+install -m 555 -o root -g wheel "$DIR/try_display" /etc/rc.d/try_display
+rcctl enable try_display
+
 # No password for root: the user has doas(1).
 usermod -p '*' root
 

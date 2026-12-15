@@ -92,6 +92,12 @@ cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 cp "$ROOT/try/setup.sh" "$STAGE/packages/try-setup"
 cp "$ROOT/try/mount_growfs" "$STAGE/packages/mount_growfs"
+# What makes the desktop follow the app's window (try/README.md).
+cc -O2 -Wall -I/usr/X11R6/include -I/usr/X11R6/include/libdrm \
+    -o "$STAGE/packages/try-displaywatch" "$ROOT/try/displaywatch.c" \
+    -L/usr/X11R6/lib -ldrm || die "try/displaywatch.c did not build"
+cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
+cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 
 mkdir -p "$OUTDIR"
 rm -f "$OUT.tmp"
