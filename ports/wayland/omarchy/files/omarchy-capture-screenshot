@@ -1,0 +1,71 @@
+#!${LOCALBASE}/bin/bash
+#
+# omarchy:summary=Take a screenshot
+# omarchy:group=capture
+# omarchy:args=[smart|region|windows|fullscreen|scroll] [copy|save]
+# omarchy:aliases=omarchy screenshot
+#
+# Omarchy takes screenshots with omasnap, its own program, which is not
+# there for OpenBSD. This takes them with grim(1): an area chosen with
+# slurp(1) (smart and region; a click takes the window under the pointer,
+# Escape the whole screen), a window (windows), or the screen the pointer
+# is on (fullscreen, and scroll, which grim cannot do). The picture is
+# saved in ~/Pictures (or $OMARCHY_SCREENSHOT_DIR) and copied with wl-copy;
+# "copy" only copies it, "save" only saves it.
+
+set -uo pipefail
+
+mode=smart copy=1 save=1
+for arg in "$@"; do
+  case $arg in
+    smart | region | windows | fullscreen | scroll) mode=$arg ;;
+    copy) save=0 ;;
+    save) copy=0 ;;
+  esac
+done
+
+dir=${OMARCHY_SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-$HOME/Pictures}}
+mkdir -p "$dir"
+file=$dir/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png
+
+# The windows on the visible workspaces, as slurp(1) takes boxes.
+window_boxes() {
+  local workspaces
+  workspaces=$(hyprctl -j monitors | jq -c '[.[].activeWorkspace.id]')
+  hyprctl -j clients | jq -r --argjson ws "$workspaces" '
+    .[] | select(.mapped and (.hidden | not) and (.workspace.id as $w | $ws | index($w)))
+    | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
+}
+
+current_output() {
+  hyprctl -j monitors | jq -r '.[] | select(.focused) | .name'
+}
+
+geometry=""
+case $mode in
+  smart | region)
+    geometry=$(window_boxes | slurp -d) || geometry=""
+    ;;
+  windows)
+    geometry=$(window_boxes | slurp -r) || exit 1
+    ;;
+esac
+
+if [[ -n $geometry ]]; then
+  grim -g "$geometry" "$file" || exit 1
+else
+  grim -o "$(current_output)" "$file" || exit 1
+fi
+
+(( copy )) && wl-copy --type image/png <"$file"
+if (( save )); then
+  if (( copy )); then
+    headline=$(omarchy-i18n capture.screenshotSavedCopied)
+  else
+    headline=$(omarchy-i18n capture.screenshotSaved)
+  fi
+  omarchy-notification-send --image "$file" "$headline" "${file/#$HOME/\~}" \
+    --exec xdg-open "$file"
+else
+  rm -f "$file"
+fi

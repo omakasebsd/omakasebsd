@@ -188,6 +188,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   desktop's too, until one is picked under Setup > Keyboard > Keyboard
   Inputs, which lists XKB's layouts and variants. Input Methods (fcitx5)
   does not work.
+- Screenshots (Print, Capture > Screenshot) are taken with grim and slurp
+  and copied with wl-copy, saved in `~/Pictures`.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything
   that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That

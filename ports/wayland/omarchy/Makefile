@@ -26,7 +26,9 @@ MODPY_BUILDDEP =	No
 # needs dconf to reach them, and libadwaita takes it only from the portal.
 # Adwaita's cursors are the pointer's theme (start-omarchy). The pickers
 # of themes and backgrounds make their previews with vipsthumbnail and, of
-# videos, ffmpegthumbnailer.
+# videos, ffmpegthumbnailer. Screenshots are grim's, of an area slurp
+# picks, and go to the clipboard with wl-copy, as do picked emoji and
+# clipboard history.
 RUN_DEPENDS =	devel/dconf \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
@@ -45,8 +47,11 @@ RUN_DEPENDS =	devel/dconf \
 		sysutils/inotify-tools \
 		textproc/gsed \
 		textproc/jq \
+		wayland/grim \
 		wayland/hyprland \
 		wayland/quickshell \
+		wayland/slurp \
+		wayland/wl-clipboard \
 		x11/dbus \
 		x11/gnome/adwaita-icon-theme \
 		x11/gtk+3
@@ -69,14 +74,15 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 			retro-82 ristretto rose-pine solitude starship tokyo-night \
 			vantablack white
 
-# Omarchy's commands that are ours instead, as Omarchy's work only on
-# Arch: updates are OmakaseBSD's, base patches and packages
-# (omarchy-update, and omarchy-update-available, by which the bar shows
-# its update button); reboot, shutdown and suspend ask doas
-# (omarchy-privileged); the keyboard layout is picked from XKB's list
-# (omarchy-setup-keyboard).
-OMARCHY_BIN_FILES =	omarchy-privileged omarchy-setup-keyboard \
-			omarchy-update omarchy-update-available
+# Omarchy's commands that are ours instead, as Omarchy's work only on Arch:
+# updates are OmakaseBSD's, base patches and packages (omarchy-update, and
+# omarchy-update-available, by which the bar shows its update button);
+# reboot, shutdown and suspend ask doas (omarchy-privileged); the keyboard
+# layout is picked from XKB's list (omarchy-setup-keyboard); screenshots
+# are taken with grim (omarchy-capture-screenshot).
+OMARCHY_BIN_FILES =	omarchy-capture-screenshot omarchy-privileged \
+			omarchy-setup-keyboard omarchy-update \
+			omarchy-update-available
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
