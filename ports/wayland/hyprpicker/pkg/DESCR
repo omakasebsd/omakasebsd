@@ -1,0 +1,5 @@
+hyprpicker is a color picker for Wayland compositors that support the
+wlr-layer-shell and wlr-screencopy protocols. It freezes the screen,
+magnifies the area under the pointer, and prints the color of the pixel
+that is clicked, as hex, RGB, HSL or HSV, optionally copying it to the
+clipboard.
