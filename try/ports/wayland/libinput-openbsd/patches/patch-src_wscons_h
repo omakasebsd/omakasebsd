@@ -1,0 +1,29 @@
+Index: src/wscons.h
+--- src/wscons.h.orig
++++ src/wscons.h
+@@ -23,6 +23,14 @@ struct wscons_device {
+ 		struct libinput_device_config_accel config;
+ 		struct motion_filter *filter;
+ 	} pointer;
++	/* Absolute pointers (tablets, a VM's usb-tablet): the range from
++	 * WSMOUSEIO_GCALIBCOORDS and the position being reported. */
++	struct {
++		bool absolute;
++		int minx, maxx, miny, maxy;
++		struct device_coords point;
++		bool moved;
++	} abs;
+ };
+ 
+ 
+@@ -32,6 +40,10 @@ wscons_device(struct libinput_device *device)
+ 	return container_of(device, struct wscons_device, base);
+ }
+ extern int wscons_keyboard_init(struct wscons_device *);
++extern double wscons_device_transform_x(struct libinput_device *, int,
++    uint32_t);
++extern double wscons_device_transform_y(struct libinput_device *, int,
++    uint32_t);
+ extern uint32_t wskey_transcode(struct TransMapRec *, int);
+ extern void post_device_event(struct libinput_device *, uint64_t ,
+     enum libinput_event_type , struct libinput_event *);

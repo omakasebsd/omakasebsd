@@ -1,0 +1,25 @@
+Index: src/libinput_openbsd.c
+--- src/libinput_openbsd.c.orig
++++ src/libinput_openbsd.c
+@@ -673,8 +673,8 @@ libinput_event_pointer_get_absolute_x_transformed(stru
+ 			   0,
+ 			   LIBINPUT_EVENT_POINTER_MOTION_ABSOLUTE);
+ 
+-	fprintf(stderr, "%s: stub\n", __func__);
+-	return (double)(-1);
++	return wscons_device_transform_x(event->base.device,
++	    event->absolute.x, width);
+ }
+ 
+ LIBINPUT_EXPORT double
+@@ -686,8 +686,8 @@ libinput_event_pointer_get_absolute_y_transformed(stru
+ 			   0,
+ 			   LIBINPUT_EVENT_POINTER_MOTION_ABSOLUTE);
+ 
+-	fprintf(stderr, "%s: stub\n", __func__);
+-	return (double)(-1);
++	return wscons_device_transform_y(event->base.device,
++	    event->absolute.y, height);
+ }
+ 
+ LIBINPUT_EXPORT uint32_t
