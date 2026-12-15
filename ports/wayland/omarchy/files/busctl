@@ -1,0 +1,342 @@
+#!${MODPY_BIN}
+# busctl(1) of systemd, for the calls Omarchy makes: "call" and
+# "get-property" on the session or the system bus, printed as busctl does,
+# in text or as --json=short. Omarchy sends its notifications, waits for
+# the notification server and asks the tray through busctl; OpenBSD has
+# D-Bus but not systemd. The calls go through gdbus(1) of GLib: busctl's
+# typed words become GVariant text, and gdbus's answer is read back.
+# Other commands are not there and fail.
+
+import json
+import math
+import subprocess
+import sys
+
+
+def die(msg, code=1):
+    print("busctl: " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def seconds(value):
+    v = value.strip()
+    for suffix, scale in (("ms", 0.001), ("us", 0.000001), ("min", 60), ("s", 1)):
+        if v.endswith(suffix):
+            return max(1, math.ceil(float(v[: -len(suffix)]) * scale))
+    return max(1, math.ceil(float(v)))
+
+
+# Signatures
+
+def end_of_type(sig, i):
+    c = sig[i]
+    if c == "a":
+        return end_of_type(sig, i + 1)
+    if c in "({":
+        close = ")" if c == "(" else "}"
+        i += 1
+        while sig[i] != close:
+            i = end_of_type(sig, i)
+        return i + 1
+    return i + 1
+
+
+def split_types(sig):
+    out, i = [], 0
+    while i < len(sig):
+        j = end_of_type(sig, i)
+        out.append(sig[i:j])
+        i = j
+    return out
+
+
+# busctl's words to GVariant text
+
+BASIC = {"y": "byte", "n": "int16", "q": "uint16", "i": "int32",
+         "u": "uint32", "x": "int64", "t": "uint64", "h": "handle",
+         "d": "double", "o": "objectpath", "g": "signature"}
+
+
+def quote(s):
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def to_gvariant(t, words):
+    c = t[0]
+    if c == "a":
+        n = int(words.pop(0))
+        inner = t[1:]
+        if inner[0] == "{":
+            k, v = split_types(inner[1:-1])
+            items = ["%s: %s" % (to_gvariant(k, words), to_gvariant(v, words))
+                     for _ in range(n)]
+            return "@%s {%s}" % (t, ", ".join(items))
+        items = [to_gvariant(inner, words) for _ in range(n)]
+        return "@%s [%s]" % (t, ", ".join(items))
+    if c == "(":
+        members = [to_gvariant(m, words) for m in split_types(t[1:-1])]
+        return "(" + "".join(m + ", " for m in members) + ")"
+    if c == "v":
+        vt = words.pop(0)
+        return "<" + to_gvariant(vt, words) + ">"
+    w = words.pop(0)
+    if c == "b":
+        return "true" if w.lower() in ("true", "yes", "1", "on") else "false"
+    if c == "s":
+        return quote(w)
+    if c in "og":
+        return "%s %s" % (BASIC[c], quote(w))
+    return "%s %s" % (BASIC[c], w)
+
+
+# GVariant text, as gdbus prints it, to (type, value)
+
+class Reader:
+    def __init__(self, s):
+        self.s, self.i = s, 0
+
+    def ws(self):
+        while self.i < len(self.s) and self.s[self.i] in " \t\n":
+            self.i += 1
+
+    def peek(self, n=1):
+        self.ws()
+        return self.s[self.i:self.i + n]
+
+    def eat(self, tok):
+        self.ws()
+        if not self.s.startswith(tok, self.i):
+            raise ValueError("expected %r at %d in %r" % (tok, self.i, self.s))
+        self.i += len(tok)
+
+    def word(self):
+        self.ws()
+        j = self.i
+        while j < len(self.s) and (self.s[j].isalnum() or self.s[j] in "_.+-"):
+            j += 1
+        w, self.i = self.s[self.i:j], j
+        return w
+
+    def string(self):
+        self.ws()
+        q = self.s[self.i]
+        self.i += 1
+        out = []
+        while self.s[self.i] != q:
+            ch = self.s[self.i]
+            if ch == "\\":
+                self.i += 1
+                ch = self.s[self.i]
+                if ch == "u":
+                    ch = chr(int(self.s[self.i + 1:self.i + 5], 16))
+                    self.i += 4
+                elif ch == "U":
+                    ch = chr(int(self.s[self.i + 1:self.i + 9], 16))
+                    self.i += 8
+                else:
+                    ch = {"n": "\n", "t": "\t", "r": "\r", "a": "\a",
+                          "b": "\b", "f": "\f", "v": "\v"}.get(ch, ch)
+            out.append(ch)
+            self.i += 1
+        self.i += 1
+        return out and "".join(out) or ""
+
+    def value(self, hint=None):
+        """Read one value; hint is its type when the context gives it."""
+        c = self.peek()
+        if c == "@":
+            self.eat("@")
+            t = self.word_type()
+            return self.value(t)
+        if c == "<":
+            self.eat("<")
+            t, v = self.value()
+            self.eat(">")
+            return "v", (t, v)
+        if c == "(":
+            self.eat("(")
+            types, vals = [], []
+            while self.peek() != ")":
+                t, v = self.value()
+                types.append(t)
+                vals.append(v)
+                if self.peek() == ",":
+                    self.eat(",")
+            self.eat(")")
+            return "(" + "".join(types) + ")", vals
+        if c == "[":
+            self.eat("[")
+            inner = hint[1:] if hint else None
+            vals, t = [], inner
+            while self.peek() != "]":
+                t, v = self.value(inner)
+                vals.append(v)
+                if self.peek() == ",":
+                    self.eat(",")
+            self.eat("]")
+            return "a" + (t or "s"), vals
+        if c == "{":
+            self.eat("{")
+            kt, vt = (split_types(hint[2:-1]) if hint else (None, None))
+            out = {}
+            while self.peek() != "}":
+                kt, k = self.value(kt)
+                self.eat(":")
+                vt, v = self.value(vt)
+                out[k] = v
+                if self.peek() == ",":
+                    self.eat(",")
+            self.eat("}")
+            return "a{%s%s}" % (kt or "s", vt or "v"), out
+        if c in "'\"":
+            return (hint if hint in ("s", "o", "g") else "s"), self.string()
+        w = self.word()
+        if w in ("true", "false"):
+            return "b", w == "true"
+        names = {v: k for k, v in BASIC.items()}
+        if w in names:
+            t = names[w]
+            if t in "og":
+                return t, self.string()
+            return self.number(t, self.word())
+        return self.number(hint or ("d" if any(ch in w for ch in ".e") and not w.startswith("0x") else "i"), w)
+
+    def number(self, t, w):
+        if t == "d":
+            return t, float(w)
+        return t, int(w, 0)
+
+    def word_type(self):
+        self.ws()
+        j = end_of_type(self.s, self.i)
+        t, self.i = self.s[self.i:j], j
+        return t
+
+
+# Output as busctl gives it
+
+def text(t, v):
+    c = t[0]
+    if c == "v":
+        it, iv = v
+        return it + " " + text(it, iv)
+    if c == "a" and t[1] == "{":
+        kt, vt = split_types(t[2:-1])
+        parts = [str(len(v))]
+        for k, x in v.items():
+            parts += [text(kt, k), text(vt, x)]
+        return " ".join(parts)
+    if c == "a":
+        return " ".join([str(len(v))] + [text(t[1:], x) for x in v])
+    if c == "(":
+        return " ".join(text(m, x) for m, x in zip(split_types(t[1:-1]), v))
+    if c == "b":
+        return "true" if v else "false"
+    if c in "sog":
+        return json.dumps(v, ensure_ascii=False)
+    return str(v)
+
+
+def data(t, v):
+    c = t[0]
+    if c == "v":
+        it, iv = v
+        return {"type": it, "data": data(it, iv)}
+    if c == "a" and t[1] == "{":
+        vt = split_types(t[2:-1])[1]
+        return {str(k): data(vt, x) for k, x in v.items()}
+    if c == "a":
+        return [data(t[1:], x) for x in v]
+    if c == "(":
+        return [data(m, x) for m, x in zip(split_types(t[1:-1]), v)]
+    return v
+
+
+def gdbus(bus, dest, path, method, args, timeout):
+    cmd = ["gdbus", "call", "--" + bus, "--dest", dest, "--object-path", path,
+           "--method", method, "--timeout", str(timeout)]
+    if args:
+        cmd += ["--"] + args
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True)
+    except OSError as e:
+        die("cannot run gdbus: " + str(e))
+    if p.returncode != 0:
+        sys.stderr.write(p.stderr)
+        sys.exit(1)
+    return Reader(p.stdout.strip()).value()
+
+
+def main(argv):
+    bus = "system"
+    timeout = 25
+    as_json = False
+    rest = []
+    it = iter(argv)
+    # Options come before the command; after it, or after "--", every word is
+    # a parameter, even one that starts with a dash.
+    for a in it:
+        if rest:
+            rest.append(a)
+        elif a == "--":
+            rest.extend(it)
+        elif a == "--user":
+            bus = "session"
+        elif a == "--system":
+            bus = "system"
+        elif a.startswith("--timeout="):
+            timeout = seconds(a.split("=", 1)[1])
+        elif a == "--timeout":
+            timeout = seconds(next(it))
+        elif a in ("-j", "--json=short", "--json=pretty"):
+            as_json = True
+        elif a.startswith("-"):
+            pass
+        else:
+            rest.append(a)
+    if not rest:
+        die("no command given")
+    cmd, args = rest[0], rest[1:]
+
+    out = []
+    if cmd == "call":
+        if len(args) < 4:
+            die("call needs a service, path, interface and method")
+        dest, path, iface, method = args[:4]
+        params = []
+        if len(args) > 4:
+            sig, words = args[4], args[5:]
+            try:
+                params = [to_gvariant(t, words) for t in split_types(sig)]
+            except (IndexError, ValueError):
+                die("too few or bad parameters for signature " + sig)
+        t, vals = gdbus(bus, dest, path, iface + "." + method, params, timeout)
+        types = split_types(t[1:-1])
+        if types:
+            sig = "".join(types)
+            if as_json:
+                out.append(json.dumps({"type": sig, "data": [data(m, x) for m, x in zip(types, vals)]},
+                                      ensure_ascii=False, separators=(",", ":")))
+            else:
+                out.append(" ".join([sig] + [text(m, x) for m, x in zip(types, vals)]))
+    elif cmd == "get-property":
+        if len(args) < 4:
+            die("get-property needs a service, path, interface and property")
+        dest, path, iface = args[:3]
+        for prop in args[3:]:
+            _, vals = gdbus(bus, dest, path, "org.freedesktop.DBus.Properties.Get",
+                            [quote(iface), quote(prop)], timeout)
+            pt, pv = vals[0]
+            if as_json:
+                out.append(json.dumps({"type": pt, "data": data(pt, pv)},
+                                      ensure_ascii=False, separators=(",", ":")))
+            else:
+                out.append(pt + " " + text(pt, pv))
+    else:
+        die("'%s' is not supported on OpenBSD" % cmd)
+    for line in out:
+        print(line)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
