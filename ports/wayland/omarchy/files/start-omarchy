@@ -23,6 +23,12 @@ export LANG
 # all unless told to draw in software.
 export QT_QUICK_BACKEND=software
 
+# The pointer's theme. Omarchy's Arch install has one that Xcursor finds
+# under the name "default"; here there is none, and Hyprland drew its own
+# fallback, a small teardrop. Adwaita comes with GTK. Omarchy sets the size.
+: "${XCURSOR_THEME:=Adwaita}"
+export XCURSOR_THEME
+
 # Omarchy's keyboard option, Shift + Caps Lock as Compose, is defined in
 # its own XKB rules, which on Linux live in /etc/xkb. They take the place of
 # that directory here.

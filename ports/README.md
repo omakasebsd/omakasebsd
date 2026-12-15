@@ -139,6 +139,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   programs, and on `xdg-desktop-portal-gtk`: libadwaita, and browsers,
   read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
+- The pointer is Adwaita's (`XCURSOR_THEME` in `start-omarchy`), which
+  comes with GTK; without a theme Hyprland drew its fallback teardrop.
 - A theme switch reaches the running desktop: wallpaper, bar, foot
   terminals and GTK programs. Two patches make it: without Omarchy's
   packaged wallpapers every theme gets a drawn one, which is now named

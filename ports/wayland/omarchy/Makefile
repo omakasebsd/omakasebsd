@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	6
+REVISION =	7
 
 CATEGORIES =	wayland x11
 
@@ -24,6 +24,7 @@ MODPY_BUILDDEP =	No
 #
 # GTK programs take the theme's light or dark mode from GSettings, which
 # needs dconf to reach them, and libadwaita takes it only from the portal.
+# Adwaita's cursors are the pointer's theme (start-omarchy).
 RUN_DEPENDS =	devel/dconf \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
@@ -43,6 +44,7 @@ RUN_DEPENDS =	devel/dconf \
 		wayland/hyprland \
 		wayland/quickshell \
 		x11/dbus \
+		x11/gnome/adwaita-icon-theme \
 		x11/gtk+3
 
 PKG_ARCH =	*
