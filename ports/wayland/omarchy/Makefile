@@ -144,9 +144,16 @@ do-build:
 # every language: the Update menu's entry, the bar's pending updates, the
 # cheat sheet's menu (whose binding a patch renames, which renames its
 # translations' key here) and the first-run tips. Learn > Omarchy, the link to
-# Omarchy's manual, keeps its name.
+# Omarchy's manual, keeps its name. Learn > Community, Omarchy's Discord,
+# beside OmakaseBSD's own (in English in every language), says whose it is:
+# "Omarchy community" in English, the word with "(Omarchy)" in the others.
 	cd ${WRKSRC}/default/i18n && perl -0pi -e ' \
 	    s/("update\.omarchy":\s*\{\s*"label":\s*)"[^"]*"/$$1"OmakaseBSD"/; \
+	    if ($$ARGV =~ m{^en/}) { \
+		s/("learn\.community":\s*\{\s*"label":\s*)"[^"]*"/$$1"Omarchy community"/; \
+	    } else { \
+		s/("learn\.community":\s*\{\s*"label":\s*"[^"]*)"/$$1 (Omarchy)"/; \
+	    } \
 	    s/^(\s*)"Omarchy menu":/$$1"OmakaseBSD menu":/m; \
 	    s/^(\s*"(?:OmakaseBSD menu|bar\.pendingUpdates|firstRun\.(?:agent|keybindings)Body|ownerSetup\.tip\.(?:menu|themes|update))":\s*"[^"\n]*?)Omarchy/$$1OmakaseBSD/mg;' \
 	    */*.json

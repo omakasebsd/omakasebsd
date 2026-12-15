@@ -224,7 +224,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Install > AUR and the Arch-only installers do not work.
 - Web apps open in Firefox, in a window of their own, where there is no
   Chromium-based browser. Learn has two community entries: OmakaseBSD's
-  Signal group and Omarchy's Discord.
+  Signal group ("OmakaseBSD community" in every language) and Omarchy's
+  Discord ("Omarchy community", in other languages their word with
+  "(Omarchy)").
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Network: the bar's icon and the panel's address, gateway, traffic and
