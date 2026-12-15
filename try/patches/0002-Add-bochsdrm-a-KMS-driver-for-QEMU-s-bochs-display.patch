@@ -1,0 +1,1066 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 01:08:24 +0100
+Subject: [PATCH] Add bochsdrm, a KMS driver for QEMU's bochs-display
+
+The Try OmakaseBSD VM runs on an Apple Silicon Mac in QEMU with hvf.
+QEMU's display there is a bochs-display, which OpenBSD only drives as
+the firmware's fixed framebuffer, so Hyprland finds no DRM device.
+
+bochsdrm(4) drives the display through its "dispi" registers, as QEMU
+documents them in docs/specs/standard-vga.rst. It is written from that
+document, under the ISC license; Linux's bochs driver is GPL and was not
+used. It offers one CRTC, plane and virtual connector with the modes of
+the display's EDID, XRGB8888 and ARGB8888, dumb buffers in cacheable
+memory whose damaged parts are copied into VRAM, an fbdev emulation and
+a wsdisplay screen on the framebuffer, which takes over the console from
+simplefb(4) when that is the firmware's framebuffer in the same VRAM
+(arm64 with "set tty fb0"). There is no vblank interrupt,
+so the atomic helpers fake the events, and no cursor plane.
+
+The scanout pitch is rounded, where the frame then still fits in VRAM,
+so that a frame is a whole number of 16K pages: QEMU 11's hvf
+accelerator on Apple Silicon aborts in hv_vm_protect() when the
+dirty-tracked framebuffer is not.
+
+The driver allows dumb buffers on its render node, where Mesa's
+kms_swrast looks for them. Enabled in the arm64 GENERIC kernel.
+---
+ sys/arch/arm64/conf/GENERIC      |    3 +
+ sys/dev/pci/drm/bochs/bochsdrm.c | 1000 ++++++++++++++++++++++++++++++
+ sys/dev/pci/drm/files.drm        |    4 +
+ 3 files changed, 1007 insertions(+)
+ create mode 100644 sys/dev/pci/drm/bochs/bochsdrm.c
+
+diff --git a/sys/arch/arm64/conf/GENERIC b/sys/arch/arm64/conf/GENERIC
+index d0e34fe..e75710d 100644
+--- a/sys/arch/arm64/conf/GENERIC
++++ b/sys/arch/arm64/conf/GENERIC
+@@ -149,6 +149,9 @@ wsdisplay*	at radeondrm?
+ amdgpu*		at pci?
+ drm*		at amdgpu?
+ wsdisplay*	at amdgpu?
++bochsdrm*	at pci?		# QEMU bochs-display
++drm*		at bochsdrm?
++wsdisplay*	at bochsdrm?
+ 
+ gpiobl*		at fdt?
+ gpiocharger*	at fdt?
+diff --git a/sys/dev/pci/drm/bochs/bochsdrm.c b/sys/dev/pci/drm/bochs/bochsdrm.c
+new file mode 100644
+index 0000000..a15bbb9
+--- /dev/null
++++ b/sys/dev/pci/drm/bochs/bochsdrm.c
+@@ -0,0 +1,1000 @@
++/*	$OpenBSD$	*/
++/*
++ * Copyright (c) 2026 OmakaseBSD
++ *
++ * Permission to use, copy, modify, and distribute this software for any
++ * purpose with or without fee is hereby granted, provided that the above
++ * copyright notice and this permission notice appear in all copies.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
++ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
++ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
++ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
++ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
++ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
++ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
++ */
++
++/*
++ * KMS driver for the Bochs/QEMU "dispi" display interface: QEMU's
++ * bochs-display and std VGA (-device VGA) PCI devices.
++ *
++ * The device scans out a linear framebuffer from its VRAM BAR.  It has
++ * no acceleration, no vblank interrupt and no cursor.  GEM objects live
++ * in cacheable system memory (dumb buffers that Mesa's kms_swrast and
++ * llvmpipe render into); a plane update copies the damaged part of the
++ * framebuffer into VRAM, which always scans out from offset 0.  The
++ * fbdev console draws into VRAM directly.
++ *
++ * Register interface: QEMU docs/specs/standard-vga.rst.  The MMIO BAR
++ * has the EDID blob at 0x000, VGA ioports 0x3c0-0x3df at 0x400, the
++ * VBE dispi registers at 0x500 (16 bit each) and the QEMU extended
++ * registers at 0x600.
++ */
++
++#include <sys/param.h>
++#include <sys/systm.h>
++#include <sys/device.h>
++#include <sys/malloc.h>
++
++#include <machine/bus.h>
++#ifdef __aarch64__
++#include <machine/fdt.h>
++#include <dev/ofw/openfirm.h>
++#endif
++
++#include <dev/pci/pcireg.h>
++#include <dev/pci/pcivar.h>
++#include <dev/pci/pcidevs.h>
++
++#include <dev/wscons/wsconsio.h>
++#include <dev/wscons/wsdisplayvar.h>
++#include <dev/rasops/rasops.h>
++
++#include <linux/iosys-map.h>
++
++#include <drm/clients/drm_client_setup.h>
++#include <drm/drm_atomic.h>
++#include <drm/drm_atomic_helper.h>
++#include <drm/drm_damage_helper.h>
++#include <drm/drm_drv.h>
++#include <drm/drm_edid.h>
++#include <drm/drm_fb_helper.h>
++#include <drm/drm_fbdev_dma.h>
++#include <drm/drm_fourcc.h>
++#include <drm/drm_framebuffer.h>
++#include <drm/drm_gem.h>
++#include <drm/drm_gem_dma_helper.h>
++#include <drm/drm_gem_framebuffer_helper.h>
++#include <drm/drm_managed.h>
++#include <drm/drm_modeset_helper_vtables.h>
++#include <drm/drm_probe_helper.h>
++
++#include <uvm/uvm_extern.h>
++
++#define BOCHS_MMIO_BAR		0x18	/* BAR 2 */
++#define BOCHS_VRAM_BAR		0x10	/* BAR 0 */
++
++#define BOCHS_EDID_OFF		0x000
++#define BOCHS_EDID_LEN		0x400
++#define BOCHS_VGA_OFF		0x400	/* ioport 0x3c0 */
++#define BOCHS_DISPI_OFF		0x500
++#define BOCHS_QEXT_OFF		0x600
++#define BOCHS_QEXT_SIZE		(BOCHS_QEXT_OFF + 0x0)
++#define BOCHS_QEXT_ENDIAN	(BOCHS_QEXT_OFF + 0x4)
++#define  BOCHS_QEXT_LITTLE	0x1e1e1e1e
++
++#define VGA_ATT_W		0x3c0
++#define VGA_MIS_W		0x3c2
++#define VGA_IS1_RC		0x3da
++#define  VGA_MIS_COLOR		0x01
++
++#define DISPI_INDEX_ID		0x0
++#define DISPI_INDEX_XRES	0x1
++#define DISPI_INDEX_YRES	0x2
++#define DISPI_INDEX_BPP		0x3
++#define DISPI_INDEX_ENABLE	0x4
++#define DISPI_INDEX_BANK	0x5
++#define DISPI_INDEX_VIRT_WIDTH	0x6
++#define DISPI_INDEX_VIRT_HEIGHT	0x7
++#define DISPI_INDEX_X_OFFSET	0x8
++#define DISPI_INDEX_Y_OFFSET	0x9
++#define DISPI_INDEX_VMEM_64K	0xa
++
++#define DISPI_ID0		0xb0c0
++#define DISPI_ENABLED		0x01
++#define DISPI_LFB_ENABLED	0x40
++
++#define BOCHS_DEFAULT_WIDTH	1024
++#define BOCHS_DEFAULT_HEIGHT	768
++
++struct bochsdrm_softc {
++	struct device		sc_dev;
++	struct drm_device	sc_ddev;
++
++	pci_chipset_tag_t	sc_pc;
++	pcitag_t		sc_tag;
++	bus_space_tag_t		sc_iot;
++	bus_space_handle_t	sc_ioh;
++	bus_size_t		sc_ios;
++	bus_space_tag_t		sc_memt;
++	bus_space_handle_t	sc_memh;
++	bus_addr_t		sc_vram_addr;
++	bus_size_t		sc_vram_size;
++	uint8_t			*sc_vram;
++	int			sc_qext;
++	int			sc_console;	/* takes over the console */
++	uint32_t		sc_vram_pitch;	/* of the scanout area */
++
++	struct drm_plane	sc_plane;
++	struct drm_crtc		sc_crtc;
++	struct drm_encoder	sc_encoder;
++	struct drm_connector	sc_connector;
++
++	struct rasops_info	sc_ri;
++	struct wsscreen_descr	sc_wsd;
++	struct wsscreen_list	sc_wsl;
++	struct wsscreen_descr	*sc_scrlist[1];
++
++	void			(*sc_switchcb)(void *, int, int);
++	void			*sc_switchcbarg;
++	void			*sc_switchcookie;
++	struct task		sc_switchtask;
++};
++
++#define to_bochsdrm(ddev) \
++	((struct bochsdrm_softc *)((char *)(ddev) - \
++	    offsetof(struct bochsdrm_softc, sc_ddev)))
++
++int	bochsdrm_match(struct device *, void *, void *);
++void	bochsdrm_attach(struct device *, struct device *, void *);
++void	bochsdrm_attachhook(struct device *);
++
++const struct cfattach bochsdrm_ca = {
++	sizeof(struct bochsdrm_softc), bochsdrm_match, bochsdrm_attach
++};
++
++struct cfdriver bochsdrm_cd = {
++	NULL, "bochsdrm", DV_DULL
++};
++
++/* Hardware access. */
++
++static inline uint16_t
++bochs_dispi_read(struct bochsdrm_softc *sc, int reg)
++{
++	return bus_space_read_2(sc->sc_iot, sc->sc_ioh,
++	    BOCHS_DISPI_OFF + (reg << 1));
++}
++
++static inline void
++bochs_dispi_write(struct bochsdrm_softc *sc, int reg, uint16_t val)
++{
++	bus_space_write_2(sc->sc_iot, sc->sc_ioh,
++	    BOCHS_DISPI_OFF + (reg << 1), val);
++}
++
++static void
++bochs_blank(struct bochsdrm_softc *sc, int blank)
++{
++	/* The attribute controller's "palette address source" bit. */
++	bus_space_write_1(sc->sc_iot, sc->sc_ioh,
++	    BOCHS_VGA_OFF + VGA_MIS_W - VGA_ATT_W, VGA_MIS_COLOR);
++	(void)bus_space_read_1(sc->sc_iot, sc->sc_ioh,
++	    BOCHS_VGA_OFF + VGA_IS1_RC - VGA_ATT_W);
++	bus_space_write_1(sc->sc_iot, sc->sc_ioh, BOCHS_VGA_OFF,
++	    blank ? 0x00 : 0x20);
++}
++
++/*
++ * QEMU tracks writes to the scanout area (pitch * height bytes) in
++ * VRAM.  With hvf on a host with 16KB pages, QEMU 11 asserts in
++ * do_hv_vm_protect() when that size is not a multiple of the host page
++ * size, as soon as the display is refreshed after a write near its end.
++ * Pad the pitch of the scanout area in VRAM so that its size is a
++ * multiple of 16KB; this costs nothing at 2560x1600 and 6% at
++ * 1920x1200.  Framebuffers keep their own pitch; the plane update copies
++ * line by line.
++ */
++#define BOCHS_SCANOUT_ALIGN	16384
++
++static uint32_t
++bochsdrm_pitch(struct bochsdrm_softc *sc, uint32_t minpitch, uint32_t height)
++{
++	uint32_t pitch, start = roundup(minpitch, 64);
++
++	/*
++	 * A mode whose padded frame does not fit in VRAM keeps the plain
++	 * pitch: better than refusing the mode, and a QEMU with the hvf
++	 * fix does not need the padding.
++	 */
++	for (pitch = start; pitch < start + BOCHS_SCANOUT_ALIGN; pitch += 64) {
++		if ((uint64_t)pitch * height > sc->sc_vram_size)
++			break;
++		if (((uint64_t)pitch * height) % BOCHS_SCANOUT_ALIGN == 0)
++			return pitch;
++	}
++	return start;
++}
++
++static void
++bochs_setmode(struct bochsdrm_softc *sc, int width, int height)
++{
++	uint32_t stride = bochsdrm_pitch(sc, width * 4, height);
++
++	sc->sc_vram_pitch = stride;
++	bochs_dispi_write(sc, DISPI_INDEX_ENABLE, 0);
++	bochs_dispi_write(sc, DISPI_INDEX_BPP, 32);
++	bochs_dispi_write(sc, DISPI_INDEX_XRES, width);
++	bochs_dispi_write(sc, DISPI_INDEX_YRES, height);
++	bochs_dispi_write(sc, DISPI_INDEX_BANK, 0);
++	bochs_dispi_write(sc, DISPI_INDEX_VIRT_WIDTH, stride / 4);
++	bochs_dispi_write(sc, DISPI_INDEX_VIRT_HEIGHT,
++	    MIN(sc->sc_vram_size / stride, 0xffff));
++	bochs_dispi_write(sc, DISPI_INDEX_X_OFFSET, 0);
++	bochs_dispi_write(sc, DISPI_INDEX_Y_OFFSET, 0);
++	bochs_dispi_write(sc, DISPI_INDEX_ENABLE,
++	    DISPI_ENABLED | DISPI_LFB_ENABLED);
++}
++
++/* Scan out from VRAM offset "offset" with a line length of "pitch". */
++static void
++bochs_setbase(struct bochsdrm_softc *sc, uint32_t pitch, uint32_t offset)
++{
++	bochs_dispi_write(sc, DISPI_INDEX_VIRT_WIDTH, pitch / 4);
++	bochs_dispi_write(sc, DISPI_INDEX_X_OFFSET, (offset % pitch) / 4);
++	bochs_dispi_write(sc, DISPI_INDEX_Y_OFFSET, offset / pitch);
++}
++
++/*
++ * GEM objects: page-sized segments of cacheable memory, mapped
++ * contiguously into the kernel.  The object embeds a struct
++ * drm_gem_dma_object so that the fbdev DMA helper can use it; only
++ * the vaddr field of that is used.
++ */
++
++struct bochsdrm_gem {
++	struct drm_gem_dma_object	dma;
++	bus_dma_segment_t		*segs;
++	int				maxsegs;
++	int				nsegs;
++};
++
++#define to_bochsdrm_gem(gem_obj) \
++	container_of(to_drm_gem_dma_obj(gem_obj), struct bochsdrm_gem, dma)
++
++void	bochsdrm_gem_free(struct drm_gem_object *);
++int	bochsdrm_gem_vmap(struct drm_gem_object *, struct iosys_map *);
++
++static const struct drm_gem_object_funcs bochsdrm_gem_funcs = {
++	.free = bochsdrm_gem_free,
++	.vmap = bochsdrm_gem_vmap,
++};
++
++static struct bochsdrm_gem *
++bochsdrm_gem_create(struct drm_device *ddev, size_t size)
++{
++	struct bochsdrm_gem *bo;
++	int error;
++
++	size = round_page(size);
++	bo = malloc(sizeof(*bo), M_DRM, M_WAITOK | M_ZERO);
++	bo->dma.dmat = ddev->dmat;
++	bo->dma.dmasize = size;
++	bo->dma.map_noncoherent = true;	/* i.e. cached */
++	bo->dma.base.funcs = &bochsdrm_gem_funcs;
++
++	bo->maxsegs = atop(size);
++	bo->segs = mallocarray(bo->maxsegs, sizeof(bus_dma_segment_t),
++	    M_DRM, M_WAITOK | M_ZERO);
++
++	error = bus_dmamem_alloc(ddev->dmat, size, PAGE_SIZE, 0, bo->segs,
++	    bo->maxsegs, &bo->nsegs, BUS_DMA_WAITOK | BUS_DMA_ZERO);
++	if (error)
++		goto free;
++	error = bus_dmamem_map(ddev->dmat, bo->segs, bo->nsegs, size,
++	    &bo->dma.vaddr, BUS_DMA_WAITOK);
++	if (error)
++		goto dmafree;
++	memset(bo->dma.vaddr, 0, size);
++
++	error = drm_gem_object_init(ddev, &bo->dma.base, size);
++	if (error)
++		goto unmap;
++
++	return bo;
++
++unmap:
++	bus_dmamem_unmap(ddev->dmat, bo->dma.vaddr, size);
++dmafree:
++	bus_dmamem_free(ddev->dmat, bo->segs, bo->nsegs);
++free:
++	free(bo->segs, M_DRM, bo->maxsegs * sizeof(bus_dma_segment_t));
++	free(bo, M_DRM, sizeof(*bo));
++	return NULL;
++}
++
++void
++bochsdrm_gem_free(struct drm_gem_object *gem_obj)
++{
++	struct bochsdrm_gem *bo = to_bochsdrm_gem(gem_obj);
++
++	drm_gem_free_mmap_offset(gem_obj);
++	drm_gem_object_release(gem_obj);
++	bus_dmamem_unmap(bo->dma.dmat, bo->dma.vaddr, bo->dma.dmasize);
++	bus_dmamem_free(bo->dma.dmat, bo->segs, bo->nsegs);
++	free(bo->segs, M_DRM, bo->maxsegs * sizeof(bus_dma_segment_t));
++	free(bo, M_DRM, sizeof(*bo));
++}
++
++int
++bochsdrm_gem_vmap(struct drm_gem_object *gem_obj, struct iosys_map *map)
++{
++	struct bochsdrm_gem *bo = to_bochsdrm_gem(gem_obj);
++
++	iosys_map_set_vaddr(map, bo->dma.vaddr);
++	return 0;
++}
++
++int
++bochsdrm_gem_fault(struct drm_gem_object *gem_obj, struct uvm_faultinfo *ufi,
++    off_t offset, vaddr_t vaddr, vm_page_t *pps, int npages, int centeridx,
++    vm_prot_t access_type, int flags)
++{
++	struct bochsdrm_gem *bo = to_bochsdrm_gem(gem_obj);
++	struct uvm_object *uobj = &gem_obj->uobj;
++	vm_prot_t mapprot = ufi->entry->protection;
++	paddr_t paddr;
++	int lcv, retval = 0;
++
++	offset -= drm_vma_node_offset_addr(&gem_obj->vma_node);
++
++	for (lcv = 0; lcv < npages; lcv++, offset += PAGE_SIZE,
++	    vaddr += PAGE_SIZE) {
++		if ((flags & PGO_ALLPAGES) == 0 && lcv != centeridx)
++			continue;
++		if (pps[lcv] == PGO_DONTCARE)
++			continue;
++
++		paddr = bus_dmamem_mmap(bo->dma.dmat, bo->segs, bo->nsegs,
++		    offset, access_type, 0);
++		if (paddr == -1) {
++			retval = EACCES;
++			break;
++		}
++		if (pmap_enter(ufi->orig_map->pmap, vaddr, paddr,
++		    mapprot, PMAP_CANFAIL | mapprot) != 0) {
++			pmap_update(ufi->orig_map->pmap);
++			uvmfault_unlockall(ufi, ufi->entry->aref.ar_amap,
++			    uobj);
++			uvm_wait("bochsdrm_fault");
++			return ERESTART;
++		}
++	}
++
++	pmap_update(ufi->orig_map->pmap);
++	uvmfault_unlockall(ufi, ufi->entry->aref.ar_amap, uobj);
++
++	return retval;
++}
++
++int
++bochsdrm_dumb_create(struct drm_file *file, struct drm_device *ddev,
++    struct drm_mode_create_dumb *args)
++{
++	struct bochsdrm_gem *bo;
++	uint32_t handle;
++	int error;
++
++	if (args->bpp == 0 || args->width == 0 || args->height == 0)
++		return -EINVAL;
++	args->pitch = roundup(args->width * howmany(args->bpp, 8), 64);
++	args->size = round_page((uint64_t)args->pitch * args->height);
++	args->handle = 0;
++
++	bo = bochsdrm_gem_create(ddev, args->size);
++	if (bo == NULL)
++		return -ENOMEM;
++
++	error = drm_gem_handle_create(file, &bo->dma.base, &handle);
++	drm_gem_object_put(&bo->dma.base);
++	if (error)
++		return error;
++
++	args->handle = handle;
++	return 0;
++}
++
++/* KMS. */
++
++static const uint32_t bochsdrm_formats[] = {
++	DRM_FORMAT_XRGB8888,
++	DRM_FORMAT_ARGB8888,
++};
++
++int
++bochsdrm_plane_atomic_check(struct drm_plane *plane,
++    struct drm_atomic_state *state)
++{
++	struct drm_plane_state *new_state =
++	    drm_atomic_get_new_plane_state(state, plane);
++	struct drm_crtc_state *crtc_state = NULL;
++
++	if (new_state->crtc)
++		crtc_state = drm_atomic_get_new_crtc_state(state,
++		    new_state->crtc);
++
++	return drm_atomic_helper_check_plane_state(new_state, crtc_state,
++	    DRM_PLANE_NO_SCALING, DRM_PLANE_NO_SCALING, false, false);
++}
++
++void
++bochsdrm_plane_atomic_update(struct drm_plane *plane,
++    struct drm_atomic_state *state)
++{
++	struct bochsdrm_softc *sc = to_bochsdrm(plane->dev);
++	struct drm_plane_state *new_state = plane->state;
++	struct drm_plane_state *old_state =
++	    drm_atomic_get_old_plane_state(state, plane);
++	struct drm_framebuffer *fb = new_state->fb;
++	struct drm_fb_helper *helper = sc->sc_ddev.fb_helper;
++	struct drm_atomic_helper_damage_iter iter;
++	struct bochsdrm_gem *bo;
++	struct drm_rect damage;
++	uint32_t pitch, vpitch, cpp, sx, sy;
++	const uint8_t *src;
++	size_t off;
++	int y, len;
++
++	if (fb == NULL)
++		return;
++
++	pitch = fb->pitches[0];
++	vpitch = sc->sc_vram_pitch;
++	cpp = fb->format->cpp[0];
++	sx = new_state->src.x1 >> 16;
++	sy = new_state->src.y1 >> 16;
++
++	/*
++	 * Copy the damage into the scanout area at the start of VRAM.  The
++	 * console framebuffer is drawn straight into VRAM by rasops.
++	 */
++	if (vpitch != 0 && (helper == NULL || fb != helper->fb)) {
++		bo = to_bochsdrm_gem(fb->obj[0]);
++		drm_atomic_helper_damage_iter_init(&iter, old_state,
++		    new_state);
++		drm_atomic_for_each_plane_damage(&iter, &damage) {
++			if (damage.x1 < sx || damage.y1 < sy)
++				continue;
++			len = drm_rect_width(&damage) * cpp;
++			if ((damage.x1 - sx) * cpp + len > vpitch)
++				continue;
++			for (y = damage.y1; y < damage.y2; y++) {
++				off = (size_t)(y - sy) * vpitch +
++				    (damage.x1 - sx) * cpp;
++				if (off + len > sc->sc_vram_size)
++					break;
++				src = (uint8_t *)bo->dma.vaddr +
++				    fb->offsets[0] + (size_t)y * pitch +
++				    damage.x1 * cpp;
++				memcpy(sc->sc_vram + off, src, len);
++			}
++		}
++	}
++
++	bochs_setbase(sc, vpitch, 0);
++}
++
++static const struct drm_plane_helper_funcs bochsdrm_plane_helper_funcs = {
++	.atomic_check = bochsdrm_plane_atomic_check,
++	.atomic_update = bochsdrm_plane_atomic_update,
++};
++
++static const struct drm_plane_funcs bochsdrm_plane_funcs = {
++	.update_plane = drm_atomic_helper_update_plane,
++	.disable_plane = drm_atomic_helper_disable_plane,
++	.destroy = drm_plane_cleanup,
++	.reset = drm_atomic_helper_plane_reset,
++	.atomic_duplicate_state = drm_atomic_helper_plane_duplicate_state,
++	.atomic_destroy_state = drm_atomic_helper_plane_destroy_state,
++};
++
++void
++bochsdrm_crtc_mode_set_nofb(struct drm_crtc *crtc)
++{
++	struct bochsdrm_softc *sc = to_bochsdrm(crtc->dev);
++	struct drm_display_mode *mode = &crtc->state->mode;
++
++	bochs_setmode(sc, mode->hdisplay, mode->vdisplay);
++}
++
++int
++bochsdrm_crtc_atomic_check(struct drm_crtc *crtc,
++    struct drm_atomic_state *state)
++{
++	struct drm_crtc_state *crtc_state =
++	    drm_atomic_get_new_crtc_state(state, crtc);
++
++	if (!crtc_state->enable)
++		return 0;
++	return drm_atomic_helper_check_crtc_primary_plane(crtc_state);
++}
++
++void
++bochsdrm_crtc_atomic_enable(struct drm_crtc *crtc,
++    struct drm_atomic_state *state)
++{
++	bochs_blank(to_bochsdrm(crtc->dev), 0);
++}
++
++void
++bochsdrm_crtc_atomic_disable(struct drm_crtc *crtc,
++    struct drm_atomic_state *state)
++{
++	bochs_blank(to_bochsdrm(crtc->dev), 1);
++}
++
++static const struct drm_crtc_helper_funcs bochsdrm_crtc_helper_funcs = {
++	.mode_set_nofb = bochsdrm_crtc_mode_set_nofb,
++	.atomic_check = bochsdrm_crtc_atomic_check,
++	.atomic_enable = bochsdrm_crtc_atomic_enable,
++	.atomic_disable = bochsdrm_crtc_atomic_disable,
++};
++
++static const struct drm_crtc_funcs bochsdrm_crtc_funcs = {
++	.reset = drm_atomic_helper_crtc_reset,
++	.destroy = drm_crtc_cleanup,
++	.set_config = drm_atomic_helper_set_config,
++	.page_flip = drm_atomic_helper_page_flip,
++	.atomic_duplicate_state = drm_atomic_helper_crtc_duplicate_state,
++	.atomic_destroy_state = drm_atomic_helper_crtc_destroy_state,
++};
++
++static const struct drm_encoder_funcs bochsdrm_encoder_funcs = {
++	.destroy = drm_encoder_cleanup,
++};
++
++int
++bochsdrm_read_edid_block(void *arg, u8 *buf, unsigned int block, size_t len)
++{
++	struct bochsdrm_softc *sc = arg;
++	size_t i, start = block * EDID_LENGTH;
++
++	if (start + len > BOCHS_EDID_LEN)
++		return -1;
++	for (i = 0; i < len; i++)
++		buf[i] = bus_space_read_1(sc->sc_iot, sc->sc_ioh,
++		    BOCHS_EDID_OFF + start + i);
++	return 0;
++}
++
++int
++bochsdrm_connector_get_modes(struct drm_connector *connector)
++{
++	struct bochsdrm_softc *sc = to_bochsdrm(connector->dev);
++	const struct drm_edid *edid = NULL;
++	u8 header[8];
++	int count;
++
++	/* QEMU only fills in the EDID blob when edid=on (the default). */
++	bochsdrm_read_edid_block(sc, header, 0, sizeof(header));
++	if (drm_edid_header_is_valid(header) == 8)
++		edid = drm_edid_read_custom(connector,
++		    bochsdrm_read_edid_block, sc);
++
++	if (edid != NULL) {
++		drm_edid_connector_update(connector, edid);
++		count = drm_edid_connector_add_modes(connector);
++		drm_edid_free(edid);
++	} else {
++		drm_edid_connector_update(connector, NULL);
++		count = drm_add_modes_noedid(connector, 8192, 8192);
++		drm_set_preferred_mode(connector, BOCHS_DEFAULT_WIDTH,
++		    BOCHS_DEFAULT_HEIGHT);
++	}
++	return count;
++}
++
++static const struct drm_connector_helper_funcs bochsdrm_connector_helper_funcs = {
++	.get_modes = bochsdrm_connector_get_modes,
++};
++
++static const struct drm_connector_funcs bochsdrm_connector_funcs = {
++	.fill_modes = drm_helper_probe_single_connector_modes,
++	.destroy = drm_connector_cleanup,
++	.reset = drm_atomic_helper_connector_reset,
++	.atomic_duplicate_state = drm_atomic_helper_connector_duplicate_state,
++	.atomic_destroy_state = drm_atomic_helper_connector_destroy_state,
++};
++
++enum drm_mode_status
++bochsdrm_mode_valid(struct drm_device *ddev, const struct drm_display_mode *mode)
++{
++	struct bochsdrm_softc *sc = to_bochsdrm(ddev);
++	uint64_t pitch = bochsdrm_pitch(sc, mode->hdisplay * 4,
++	    mode->vdisplay);
++
++	if ((uint64_t)mode->vdisplay * pitch > sc->sc_vram_size)
++		return MODE_MEM;
++	return MODE_OK;
++}
++
++static const struct drm_mode_config_funcs bochsdrm_mode_config_funcs = {
++	.fb_create = drm_gem_fb_create,
++	.mode_valid = bochsdrm_mode_valid,
++	.atomic_check = drm_atomic_helper_check,
++	.atomic_commit = drm_atomic_helper_commit,
++};
++
++static struct drm_driver bochsdrm_driver = {
++	/*
++	 * A render node, on which the dumb buffer ioctls are allowed, so
++	 * that compositors that look for one (wlroots, aquamarine,
++	 * Hyprland) get llvmpipe through Mesa's kms_swrast on it.
++	 */
++	.driver_features = DRIVER_GEM | DRIVER_MODESET | DRIVER_ATOMIC |
++	    DRIVER_RENDER,
++	.dumb_render_allow = true,
++	.dumb_create = bochsdrm_dumb_create,
++	.gem_fault = bochsdrm_gem_fault,
++	DRM_FBDEV_DMA_DRIVER_OPS,
++	.name = "bochs-drm",
++	.desc = "bochs dispi vga interface (qemu stdvga)",
++	.major = 1,
++	.minor = 0,
++	.patchlevel = 0,
++};
++
++int
++bochsdrm_kms_init(struct bochsdrm_softc *sc)
++{
++	struct drm_device *ddev = &sc->sc_ddev;
++	int error;
++
++	error = drmm_mode_config_init(ddev);
++	if (error)
++		return error;
++
++	ddev->mode_config.min_width = 1;
++	ddev->mode_config.min_height = 1;
++	ddev->mode_config.max_width = 8192;
++	ddev->mode_config.max_height = 8192;
++	ddev->mode_config.preferred_depth = 24;
++	ddev->mode_config.funcs = &bochsdrm_mode_config_funcs;
++
++	error = drm_universal_plane_init(ddev, &sc->sc_plane, 0,
++	    &bochsdrm_plane_funcs, bochsdrm_formats, nitems(bochsdrm_formats),
++	    NULL, DRM_PLANE_TYPE_PRIMARY, NULL);
++	if (error)
++		return error;
++	drm_plane_helper_add(&sc->sc_plane, &bochsdrm_plane_helper_funcs);
++	drm_plane_enable_fb_damage_clips(&sc->sc_plane);
++
++	error = drm_crtc_init_with_planes(ddev, &sc->sc_crtc, &sc->sc_plane,
++	    NULL, &bochsdrm_crtc_funcs, NULL);
++	if (error)
++		return error;
++	drm_crtc_helper_add(&sc->sc_crtc, &bochsdrm_crtc_helper_funcs);
++
++	error = drm_encoder_init(ddev, &sc->sc_encoder,
++	    &bochsdrm_encoder_funcs, DRM_MODE_ENCODER_VIRTUAL, NULL);
++	if (error)
++		return error;
++	sc->sc_encoder.possible_crtcs = drm_crtc_mask(&sc->sc_crtc);
++
++	error = drm_connector_init(ddev, &sc->sc_connector,
++	    &bochsdrm_connector_funcs, DRM_MODE_CONNECTOR_VIRTUAL);
++	if (error)
++		return error;
++	drm_connector_helper_add(&sc->sc_connector,
++	    &bochsdrm_connector_helper_funcs);
++	drm_connector_attach_edid_property(&sc->sc_connector);
++	drm_connector_attach_encoder(&sc->sc_connector, &sc->sc_encoder);
++
++	drm_mode_config_reset(ddev);
++	return 0;
++}
++
++/* Autoconf. */
++
++int
++bochsdrm_match(struct device *parent, void *match, void *aux)
++{
++	struct pci_attach_args *pa = aux;
++
++	if (PCI_VENDOR(pa->pa_id) == PCI_VENDOR_BOCHS &&
++	    PCI_PRODUCT(pa->pa_id) == PCI_PRODUCT_BOCHS_VGA)
++		return 20;	/* over vga(4) */
++	return 0;
++}
++
++void
++bochsdrm_attach(struct device *parent, struct device *self, void *aux)
++{
++	struct bochsdrm_softc *sc = (struct bochsdrm_softc *)self;
++	struct pci_attach_args *pa = aux;
++	bus_size_t vram_bar_size;
++	pcireg_t type;
++	uint16_t id;
++	uint32_t vmem;
++	paddr_t pa_vram;
++
++	sc->sc_pc = pa->pa_pc;
++	sc->sc_tag = pa->pa_tag;
++
++	type = pci_mapreg_type(pa->pa_pc, pa->pa_tag, BOCHS_MMIO_BAR);
++	if (PCI_MAPREG_TYPE(type) != PCI_MAPREG_TYPE_MEM ||
++	    pci_mapreg_map(pa, BOCHS_MMIO_BAR, type, 0, &sc->sc_iot,
++	    &sc->sc_ioh, NULL, &sc->sc_ios, 0)) {
++		/* XXX std VGA without the MMIO BAR needs ioports. */
++		printf(": can't map registers\n");
++		return;
++	}
++
++	id = bochs_dispi_read(sc, DISPI_INDEX_ID);
++	if ((id & 0xfff0) != DISPI_ID0) {
++		printf(": unknown dispi id 0x%04x\n", id);
++		goto unmap_regs;
++	}
++	vmem = bochs_dispi_read(sc, DISPI_INDEX_VMEM_64K) * 64 * 1024;
++
++	type = pci_mapreg_type(pa->pa_pc, pa->pa_tag, BOCHS_VRAM_BAR);
++	if (PCI_MAPREG_TYPE(type) != PCI_MAPREG_TYPE_MEM ||
++	    pci_mapreg_info(pa->pa_pc, pa->pa_tag, BOCHS_VRAM_BAR, type,
++	    &sc->sc_vram_addr, &vram_bar_size, NULL)) {
++		printf(": can't find VRAM\n");
++		goto unmap_regs;
++	}
++	sc->sc_vram_size = MIN(vram_bar_size, vmem);
++	sc->sc_memt = pa->pa_memt;
++	if (bus_space_map(sc->sc_memt, sc->sc_vram_addr, sc->sc_vram_size,
++	    BUS_SPACE_MAP_LINEAR | BUS_SPACE_MAP_PREFETCHABLE,
++	    &sc->sc_memh)) {
++		printf(": can't map VRAM\n");
++		goto unmap_regs;
++	}
++	sc->sc_vram = bus_space_vaddr(sc->sc_memt, sc->sc_memh);
++
++	if (PCI_REVISION(pa->pa_class) >= 2) {
++		uint32_t qext = bus_space_read_4(sc->sc_iot, sc->sc_ioh,
++		    BOCHS_QEXT_SIZE);
++		if (qext >= 8 && qext <= sc->sc_ios) {
++			sc->sc_qext = 1;
++			bus_space_write_4(sc->sc_iot, sc->sc_ioh,
++			    BOCHS_QEXT_ENDIAN, BOCHS_QEXT_LITTLE);
++		}
++	}
++
++	printf(": id 0x%04x, %luMB VRAM\n", id,
++	    (u_long)sc->sc_vram_size / (1024 * 1024));
++
++	if (drm_attach_pci(&bochsdrm_driver, pa, 0, 1, self,
++	    &sc->sc_ddev) == NULL) {
++		printf("%s: drm attach failed\n", sc->sc_dev.dv_xname);
++		return;
++	}
++
++	/* Take the VRAM away from efifb(4) or simplefb(4). */
++	pa_vram = bus_space_mmap(sc->sc_memt, sc->sc_vram_addr, 0, 0, 0);
++	if (pa_vram != -1)
++		rasops_claim_framebuffer(pa_vram, sc->sc_vram_size, self);
++
++#ifdef __aarch64__
++	/*
++	 * When the console is the firmware's framebuffer in our VRAM, as
++	 * with QEMU's UEFI firmware and "set tty fb0", simplefb(4) will not
++	 * attach now: become the console in its place, as apldrm(4) does.
++	 */
++	if (pa_vram != -1 && stdout_node != 0 &&
++	    OF_is_compatible(stdout_node, "simple-framebuffer")) {
++		uint64_t reg[2];
++
++		if (OF_getpropint64array(stdout_node, "reg", reg,
++		    sizeof(reg)) == sizeof(reg) && reg[0] >= pa_vram &&
++		    reg[0] < pa_vram + sc->sc_vram_size)
++			sc->sc_console = 1;
++	}
++#endif
++
++	config_mountroot(self, bochsdrm_attachhook);
++	return;
++
++unmap_regs:
++	bus_space_unmap(sc->sc_iot, sc->sc_ioh, sc->sc_ios);
++}
++
++/* wsdisplay glue, after apldrm(4). */
++
++int
++bochsdrm_wsioctl(void *v, u_long cmd, caddr_t data, int flag, struct proc *p)
++{
++	struct rasops_info *ri = v;
++	struct wsdisplay_fbinfo *wdf;
++
++	switch (cmd) {
++	case WSDISPLAYIO_GTYPE:
++		*(u_int *)data = WSDISPLAY_TYPE_KMS;
++		return 0;
++	case WSDISPLAYIO_GINFO:
++		wdf = (struct wsdisplay_fbinfo *)data;
++		wdf->width = ri->ri_width;
++		wdf->height = ri->ri_height;
++		wdf->depth = ri->ri_depth;
++		wdf->stride = ri->ri_stride;
++		wdf->offset = 0;
++		wdf->cmsize = 0;
++		return 0;
++	case WSDISPLAYIO_LINEBYTES:
++		*(u_int *)data = ri->ri_stride;
++		return 0;
++	case WSDISPLAYIO_SVIDEO:
++	case WSDISPLAYIO_GVIDEO:
++		return 0;
++	}
++	return -1;
++}
++
++paddr_t
++bochsdrm_wsmmap(void *v, off_t off, int prot)
++{
++	return -1;
++}
++
++int
++bochsdrm_alloc_screen(void *v, const struct wsscreen_descr *type,
++    void **cookiep, int *curxp, int *curyp, uint32_t *attrp)
++{
++	return rasops_alloc_screen(v, cookiep, curxp, curyp, attrp);
++}
++
++void
++bochsdrm_free_screen(void *v, void *cookie)
++{
++	rasops_free_screen(v, cookie);
++}
++
++void
++bochsdrm_doswitch(void *v)
++{
++	struct rasops_info *ri = v;
++	struct bochsdrm_softc *sc = ri->ri_hw;
++
++	drm_fb_helper_restore_fbdev_mode_unlocked(sc->sc_ddev.fb_helper);
++	rasops_show_screen(ri, sc->sc_switchcookie, 0, NULL, NULL);
++
++	if (sc->sc_switchcb)
++		(sc->sc_switchcb)(sc->sc_switchcbarg, 0, 0);
++}
++
++int
++bochsdrm_show_screen(void *v, void *cookie, int waitok,
++    void (*cb)(void *, int, int), void *cbarg)
++{
++	struct rasops_info *ri = v;
++	struct bochsdrm_softc *sc = ri->ri_hw;
++
++	if (cookie == ri->ri_active)
++		return 0;
++
++	sc->sc_switchcb = cb;
++	sc->sc_switchcbarg = cbarg;
++	sc->sc_switchcookie = cookie;
++	if (cb) {
++		task_add(systq, &sc->sc_switchtask);
++		return EAGAIN;
++	}
++
++	bochsdrm_doswitch(v);
++	return 0;
++}
++
++void
++bochsdrm_enter_ddb(void *v, void *cookie)
++{
++	struct rasops_info *ri = v;
++	struct bochsdrm_softc *sc = ri->ri_hw;
++	struct drm_fb_helper *fb_helper = sc->sc_ddev.fb_helper;
++
++	if (cookie == ri->ri_active)
++		return;
++
++	rasops_show_screen(ri, cookie, 0, NULL, NULL);
++	drm_fb_helper_debug_enter(fb_helper->info);
++}
++
++struct wsdisplay_accessops bochsdrm_accessops = {
++	.ioctl = bochsdrm_wsioctl,
++	.mmap = bochsdrm_wsmmap,
++	.alloc_screen = bochsdrm_alloc_screen,
++	.free_screen = bochsdrm_free_screen,
++	.show_screen = bochsdrm_show_screen,
++	.enter_ddb = bochsdrm_enter_ddb,
++	.getchar = rasops_getchar,
++	.load_font = rasops_load_font,
++	.list_font = rasops_list_font,
++	.scrollback = rasops_scrollback,
++};
++
++void
++bochsdrm_attachhook(struct device *self)
++{
++	struct bochsdrm_softc *sc = (struct bochsdrm_softc *)self;
++	struct drm_device *ddev = &sc->sc_ddev;
++	struct drm_fb_helper *fb_helper;
++	struct rasops_info *ri = &sc->sc_ri;
++	struct wsemuldisplaydev_attach_args waa;
++	int error;
++
++	error = bochsdrm_kms_init(sc);
++	if (error) {
++		printf("%s: KMS init failed (%d)\n", sc->sc_dev.dv_xname,
++		    error);
++		return;
++	}
++
++	error = drm_dev_register(ddev, 0);
++	if (error) {
++		printf("%s: can't register drm device (%d)\n",
++		    sc->sc_dev.dv_xname, error);
++		return;
++	}
++
++	drm_client_setup(ddev, NULL);
++
++	fb_helper = ddev->fb_helper;
++	if (fb_helper == NULL || fb_helper->fb == NULL) {
++		printf("%s: no framebuffer console\n", sc->sc_dev.dv_xname);
++		return;
++	}
++
++	ri->ri_hw = sc;
++	ri->ri_bits = sc->sc_vram;
++	ri->ri_flg = RI_CENTER | RI_VCONS | RI_WRONLY;
++	ri->ri_depth = 32;
++	ri->ri_stride = sc->sc_vram_pitch;
++	ri->ri_width = fb_helper->fb->width;
++	ri->ri_height = fb_helper->fb->height;
++	ri->ri_rnum = 8;
++	ri->ri_rpos = 16;
++	ri->ri_gnum = 8;
++	ri->ri_gpos = 8;
++	ri->ri_bnum = 8;
++	ri->ri_bpos = 0;
++
++	rasops_init(ri, 160, 160);
++
++	strlcpy(sc->sc_wsd.name, "std", sizeof(sc->sc_wsd.name));
++	sc->sc_wsd.capabilities = ri->ri_caps;
++	sc->sc_wsd.nrows = ri->ri_rows;
++	sc->sc_wsd.ncols = ri->ri_cols;
++	sc->sc_wsd.textops = &ri->ri_ops;
++	sc->sc_wsd.fontwidth = ri->ri_font->fontwidth;
++	sc->sc_wsd.fontheight = ri->ri_font->fontheight;
++
++	sc->sc_scrlist[0] = &sc->sc_wsd;
++	sc->sc_wsl.nscreens = 1;
++	sc->sc_wsl.screens = (const struct wsscreen_descr **)sc->sc_scrlist;
++
++	task_set(&sc->sc_switchtask, bochsdrm_doswitch, ri);
++
++	if (sc->sc_console) {
++		uint32_t defattr;
++
++		ri->ri_ops.pack_attr(ri->ri_active, 0, 0, 0, &defattr);
++		wsdisplay_cnattach(&sc->sc_wsd, ri->ri_active,
++		    ri->ri_ccol, ri->ri_crow, defattr);
++	}
++
++	memset(&waa, 0, sizeof(waa));
++	waa.scrdata = &sc->sc_wsl;
++	waa.accessops = &bochsdrm_accessops;
++	waa.accesscookie = ri;
++	waa.console = sc->sc_console;
++	waa.primary = 1;
++
++	printf("%s: %dx%d, %dbpp\n", sc->sc_dev.dv_xname,
++	    ri->ri_width, ri->ri_height, ri->ri_depth);
++
++	config_found_sm(self, &waa, wsemuldisplaydevprint,
++	    wsemuldisplaydevsubmatch);
++}
+diff --git a/sys/dev/pci/drm/files.drm b/sys/dev/pci/drm/files.drm
+index 4d0395b..a523c8e 100644
+--- a/sys/dev/pci/drm/files.drm
++++ b/sys/dev/pci/drm/files.drm
+@@ -1485,3 +1485,7 @@ file	dev/pci/drm/apple/systemep.c				apldcp
+ device	apldrm: drmbase, wsemuldisplaydev, rasops32
+ attach	apldrm at fdt
+ file	dev/pci/drm/apple/apldrm.c				apldrm
++
++device	bochsdrm: drmbase, wsemuldisplaydev, rasops32
++attach	bochsdrm at pci
++file	dev/pci/drm/bochs/bochsdrm.c				bochsdrm

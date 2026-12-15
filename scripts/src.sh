@@ -1,23 +1,52 @@
 #!/bin/sh
 #
-# Manage the patched installer source in work/src.
+# Manage a patched part of the OpenBSD source in a scratch git repository.
 #
-# usage: src.sh init | refresh | status
+# usage: src.sh [-s stack] init | refresh | status
 #
-#   init     Unpack distrib/ from the pinned release source into work/src,
-#            commit it as the tag "upstream" and apply patches/ on top, one
-#            commit per patch.
-#   refresh  Regenerate patches/ from the commits on top of "upstream".
+#   init     Unpack the stack's part of the pinned release source into its
+#            work directory, commit it as the tag "upstream" and apply the
+#            stack's patches on top, one commit per patch.
+#   refresh  Regenerate the stack's patches from the commits on top of
+#            "upstream".
 #   status   Show the commits on top of "upstream".
 #
-# work/src is a scratch git repository. Edit and commit there, then run
-# "refresh" and commit the changed patches/ in this repository.
+# There are two stacks:
+#
+#   installer  (the default) patches/ on distrib/, in work/src: the
+#              installer, part of every OmakaseBSD install image.
+#   try        try/patches/ on sys/, in work/src-try: the kernel of the
+#              Try OmakaseBSD image only (build/try-image.sh). Installed
+#              OmakaseBSD systems keep OpenBSD's kernel.
+#
+# The work directory is a scratch git repository. Edit and commit there,
+# then run "refresh" and commit the changed patches in this repository.
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/lib.sh"
 
-# The part of the OpenBSD source tree we patch.
-SUBTREE=distrib
+STACK=installer
+if [ "${1-}" = -s ]; then
+	[ $# -ge 2 ] || die "usage: src.sh [-s stack] init | refresh | status"
+	STACK=$2
+	shift 2
+fi
+# The part of the OpenBSD source tree a stack patches, the release file it
+# comes from, and where the patches are.
+case $STACK in
+installer)
+	SUBTREE=distrib
+	TARBALL=src.tar.gz
+	PATCHES=$ROOT/patches
+	;;
+try)
+	SUBTREE=sys
+	TARBALL=sys.tar.gz
+	PATCHES=$ROOT/try/patches
+	SRC=$WORK/src-try
+	;;
+*)	die "unknown stack $STACK; there are installer and try";;
+esac
 
 src_git() {
 	git -C "$SRC" "$@"
@@ -27,11 +56,11 @@ init() {
 	[ -e "$SRC" ] && die "$SRC exists; remove it to start over" \
 	    "(run 'refresh' first if it has commits you want to keep)"
 
-	"$ROOT/scripts/fetch.sh" src.tar.gz
+	"$ROOT/scripts/fetch.sh" $TARBALL
 
 	mkdir -p "$SRC"
 	# OpenBSD's tar(1) has no --exclude.
-	tar -xzf "$DL/src.tar.gz" -C "$SRC" "$SUBTREE"
+	tar -xzf "$DL/$TARBALL" -C "$SRC" "$SUBTREE"
 	find "$SRC" -type d -name CVS -prune -exec rm -rf {} +
 
 	git init -q -b main "$SRC"
@@ -42,7 +71,7 @@ init() {
 	    commit -q -m "OpenBSD $OPENBSD_VERSION $SUBTREE/"
 	src_git tag upstream
 
-	set -- "$ROOT"/patches/*.patch
+	set -- "$PATCHES"/*.patch
 	if [ -f "$1" ]; then
 		# git am needs a committer; the patches keep their authors.
 		if [ -n "$(src_git config user.name)" ]; then
@@ -60,10 +89,10 @@ refresh() {
 	[ -z "$(src_git status --porcelain)" ] ||
 		die "uncommitted changes in $SRC; commit them first"
 
-	rm -f "$ROOT"/patches/*.patch
+	rm -f "$PATCHES"/*.patch
 	src_git format-patch -q --zero-commit --no-signature -N \
-	    -o "$ROOT/patches" upstream..HEAD
-	ls "$ROOT/patches"
+	    -o "$PATCHES" upstream..HEAD
+	ls "$PATCHES"
 }
 
 status() {
@@ -75,5 +104,5 @@ status() {
 
 case ${1-} in
 init|refresh|status)	"$1";;
-*)			die "usage: src.sh init | refresh | status";;
+*)			die "usage: src.sh [-s stack] init | refresh | status";;
 esac

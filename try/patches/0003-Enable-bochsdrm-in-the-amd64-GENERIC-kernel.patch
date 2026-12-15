@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 01:08:31 +0100
+Subject: [PATCH] Enable bochsdrm in the amd64 GENERIC kernel
+
+The same lines as on arm64, after the other DRM drivers. Untested: no
+amd64 kernel with bochsdrm has been built or booted, and on amd64 the
+VGA console and efifb(4) may need the hand-over that the other DRM
+drivers do before bochsdrm can take the display over.
+---
+ sys/arch/amd64/conf/GENERIC | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/sys/arch/amd64/conf/GENERIC b/sys/arch/amd64/conf/GENERIC
+index 24dcce2..32274d5 100644
+--- a/sys/arch/amd64/conf/GENERIC
++++ b/sys/arch/amd64/conf/GENERIC
+@@ -417,6 +417,9 @@ drm0		at amdgpu? primary 1
+ drm*		at amdgpu?
+ wsdisplay0	at amdgpu? primary 1
+ wsdisplay*	at amdgpu? mux -1
++bochsdrm*	at pci?		# QEMU bochs-display
++drm*		at bochsdrm?
++wsdisplay*	at bochsdrm? mux -1
+ 
+ pcppi0		at isa?
+ 

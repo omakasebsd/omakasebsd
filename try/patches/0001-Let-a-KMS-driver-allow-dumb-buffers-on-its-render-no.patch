@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 01:08:00 +0100
+Subject: [PATCH] Let a KMS driver allow dumb buffers on its render node
+
+Mesa's kms_swrast and wlroots open the render node, renderD128, which
+OpenBSD's libdrm reports for every DRM device. On a device that only
+does modesetting, rendering is done in software into dumb buffers, but
+the dumb buffer ioctls are refused on a render node, so compositors such
+as Hyprland and sway find no usable GPU.
+
+A new ioctl flag, DRM_DUMB_RENDER, marks CREATE_DUMB, MAP_DUMB and
+DESTROY_DUMB. They are allowed on the render node of a driver that sets
+drm_driver.dumb_render_allow, and refused as before for all others, so
+the existing drivers behave as they did.
+---
+ sys/dev/pci/drm/drm_ioctl.c             | 10 ++++++----
+ sys/dev/pci/drm/include/drm/drm_drv.h   |  1 +
+ sys/dev/pci/drm/include/drm/drm_ioctl.h |  8 ++++++++
+ 3 files changed, 15 insertions(+), 4 deletions(-)
+
+diff --git a/sys/dev/pci/drm/drm_ioctl.c b/sys/dev/pci/drm/drm_ioctl.c
+index 52df7d9..12ca77c 100644
+--- a/sys/dev/pci/drm/drm_ioctl.c
++++ b/sys/dev/pci/drm/drm_ioctl.c
+@@ -622,7 +622,9 @@ static int drm_ioctl_permit(u32 flags, struct drm_file *file_priv)
+ 
+ 	/* Render clients must be explicitly allowed */
+ 	if (unlikely(!(flags & DRM_RENDER_ALLOW) &&
+-		     drm_is_render_client(file_priv)))
++		     drm_is_render_client(file_priv)) &&
++	    !((flags & DRM_DUMB_RENDER) &&
++	      file_priv->minor->dev->driver->dumb_render_allow))
+ 		return -EACCES;
+ 
+ 	return 0;
+@@ -711,9 +713,9 @@ static const struct drm_ioctl_desc drm_ioctls[] = {
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_CLOSEFB, drm_mode_closefb_ioctl, 0),
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_PAGE_FLIP, drm_mode_page_flip_ioctl, DRM_MASTER),
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_DIRTYFB, drm_mode_dirtyfb_ioctl, DRM_MASTER),
+-	DRM_IOCTL_DEF(DRM_IOCTL_MODE_CREATE_DUMB, drm_mode_create_dumb_ioctl, 0),
+-	DRM_IOCTL_DEF(DRM_IOCTL_MODE_MAP_DUMB, drm_mode_mmap_dumb_ioctl, 0),
+-	DRM_IOCTL_DEF(DRM_IOCTL_MODE_DESTROY_DUMB, drm_mode_destroy_dumb_ioctl, 0),
++	DRM_IOCTL_DEF(DRM_IOCTL_MODE_CREATE_DUMB, drm_mode_create_dumb_ioctl, DRM_DUMB_RENDER),
++	DRM_IOCTL_DEF(DRM_IOCTL_MODE_MAP_DUMB, drm_mode_mmap_dumb_ioctl, DRM_DUMB_RENDER),
++	DRM_IOCTL_DEF(DRM_IOCTL_MODE_DESTROY_DUMB, drm_mode_destroy_dumb_ioctl, DRM_DUMB_RENDER),
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_OBJ_GETPROPERTIES, drm_mode_obj_get_properties_ioctl, 0),
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_OBJ_SETPROPERTY, drm_mode_obj_set_property_ioctl, DRM_MASTER),
+ 	DRM_IOCTL_DEF(DRM_IOCTL_MODE_CURSOR2, drm_mode_cursor2_ioctl, DRM_MASTER),
+diff --git a/sys/dev/pci/drm/include/drm/drm_drv.h b/sys/dev/pci/drm/include/drm/drm_drv.h
+index ba161b7..3562f64 100644
+--- a/sys/dev/pci/drm/include/drm/drm_drv.h
++++ b/sys/dev/pci/drm/include/drm/drm_drv.h
+@@ -331,6 +331,7 @@ struct drm_driver {
+ #ifdef __OpenBSD__
+ 	struct uvm_object *(*mmap)(struct file *, vm_prot_t, voff_t, vsize_t);
+ 	size_t gem_size;
++	bool dumb_render_allow;
+ #endif
+ 
+ 	/**
+diff --git a/sys/dev/pci/drm/include/drm/drm_ioctl.h b/sys/dev/pci/drm/include/drm/drm_ioctl.h
+index 81ac0ea..fd56e18 100644
+--- a/sys/dev/pci/drm/include/drm/drm_ioctl.h
++++ b/sys/dev/pci/drm/include/drm/drm_ioctl.h
+@@ -124,6 +124,14 @@ enum drm_ioctl_flags {
+ 	 * not set DRM_AUTH because they do not require authentication.
+ 	 */
+ 	DRM_RENDER_ALLOW	= BIT(5),
++#ifdef __OpenBSD__
++	/*
++	 * Dumb buffer ioctls: also allowed on the render node of a driver
++	 * that sets drm_driver.dumb_render_allow (KMS-only devices whose
++	 * rendering is done in software, by Mesa's kms_swrast).
++	 */
++	DRM_DUMB_RENDER		= BIT(6),
++#endif
+ };
+ 
+ /**
