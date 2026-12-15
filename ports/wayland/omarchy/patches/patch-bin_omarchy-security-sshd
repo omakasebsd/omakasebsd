@@ -1,0 +1,99 @@
+Index: bin/omarchy-security-sshd
+--- bin/omarchy-security-sshd.orig
++++ bin/omarchy-security-sshd
+@@ -85,21 +85,24 @@ if [[ $ACTION != "setup" && ( -n $KEY || -n $GITHUB_US
+   exit 2
+ fi
+ 
++# OpenBSD: OpenSSH is part of the base system, so there is nothing to
++# install; the host keys are made if they are missing.
+ install_openssh() {
+-  echo "Installing the OpenSSH server..."
+-  omarchy-pkg-add openssh
+-
+   # sshd validates no config without host keys, and the server is not started
+   # until its config has been validated.
+-  sudo ssh-keygen -A >/dev/null
++  doas ssh-keygen -A >/dev/null
+ }
+ 
+ # Reload rather than restart a server that is already running, so an
+ # administrator already connected keeps their session.
+ start_sshd() {
+   echo "Starting the OpenSSH server..."
+-  sudo systemctl enable sshd.service
+-  sudo systemctl reload-or-restart sshd.service
++  doas rcctl enable sshd
++  if rcctl check sshd >/dev/null; then
++    doas rcctl reload sshd >/dev/null
++  else
++    doas rcctl start sshd >/dev/null
++  fi
+ }
+ 
+ open_firewall() {
+@@ -173,7 +176,13 @@ disable_password_auth() {
+   fi
+ 
+   echo "Disabling SSH password authentication, now that a key is authorized..."
+-  sudo install -Dm644 /dev/stdin "$config" <<'CONF'
++  # OpenBSD's sshd_config reads no drop-in directory: include it, first, so
++  # that its settings come before the file's own.
++  if ! doas grep -qx 'Include /etc/ssh/sshd_config.d/\*.conf' /etc/ssh/sshd_config; then
++    doas sh -c 'printf "%s\n\n" "Include /etc/ssh/sshd_config.d/*.conf" | cat - /etc/ssh/sshd_config >/etc/ssh/sshd_config.new && mv /etc/ssh/sshd_config.new /etc/ssh/sshd_config'
++  fi
++  doas install -d -m 755 /etc/ssh/sshd_config.d
++  doas install -m 644 /dev/stdin "$config" <<'CONF'
+ # Written by omarchy-security-sshd once an SSH key was authorized.
+ # Delete this file and reload sshd to allow password logins again.
+ PasswordAuthentication no
+@@ -182,9 +191,9 @@ CONF
+ 
+   # Validate before reloading: a config sshd rejects would otherwise take the
+   # service down on its next restart, potentially stranding a remote owner.
+-  if ! sudo sshd -t; then
++  if ! doas sshd -t; then
+     echo -e "\e[31msshd rejected the hardening config; removing it and leaving passwords on.\e[0m" >&2
+-    sudo rm -f "$config"
++    doas rm -f "$config"
+     return 1
+   fi
+ 
+@@ -192,11 +201,11 @@ CONF
+   # these settings. An earlier administrator rule could leave passwords enabled.
+   # Match keywords case-insensitively: OpenSSH 9.x dumps them lowercase, 10.x
+   # in CamelCase.
+-  if ! effective_config=$(sudo sshd -T) ||
++  if ! effective_config=$(doas sshd -T) ||
+     ! grep -qixF "passwordauthentication no" <<<"$effective_config" ||
+     ! grep -qixF "kbdinteractiveauthentication no" <<<"$effective_config"; then
+     echo -e "\e[31msshd did not apply the password-authentication restrictions; removing the ineffective config.\e[0m" >&2
+-    sudo rm -f "$config"
++    doas rm -f "$config"
+     return 1
+   fi
+ }
+@@ -236,7 +245,8 @@ disable_sshd() {
+   echo -e "\e[32mRemoving SSH server access.\n\e[0m"
+ 
+   echo "Stopping and disabling the OpenSSH server..."
+-  sudo systemctl disable --now sshd.service 2>/dev/null || true
++  doas rcctl stop sshd >/dev/null 2>&1 || true
++  doas rcctl disable sshd 2>/dev/null || true
+ 
+   if omarchy-cmd-present ufw; then
+     echo "Removing standard SSH firewall rules..."
+@@ -261,11 +271,11 @@ disable_sshd() {
+   fi
+ 
+   echo -e "\e[32m\nThe SSH server has been disabled.\e[0m"
+-  echo "The openssh package remains installed since it also provides the ssh client."
++  echo "The ssh client stays: it is part of the base system."
+ }
+ 
+ case "$ACTION" in
+-active) systemctl is-enabled --quiet sshd.service ;;
++active) [[ $(rcctl get sshd flags 2>/dev/null) != NO ]] ;;
+ disable) disable_sshd ;;
+ *) setup_sshd ;;
+ esac
