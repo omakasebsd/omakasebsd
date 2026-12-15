@@ -1,0 +1,11 @@
+Index: bin/omarchy-update-time
+--- bin/omarchy-update-time.orig
++++ bin/omarchy-update-time
+@@ -3,5 +3,6 @@
+ # omarchy:summary=Restart system time synchronization
+ # omarchy:requires-sudo=true
+ 
++# OpenBSD's time is ntpd(8)'s: restarted, it asks its servers again.
+ echo "Updating time..."
+-sudo systemctl restart systemd-timesyncd
++doas rcctl restart ntpd

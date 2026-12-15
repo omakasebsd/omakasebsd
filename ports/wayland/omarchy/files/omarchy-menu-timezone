@@ -1,0 +1,25 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Select and set the system timezone
+# omarchy:group=menu
+# omarchy:name=timezone
+#
+# OpenBSD's: the zones are those of zone.tab, and /etc/localtime is a link
+# to one, made as root. Omarchy's asks timedatectl.
+
+set -e
+
+zoneinfo=/usr/share/zoneinfo
+current=$(readlink /etc/localtime 2>/dev/null) || current=""
+current=${current#"$zoneinfo"/}
+
+timezone=$({
+  awk '!/^#/ { print $3 }' "$zoneinfo/zone.tab"
+  echo UTC
+} | sort -u | omarchy-menu-select "$(omarchy-i18n timezone.setTitle)" -- --width 520 --maxheight 520 \
+  ${current:+--selected "$current"}) || exit 1
+
+[[ $timezone =~ ^[A-Za-z0-9_+/-]+$ && $timezone != *..* && -f $zoneinfo/$timezone ]] || exit 1
+omarchy-privileged /bin/ln -sf "$zoneinfo/$timezone" /etc/localtime || exit 1
+omarchy-shell -q omarchy.clock refresh
+omarchy-notification-send "$(omarchy-i18n timezone.changed "$timezone")"

@@ -1,0 +1,14 @@
+Index: bin/omarchy-setup-hostname
+--- bin/omarchy-setup-hostname.orig
++++ bin/omarchy-setup-hostname
+@@ -27,7 +27,9 @@ while true; do
+ done
+ 
+ old=$(uname -n)
+-sudo hostnamectl set-hostname "$name"
++# OpenBSD keeps the name in /etc/myname, for the next boot; hostname(1)
++# sets it now.
++doas sh -c 'echo "$1" >/etc/myname && hostname "$1"' sh "$name"
+ new=$(uname -n)
+ 
+ # A Chromium-based browser refuses to start on a profile whose SingletonLock, a

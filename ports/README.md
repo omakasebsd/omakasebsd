@@ -204,6 +204,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   (through a `brightnessctl` stand-in), and a video(4) device the user may
   open. The bar's battery comes from UPower, which is not installed, and
   does not show yet.
+- Setup > Network > DNS writes the provider's servers to
+  `/etc/resolv.conf` and stops resolvd, and DHCP starts resolvd again;
+  OpenBSD's resolver has no DNS over TLS. Hostname writes `/etc/myname`
+  and sets it, Region > Timezone links `/etc/localtime` to a zone of
+  `zone.tab`, and Update > Time restarts ntpd. All of them go through
+  doas.
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything

@@ -1,0 +1,128 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Show or configure the system DNS provider
+# omarchy:args=[Cloudflare|Google|AliDNS|DHCP|Custom]
+# omarchy:examples=omarchy dns | omarchy dns Cloudflare | omarchy dns Custom
+#
+# OpenBSD's: resolvd(8) writes the name servers that dhcpleased(8) and
+# slaacd(8) learn into /etc/resolv.conf. A provider stops resolvd and
+# writes its servers there instead; DHCP starts resolvd again. Omarchy's
+# configures NetworkManager and systemd-resolved, with DNS over TLS, which
+# OpenBSD's resolver does not do.
+
+set -euo pipefail
+
+if ((EUID == 0)); then
+  export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
+fi
+
+RESOLV_CONF=/etc/resolv.conf
+MARK="# omarchy-dns"
+
+provider_from_arg() {
+  case "${1:-}" in
+    Cloudflare | cloudflare) echo Cloudflare ;;
+    Google | google) echo Google ;;
+    AliDNS | alidns) echo AliDNS ;;
+    DHCP | dhcp) echo DHCP ;;
+    Custom | custom) echo Custom ;;
+    *) return 1 ;;
+  esac
+}
+
+resolvd_enabled() {
+  rcctl ls on 2>/dev/null | grep -qx resolvd
+}
+
+current_dns_provider() {
+  local dns
+  if resolvd_enabled || ! grep -q "^$MARK" "$RESOLV_CONF" 2>/dev/null; then
+    echo DHCP
+    return
+  fi
+  dns=$(awk '$1 == "nameserver" { printf "%s ", $2 }' "$RESOLV_CONF")
+  case " $dns" in
+    *" 1.1.1.1 "*) echo Cloudflare ;;
+    *" 8.8.8.8 "*) echo Google ;;
+    *" 223.5.5.5 "*) echo AliDNS ;;
+    *) echo Custom ;;
+  esac
+}
+
+# Root does the writing: through doas on the terminal when there is one,
+# otherwise through omarchy-privileged, which opens one if doas needs a
+# password.
+require_root() {
+  local self
+  ((EUID == 0)) && return
+  self=$(command -v "$0")
+  if [[ -t 0 ]]; then
+    exec doas "$self" "$@"
+  else
+    exec omarchy-privileged "$self" "$@"
+  fi
+}
+
+write_servers() {
+  local name=$1
+  shift
+  {
+    echo "$MARK: $name. Run omarchy-dns DHCP to take the network's again."
+    printf 'nameserver %s\n' "$@"
+    echo "lookup file bind"
+  } >"$RESOLV_CONF.omarchy"
+  rcctl stop resolvd >/dev/null 2>&1 || true
+  rcctl disable resolvd >/dev/null
+  mv "$RESOLV_CONF.omarchy" "$RESOLV_CONF"
+}
+
+usage() {
+  echo "Usage: omarchy-dns [Cloudflare|Google|AliDNS|DHCP|Custom]" >&2
+}
+
+if (($# == 0)); then
+  current_dns_provider
+  exit 0
+fi
+
+if (($# > 1)) || ! provider=$(provider_from_arg "$1"); then
+  usage
+  exit 1
+fi
+
+if ((EUID != 0)) && [[ $provider == Custom ]]; then
+  echo "Configuring custom DNS servers..."
+  echo ""
+fi
+
+require_root "$provider"
+
+case "$provider" in
+  Cloudflare) write_servers Cloudflare 1.1.1.1 1.0.0.1 2606:4700:4700::1111 ;;
+  Google) write_servers Google 8.8.8.8 8.8.4.4 2001:4860:4860::8888 ;;
+  # OpenBSD's resolver takes three name servers at most.
+  AliDNS) write_servers AliDNS 223.5.5.5 223.6.6.6 2400:3200::1 ;;
+  DHCP)
+    # resolvd keeps the lines it did not write: take ours out first.
+    if grep -q "^$MARK" "$RESOLV_CONF" 2>/dev/null; then
+      echo "lookup file bind" >"$RESOLV_CONF"
+    fi
+    rcctl enable resolvd >/dev/null
+    rcctl restart resolvd >/dev/null
+    ;;
+  Custom)
+    echo "Enter your DNS servers (space-separated, e.g. '192.168.1.1 1.1.1.1'):"
+    read -r -a servers || servers=()
+    if ((${#servers[@]} == 0)); then
+      echo "Error: No DNS servers provided." >&2
+      exit 1
+    fi
+    for server in "${servers[@]}"; do
+      if [[ ! $server =~ ^[0-9A-Fa-f.:]+$ ]]; then
+        echo "Error: $server is not an IP address." >&2
+        exit 1
+      fi
+    done
+    write_servers Custom "${servers[@]:0:3}"
+    ;;
+esac

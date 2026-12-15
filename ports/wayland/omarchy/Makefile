@@ -91,12 +91,16 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # (omarchy-capture-screenshot); sound is PipeWire on sndiod
 # (omarchy-audio-session, omarchy-audio-output-volume,
 # omarchy-restart-audio); battery, lid, backlight and camera are apm(8)'s,
-# sensors, wsconsctl(8)'s and video(4)'s (omarchy-battery-*, omarchy-hw-*).
+# sensors, wsconsctl(8)'s and video(4)'s (omarchy-battery-*, omarchy-hw-*);
+# DNS is resolv.conf and resolvd's (omarchy-dns); the timezone is a link
+# from /etc/localtime (omarchy-menu-timezone).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
 			omarchy-battery-present omarchy-battery-status \
-			omarchy-capture-screenshot omarchy-hw-display \
+			omarchy-capture-screenshot omarchy-dns \
+			omarchy-hw-display \
 			omarchy-hw-laptop omarchy-hw-laptop-closed \
-			omarchy-hw-webcam omarchy-privileged \
+			omarchy-hw-webcam omarchy-menu-timezone \
+			omarchy-privileged \
 			omarchy-restart-audio omarchy-setup-keyboard \
 			omarchy-update omarchy-update-available
 
