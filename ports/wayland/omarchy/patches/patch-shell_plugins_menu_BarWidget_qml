@@ -1,0 +1,14 @@
+Index: shell/plugins/menu/BarWidget.qml
+--- shell/plugins/menu/BarWidget.qml.orig
++++ shell/plugins/menu/BarWidget.qml
+@@ -12,8 +12,9 @@ BarWidget {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
++    // OmakaseBSD's fugu (omakasebsd.ttf) in place of Omarchy's mark.
+     text: "\ue900"
+-    fontFamily: "omarchy"
++    fontFamily: "omakasebsd"
+     onPressed: function(button) {
+       if (!root.bar) return
+       if (button === Qt.RightButton) root.bar.run("xdg-terminal-exec")

@@ -61,6 +61,8 @@ libexec/omarchy/compat/uniq
 libexec/omarchy/compat/wc
 libexec/omarchy/compat/xargs
 libexec/omarchy/compat/xdg-terminal-exec
+@fontdir share/fonts/omakasebsd/
+share/fonts/omakasebsd/omakasebsd.ttf
 @fontdir share/fonts/omarchy/
 share/fonts/omarchy/omarchy.ttf
 share/omarchy/

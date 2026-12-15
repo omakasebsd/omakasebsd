@@ -13,6 +13,15 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy
 mkdir -p "$config" "$state/current" "$state/toggles" "$config/omarchy/themes"
 cp -Rn "$OMARCHY_PATH/config/." "$config/"
 
+# The logos of the About window and the screensaver, which the user may
+# change (Appearance > Branding): OmakaseBSD's fugu and wordmark, from the
+# package's icon.txt and logo.txt.
+mkdir -p "$config/omarchy/branding"
+[ -e "$config/omarchy/branding/about.txt" ] ||
+	cp "$OMARCHY_PATH/icon.txt" "$config/omarchy/branding/about.txt"
+[ -e "$config/omarchy/branding/screensaver.txt" ] ||
+	cp "$OMARCHY_PATH/logo.txt" "$config/omarchy/branding/screensaver.txt"
+
 if [ ! -s "$state/current/theme.name" ]; then
 	OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$(omarchy-theme-default)"
 fi

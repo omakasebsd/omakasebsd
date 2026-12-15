@@ -87,6 +87,16 @@ do-build:
 		s,/etc/pam.d/omarchy-lock-password,${LOCALBASE}/libexec/quickshell-bsdauth,g; \
 		close ARGV if eof;'
 	find ${WRKSRC} -name '*.orig' -delete
+# Where the desktop speaks about the system it is, it says OmakaseBSD, in
+# every language: the Update menu's entry, the bar's pending updates, the
+# cheat sheet's menu (whose binding a patch renames, which renames its
+# translations' key here) and the first-run tips. Learn > Omarchy, the link to
+# Omarchy's manual, keeps its name.
+	cd ${WRKSRC}/default/i18n && perl -0pi -e ' \
+	    s/("update\.omarchy":\s*\{\s*"label":\s*)"[^"]*"/$$1"OmakaseBSD"/; \
+	    s/^(\s*)"Omarchy menu":/$$1"OmakaseBSD menu":/m; \
+	    s/^(\s*"(?:OmakaseBSD menu|bar\.pendingUpdates|firstRun\.(?:agent|keybindings)Body|ownerSetup\.tip\.(?:menu|themes|update))":\s*"[^"\n]*?)Omarchy/$$1OmakaseBSD/mg;' \
+	    */*.json
 
 do-install:
 	${INSTALL_DATA_DIR} ${OMARCHY_DIR} ${COMPAT_DIR}
@@ -94,6 +104,14 @@ do-install:
 	${INSTALL_DATA_DIR} ${PREFIX}/share/fonts/omarchy
 	${INSTALL_DATA} ${WRKSRC}/default/fonts/omarchy/omarchy.ttf \
 	    ${PREFIX}/share/fonts/omarchy
+# OmakaseBSD's marks: its font, whose fugu at U+E900 the bar's menu button
+# and the drawn wallpapers use, and the fugu and wordmark as text in place
+# of Omarchy's for the About window and the terminal. All three are made
+# by artwork/font/build.py in OmakaseBSD's repository.
+	${INSTALL_DATA_DIR} ${PREFIX}/share/fonts/omakasebsd
+	${INSTALL_DATA} ${FILESDIR}/omakasebsd.ttf ${PREFIX}/share/fonts/omakasebsd
+	${INSTALL_DATA} ${FILESDIR}/omakasebsd-icon.txt ${OMARCHY_DIR}/icon.txt
+	${INSTALL_DATA} ${FILESDIR}/omakasebsd-logo.txt ${OMARCHY_DIR}/logo.txt
 .for t in ${GNU_COREUTILS}
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor

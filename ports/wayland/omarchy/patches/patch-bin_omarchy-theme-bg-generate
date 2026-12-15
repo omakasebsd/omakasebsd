@@ -1,6 +1,14 @@
+Index: bin/omarchy-theme-bg-generate
 --- bin/omarchy-theme-bg-generate.orig
 +++ bin/omarchy-theme-bg-generate
-@@ -7,6 +7,10 @@
+@@ -1,12 +1,19 @@
+ #!/bin/bash
+ 
+-# omarchy:summary=Draw a theme background from its colors and the Omarchy mark
++# omarchy:summary=Draw a theme background from its colors and the OmakaseBSD fugu
+ # omarchy:args=<theme-dir>
+ # omarchy:hidden=true
+ 
  # A theme with no backgrounds of its own, because omarchy-themes-backgrounds
  # isn't installed or the theme ships none, still gets one: the Omarchy mark in
  # the theme's accent, centered on its background color, as backgrounds/omarchy.png.
@@ -8,12 +16,17 @@
 +# OpenBSD: named for its two colors, so that the image of every theme has a
 +# path of its own. The shell keeps the image it shows by path, and with one
 +# name for all, it kept showing the old theme's after a switch.
++#
++# OmakaseBSD: the mark is OmakaseBSD's fugu, U+E900 of its own font
++# (omakasebsd.ttf), in place of Omarchy's; the name tells the two apart.
  
  theme=${1:?Usage: omarchy-theme-bg-generate <theme-dir>}
  
-@@ -20,4 +24,4 @@
+@@ -19,5 +26,5 @@ fi
+ 
  mkdir -p "$theme/backgrounds"
  magick -size 3840x2160 "xc:$background" \
-   -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
+-  -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
 -  "$theme/backgrounds/omarchy.png"
-+  "$theme/backgrounds/omarchy-${background#\#}-${accent#\#}.png"
++  -font omakasebsd -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
++  "$theme/backgrounds/omakasebsd-${background#\#}-${accent#\#}.png"

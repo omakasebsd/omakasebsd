@@ -1,0 +1,19 @@
+Index: default/hypr/bindings/utilities.lua
+--- default/hypr/bindings/utilities.lua.orig
++++ default/hypr/bindings/utilities.lua
+@@ -1,13 +1,13 @@
+ local keyboard = require("default.hypr.keyboard")
+ 
+-o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
++o.bind("SUPER + SPACE", "OmakaseBSD menu", { menu = "root" })
+ o.bind("SUPER + ALT + SPACE", "Apps", { ipc = "omarchy.dock.apps" })
+ o.bind("SUPER + D", "Agent dialogue", "omarchy-voice toggle")
+ o.bind("SUPER + CTRL + E", "Emojis", { panel = "omarchy.emojis" })
+ o.bind("SUPER + CTRL + C", "Capture menu", { menu = "capture" })
+ o.bind("SUPER + CTRL + O", "Toggle menu", { menu = "toggle" })
+ o.bind("SUPER + CTRL + H", "Hardware menu", { menu = "hardware" })
+-o.bind("SUPER + SHIFT + code:201", "Omarchy menu", { menu = "root" })
++o.bind("SUPER + SHIFT + code:201", "OmakaseBSD menu", { menu = "root" })
+ o.bind("SUPER + ESCAPE", "System menu", { menu = "system" })
+ o.bind("XF86PowerOff", "Power menu", { menu = "system" }, { locked = true })
+ o.bind("SUPER + K", "Keybindings", { menu = "learn.keybindings" })

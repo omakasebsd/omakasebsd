@@ -1,6 +1,24 @@
+Index: default/omarchy/omarchy-menu.jsonc
 --- default/omarchy/omarchy-menu.jsonc.orig
 +++ default/omarchy/omarchy-menu.jsonc
-@@ -210,6 +210,8 @@
+@@ -51,6 +51,7 @@
+ 
+   // Learn
+   "learn.keybindings": {"icon":"","label":"Keybindings","action":"omarchy-shell shell summon omarchy.menu '{\"mode\":\"keybindings\"}'"},
++  "learn.omakasebsd": {"icon":"","iconFont":"omakasebsd","label":"OmakaseBSD","action":"omarchy-launch-browser https://omakasebsd.org/"},
+   "learn.omarchy": {"icon":"","label":"Omarchy","action":"omarchy-launch-manual"},
+   "learn.hyprland": {"icon":"","label":"Hyprland","action":"omarchy-launch-webapp 'https://wiki.hypr.land/'"},
+   "learn.herdr-keybindings": {"icon":"","label":"Herdr","action":"omarchy-menu-herdr-keybindings"},
+@@ -122,7 +123,7 @@
+   "appearance.voice-effect": {"icon":"󰍬","label":"Voice Effect"},
+   "appearance.voice-effect.halo": {"icon":"󰍬","label":"Eclipse Halo","checked":"[[ \"$(omarchy-voice effect --current)\" == \"halo\" ]]","action":"omarchy-voice effect halo"},
+   "appearance.voice-effect.ribbons": {"icon":"󰍬","label":"Harmonic Ribbons","checked":"[[ \"$(omarchy-voice effect --current)\" == \"ribbons\" ]]","action":"omarchy-voice effect ribbons"},
+-  "appearance.branding": {"icon":"","iconFont":"omarchy","label":"Branding"},
++  "appearance.branding": {"icon":"","iconFont":"omakasebsd","label":"Branding"},
+   "appearance.branding.screensaver": {"icon":"󱄄","label":"Screensaver"},
+   "appearance.branding.about": {"icon":"","label":"About"},
+   "appearance.branding.about.text": {"icon":"","label":"Edit Text","action":"omarchy-branding-about text"},
+@@ -210,6 +211,8 @@
    "setup.default.voice": {"icon":"󰍬","label":"Voice","title":"Default Voice"},
    "setup.default.voice.woman": {"icon":"󰍬","label":"Woman","checked":"[[ \"$(omarchy-voice voice --current)\" == \"woman\" ]]","action":"omarchy-voice voice woman"},
    "setup.default.voice.man": {"icon":"󰍬","label":"Man","checked":"[[ \"$(omarchy-voice voice --current)\" == \"man\" ]]","action":"omarchy-voice voice man"},
@@ -9,3 +27,12 @@
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
+@@ -517,7 +520,7 @@
+   "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
+ 
+   // Update
+-  "update.omarchy": {"icon":"","iconFont":"omarchy","label":"Omarchy","important":true,"action":"omarchy-launch-floating-terminal-with-presentation omarchy-update"},
++  "update.omarchy": {"icon":"","iconFont":"omakasebsd","label":"OmakaseBSD","important":true,"action":"omarchy-launch-floating-terminal-with-presentation omarchy-update"},
+   "update.channel": {"icon":"󰔫","label":"Channel"},
+   "update.kernel": {"icon":"","label":"Kernel","when":"(( $(omarchy-kernel list | wc -l) > 1 ))","provider":"kernels"},
+   "update.config": {"icon":"","label":"Config","title":"Reset to default"},
