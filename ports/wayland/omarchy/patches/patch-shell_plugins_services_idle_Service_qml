@@ -1,0 +1,15 @@
+Index: shell/plugins/services/idle/Service.qml
+--- shell/plugins/services/idle/Service.qml.orig
++++ shell/plugins/services/idle/Service.qml
+@@ -18,7 +18,10 @@ Item {
+   readonly property int defaultLockSeconds: 300
+   readonly property var idleConfig: shell && shell.shellConfig && shell.shellConfig.idle
+     ? shell.shellConfig.idle : (shell && shell.idleConfig ? shell.idleConfig : ({}))
+-  readonly property int screensaverTimeoutSeconds: secondsFromConfig(idleConfig.screensaver, defaultScreensaverSeconds)
++  // OmakaseBSD: no screensaver comes on when idle, whatever shell.json
++  // says; the screen still locks on its own timer. The screensaver's art
++  // stays in the package.
++  readonly property int screensaverTimeoutSeconds: 0
+   readonly property int lockTimeoutSeconds: secondsFromConfig(idleConfig.lock, defaultLockSeconds)
+   readonly property bool screensaverEnabled: screensaverTimeoutSeconds > 0
+   readonly property bool lockEnabled: lockTimeoutSeconds > 0

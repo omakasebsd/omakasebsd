@@ -1,13 +1,22 @@
 Index: config/omarchy/shell.json
 --- config/omarchy/shell.json.orig
 +++ config/omarchy/shell.json
-@@ -54,9 +54,6 @@
-           "id": "omarchy.agents"
+@@ -1,7 +1,7 @@
+ {
+   "version": 1,
+   "idle": {
+-    "screensaver": 150,
++    "screensaver": 0,
+     "lock": 300
+   },
+   "bar": {
+@@ -52,9 +52,6 @@
          },
          {
--          "id": "omarchy.bluetooth"
+           "id": "omarchy.agents"
 -        },
 -        {
-           "id": "omarchy.mv7plus"
+-          "id": "omarchy.bluetooth"
          },
          {
+           "id": "omarchy.mv7plus"
