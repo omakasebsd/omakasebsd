@@ -23,13 +23,18 @@ so that a frame is a whole number of 16K pages: QEMU 11's hvf
 accelerator on Apple Silicon aborts in hv_vm_protect() when the
 dirty-tracked framebuffer is not.
 
-The driver allows dumb buffers on its render node, where Mesa's
-kms_swrast looks for them. Enabled in the arm64 GENERIC kernel.
+The driver lets a file opened on its render node use the dumb buffer
+ioctls, where Mesa's kms_swrast looks for them, without changing
+drm(4): such a file gets a minor of its own that drm(4) treats as
+neither a render nor a primary client (see bochsdrm_open()). So the
+Try kernel only adds files and configuration lines to OpenBSD's, and
+OpenBSD's kernel errata objects fit it. Enabled in the arm64 GENERIC
+kernel.
 ---
  sys/arch/arm64/conf/GENERIC      |    3 +
- sys/dev/pci/drm/bochs/bochsdrm.c | 1005 ++++++++++++++++++++++++++++++
+ sys/dev/pci/drm/bochs/bochsdrm.c | 1030 ++++++++++++++++++++++++++++++
  sys/dev/pci/drm/files.drm        |    4 +
- 3 files changed, 1012 insertions(+)
+ 3 files changed, 1037 insertions(+)
  create mode 100644 sys/dev/pci/drm/bochs/bochsdrm.c
 
 diff --git a/sys/arch/arm64/conf/GENERIC b/sys/arch/arm64/conf/GENERIC
@@ -48,10 +53,10 @@ index d0e34fe..e75710d 100644
  gpiocharger*	at fdt?
 diff --git a/sys/dev/pci/drm/bochs/bochsdrm.c b/sys/dev/pci/drm/bochs/bochsdrm.c
 new file mode 100644
-index 0000000..c4e8c57
+index 0000000..5c92adf
 --- /dev/null
 +++ b/sys/dev/pci/drm/bochs/bochsdrm.c
-@@ -0,0 +1,1005 @@
+@@ -0,0 +1,1030 @@
 +/*	$OpenBSD$	*/
 +/*
 + * Copyright (c) 2026 OmakaseBSD
@@ -114,6 +119,7 @@ index 0000000..c4e8c57
 +#include <drm/drm_drv.h>
 +#include <drm/drm_edid.h>
 +#include <drm/drm_fb_helper.h>
++#include <drm/drm_file.h>
 +#include <drm/drm_fbdev_dma.h>
 +#include <drm/drm_fourcc.h>
 +#include <drm/drm_framebuffer.h>
@@ -194,6 +200,8 @@ index 0000000..c4e8c57
 +	void			*sc_switchcbarg;
 +	void			*sc_switchcookie;
 +	struct task		sc_switchtask;
++
++	struct drm_minor	sc_render_minor; /* see bochsdrm_open() */
 +};
 +
 +#define to_bochsdrm(ddev) \
@@ -203,6 +211,7 @@ index 0000000..c4e8c57
 +int	bochsdrm_match(struct device *, void *, void *);
 +void	bochsdrm_attach(struct device *, struct device *, void *);
 +void	bochsdrm_attachhook(struct device *);
++int	bochsdrm_open(struct drm_device *, struct drm_file *);
 +
 +const struct cfattach bochsdrm_ca = {
 +	sizeof(struct bochsdrm_softc), bochsdrm_match, bochsdrm_attach
@@ -680,15 +689,36 @@ index 0000000..c4e8c57
 +	.atomic_commit = drm_atomic_helper_commit,
 +};
 +
++/*
++ * Compositors that look for a render node (wlroots, aquamarine, Hyprland)
++ * get llvmpipe through Mesa's kms_swrast on it, which renders into dumb
++ * buffers; but drm(4) refuses the dumb buffer ioctls on a render node.
++ * Instead of changing drm(4), a file opened on bochsdrm's render node is
++ * given a minor of its own of type DRM_MINOR_CONTROL: drm(4) then treats
++ * it as neither a render client nor a primary one. It may use the ioctls
++ * that need no master (the dumb buffer ones among them), not those that
++ * need DRM_MASTER or authentication, and it never becomes the master,
++ * which drmopen() makes only of a primary client after this hook.
++ */
++int
++bochsdrm_open(struct drm_device *ddev, struct drm_file *file)
++{
++	struct bochsdrm_softc *sc = to_bochsdrm(ddev);
++
++	if (!drm_is_render_client(file))
++		return 0;
++	if (sc->sc_render_minor.dev == NULL) {
++		sc->sc_render_minor = *file->minor;
++		sc->sc_render_minor.type = DRM_MINOR_CONTROL;
++	}
++	file->minor = &sc->sc_render_minor;
++	return 0;
++}
++
 +static struct drm_driver bochsdrm_driver = {
-+	/*
-+	 * A render node, on which the dumb buffer ioctls are allowed, so
-+	 * that compositors that look for one (wlroots, aquamarine,
-+	 * Hyprland) get llvmpipe through Mesa's kms_swrast on it.
-+	 */
 +	.driver_features = DRIVER_GEM | DRIVER_MODESET | DRIVER_ATOMIC |
 +	    DRIVER_RENDER,
-+	.dumb_render_allow = true,
++	.open = bochsdrm_open,
 +	.dumb_create = bochsdrm_dumb_create,
 +	.gem_fault = bochsdrm_gem_fault,
 +	DRM_FBDEV_DMA_DRIVER_OPS,
