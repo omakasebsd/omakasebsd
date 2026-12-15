@@ -3,7 +3,7 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node and the Zingod indexer for light wallets.
+node, the Zingod indexer for light wallets and Hermes Agent.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ node and the Zingod indexer for light wallets.
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
 | `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
+| `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -163,6 +164,27 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the package readme has `zakurad`'s RPC on loopback without cookie
   authentication. A login class raises its open-file limit to 4096: it
   refuses to start below 1280. User and group `_zingod`, ID 989.
+- `devel/hermes-agent` is Hermes Agent from Nous Research, which neither
+  OpenBSD nor any other port has. Upstream runs it from its source tree
+  and builds no wheels outside Nix, so the port installs the tree under
+  `libexec/hermes-agent` with a venv over the system's site-packages
+  (Hermes guards the prefix of its interpreter against deletion; in its
+  own venv that is not all of `/usr/local`). The modules come from the
+  ports tree of 8.0, Python 3.14 included; Hermes' own installs of missing
+  ones are switched off. One patch: the gateway, which every chat runs
+  through, is started unmanaged on OpenBSD, as on Termux, instead of
+  refusing the platform. `hermes update` says that pkg_add updates it.
+  It builds, packages and installs on amd64, and `portcheck` is clean.
+  Tested with a fake OpenAI-compatible server: a one-shot `hermes chat
+  -q` and the interactive CLI run a tool call (`terminal`) and answer;
+  the gateway exits when idle. Not included: the web dashboard and the
+  Ink TUI, which need a Node.js build, the provider extras whose modules
+  8.0 lacks (anthropic, exa, firecrawl, fal, edge-tts, acp, mcp 2.x),
+  the browser tools and NeMo Relay. Python's hashlib has no scrypt with
+  LibreSSL, so the dashboard's password plugin does not load, and
+  truststore falls back to OpenSSL's trust paths, which are the system's
+  on OpenBSD. 8.0 has urllib3 1.26 and pydantic 2.12, where Hermes pins
+  newer ones.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

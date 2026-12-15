@@ -1,0 +1,17 @@
+#!${TRUEPREFIX}/libexec/hermes-agent/venv/bin/python3 -P
+#
+# Hermes' command, in its venv, where Hermes expects it. -P keeps the
+# directory of the command off sys.path; hermes-agent.pth in the venv puts
+# ${TRUEPREFIX}/libexec/hermes-agent first.
+#
+# The modules come from packages, so Hermes must not install missing ones
+# itself.
+
+import os
+import sys
+
+os.environ.setdefault("HERMES_DISABLE_LAZY_INSTALLS", "1")
+
+from hermes_cli.main import main
+
+sys.exit(main())

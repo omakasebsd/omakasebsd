@@ -1,0 +1,8 @@
+Hermes Agent is an AI agent from Nous Research that runs in the terminal.
+It works with models from many providers through OpenAI-compatible APIs,
+runs tools on the machine (shell, files, web, browser), schedules jobs,
+and keeps memory and skills that it writes and improves from experience.
+
+This package has the command line interface. The web dashboard and the
+Ink TUI, which need a Node.js build, and the provider extras whose
+Python modules OpenBSD does not have are not included.

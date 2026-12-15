@@ -1,0 +1,13 @@
+Index: hermes_cli/gateway_runtime_service.py
+--- hermes_cli/gateway_runtime_service.py.orig
++++ hermes_cli/gateway_runtime_service.py
+@@ -319,6 +319,9 @@ def discover_existing_gateway_service(home: Path, *, d
+ 
+     backend = _s6 if _s6_running() else {"linux": _systemd, "darwin": _launchd, "win32": _windows,
+                                          "android": _no_supervisor}.get(sys.platform)
++    if backend is None and sys.platform.startswith("openbsd"):
++        # OpenBSD: no service manager Hermes knows, so an unmanaged detached start like Termux
++        backend = _no_supervisor
+     if backend is None:
+         raise RuntimeStartError("unsupported_supervisor_platform")
+     try:

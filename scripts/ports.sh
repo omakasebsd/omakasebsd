@@ -44,7 +44,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprgraphics wayland/hyprwire wayland/aquamarine
     wayland/hyprtoolkit wayland/hyprland-guiutils wayland/hyprland
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
-    net/zakura net/zingod"
+    net/zakura net/zingod devel/hermes-agent"
 
 # Packages the ports above need to build or to run. What is missing here is
 # built from the ports tree instead, which works but takes longer. unzip--
@@ -57,7 +57,15 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
-    qt6-qtwayland vulkan-headers xdg-utils firefox rust protobuf zstd"
+    qt6-qtwayland vulkan-headers xdg-utils firefox rust protobuf zstd
+    py3-Pillow py3-aiohttp py3-certifi py3-croniter py3-cryptography
+    py3-defusedxml py3-dotenv py3-fastapi py3-httptools py3-httpx py3-jinja2
+    py3-jsonschema py3-jwt py3-markdown py3-mutagen py3-openai py3-packaging
+    py3-pathspec py3-prompt_toolkit py3-psutil py3-ptyprocess py3-pydantic
+    py3-python-multipart py3-qrcode py3-requests py3-rich py3-ruamel.yaml
+    py3-ruamel.yaml.clib py3-setproctitle py3-snowballstemmer py3-socks
+    py3-starlette py3-tiktoken py3-tomli_w py3-truststore py3-urllib3
+    py3-uvicorn py3-uvloop py3-wcwidth py3-websockets ripgrep"
 
 step() {
 	echo "=== $(date +%H:%M:%S) $*"
