@@ -198,6 +198,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Update > Hardware > Audio restarts sndiod (through doas) and PipeWire.
   What Omarchy does with `pactl`, PulseAudio's, such as switching outputs
   and speaker tunings, does not work; sndiod has one device at a time.
+- Battery, lid, backlight and camera are found OpenBSD's way: apm(8) and
+  acpibat(4)'s sensors for the power panel's battery line, acpibtn(4)'s
+  lid sensor, wsconsctl(8)'s `display.brightness` for the brightness keys
+  (through a `brightnessctl` stand-in), and a video(4) device the user may
+  open. The bar's battery comes from UPower, which is not installed, and
+  does not show yet.
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything

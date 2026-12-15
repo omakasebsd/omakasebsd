@@ -1,0 +1,9 @@
+#!/bin/sh
+# omarchy:summary=Check whether a webcam is available
+#
+# OpenBSD's: a video(4) device the user may open. They belong to root
+# until given to the user (fbtab(5), or chown). Omarchy's asks udev.
+for device in /dev/video[0-9]*; do
+	[ -c "$device" ] && [ -r "$device" ] && [ -w "$device" ] && exit 0
+done
+exit 1

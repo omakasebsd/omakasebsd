@@ -1,0 +1,10 @@
+#!/bin/sh
+# omarchy:summary=Returns true if a battery is present on the system.
+#
+# OpenBSD's: apm(8) -b says 0 to 3 for a battery (high, low, critical,
+# charging), 4 for none and 255 when it does not know. Omarchy's looks in
+# /sys/class/power_supply.
+case $(apm -b 2>/dev/null) in
+[0-3]) exit 0 ;;
+esac
+exit 1

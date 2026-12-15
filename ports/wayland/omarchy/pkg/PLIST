@@ -6,6 +6,7 @@ libexec/omarchy/compat/
 libexec/omarchy/compat/awk
 libexec/omarchy/compat/base64
 libexec/omarchy/compat/basename
+libexec/omarchy/compat/brightnessctl
 libexec/omarchy/compat/busctl
 libexec/omarchy/compat/cat
 libexec/omarchy/compat/chmod

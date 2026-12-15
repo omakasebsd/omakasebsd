@@ -1,0 +1,7 @@
+#!/bin/sh
+# omarchy:summary=Returns true when running on a laptop (has a lid or laptop chassis).
+#
+# OpenBSD's: a lid, which acpibtn(4) reports as a sensor, or a battery.
+# Omarchy's looks in /proc/acpi and /sys.
+sysctl -n hw.sensors 2>/dev/null | grep -q '(lid open)' && exit 0
+omarchy-battery-present

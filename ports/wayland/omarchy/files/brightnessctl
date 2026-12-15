@@ -1,0 +1,78 @@
+#!${LOCALBASE}/bin/bash
+# brightnessctl(1) for Omarchy's scripts, on OpenBSD's display brightness:
+# wsconsctl(8)'s display.brightness, a percentage, which a laptop's panel
+# has when its driver controls the backlight. Its one device is named
+# wsdisplay0 (omarchy-hw-display). wsconsctl opens /dev/ttyC0, which login
+# gives to the user logged in on the console.
+#
+# Takes -d/--device, -m/--machine-readable, -q/--quiet and the commands
+# get, max, info and set (N, N%, +N%, N%-).
+
+device= machine=0 quiet=0
+while (($#)); do
+  case $1 in
+    -d) device=$2; shift 2 ;;
+    --device=*) device=${1#*=}; shift ;;
+    -m | --machine-readable) machine=1; shift ;;
+    -q | --quiet) quiet=1; shift ;;
+    -*) shift ;;
+    *) break ;;
+  esac
+done
+command=${1:-info}
+
+if [[ -n $device && $device != wsdisplay0 ]]; then
+  echo "brightnessctl: device '$device' not found" >&2
+  exit 1
+fi
+device=wsdisplay0
+
+read_percent() {
+  local value
+  value=$(wsconsctl -n display.brightness 2>/dev/null) || return 1
+  value=${value%\%}
+  value=${value%%.*}
+  [[ $value =~ ^[0-9]+$ ]] || return 1
+  percent=$value
+}
+
+if ! read_percent; then
+  echo "brightnessctl: no display brightness to control" >&2
+  exit 1
+fi
+
+case $command in
+  get) echo "$percent"; exit 0 ;;
+  max) echo 100; exit 0 ;;
+  info) ;;
+  set)
+    value=${2:-}
+    if [[ $value =~ ^\+([0-9]+)%?$ ]]; then
+      target=$((percent + BASH_REMATCH[1]))
+    elif [[ $value =~ ^([0-9]+)%?-$ ]]; then
+      target=$((percent - BASH_REMATCH[1]))
+    elif [[ $value =~ ^([0-9]+)%?$ ]]; then
+      target=${BASH_REMATCH[1]}
+    else
+      echo "brightnessctl: invalid value '$value'" >&2
+      exit 1
+    fi
+    ((target < 0)) && target=0
+    ((target > 100)) && target=100
+    wsconsctl display.brightness="$target" >/dev/null || exit 1
+    read_percent || percent=$target
+    ;;
+  *)
+    echo "brightnessctl: '$command' is not supported on OpenBSD" >&2
+    exit 1
+    ;;
+esac
+
+((quiet)) && exit 0
+if ((machine)); then
+  echo "$device,backlight,$percent,$percent%,100"
+else
+  echo "Device '$device' of class 'backlight':"
+  echo "	Current brightness: $percent ($percent%)"
+  echo "	Max brightness: 100"
+fi

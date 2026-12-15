@@ -1,0 +1,8 @@
+#!/bin/sh
+# omarchy:summary=Print the backlight device for the built-in display
+#
+# OpenBSD's: the display's brightness is wsconsctl's display.brightness,
+# which brightnessctl, a stand-in, calls wsdisplay0. Omarchy's looks in
+# /sys/class/backlight.
+wsconsctl -n display.brightness >/dev/null 2>&1 || exit 1
+echo wsdisplay0

@@ -1,0 +1,5 @@
+#!/bin/sh
+# omarchy:summary=Returns true when the laptop lid is closed.
+#
+# OpenBSD's: acpibtn(4)'s lid sensor reads Off when the lid is closed.
+sysctl hw.sensors 2>/dev/null | grep -q '=Off (lid open)'

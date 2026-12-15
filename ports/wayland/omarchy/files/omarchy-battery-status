@@ -1,0 +1,108 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Returns a formatted battery status string with percentage and power draw/charge.
+# omarchy:args=[--shell]
+#
+# OpenBSD's: the charge, the AC adapter and the time left are apm(8)'s, the
+# draw and the capacities those acpibat(4) reports as sensors. Omarchy's
+# asks UPower and reads /sys; charge limits and sleep statistics, which it
+# also shows, are not here.
+
+shell_output=false
+case "${1:-}" in
+  "") ;;
+  --shell) shell_output=true ;;
+  *)
+    echo "Usage: omarchy-battery-status [--shell]" >&2
+    exit 2
+    ;;
+esac
+
+battery=$(apm -b 2>/dev/null)
+[[ $battery =~ ^[0-3]$ ]] || exit 0
+
+percentage=$(apm -l 2>/dev/null)
+[[ $percentage =~ ^[0-9]+$ ]] || exit 0
+ac=$(apm -a 2>/dev/null)
+minutes=$(apm -m 2>/dev/null)
+[[ $minutes =~ ^[0-9]+$ ]] || minutes=""
+
+if [[ $battery == 3 ]]; then
+  state=charging
+elif [[ $ac == 1 ]]; then
+  if ((percentage >= 99)); then state=fully-charged; else state=pending-charge; fi
+else
+  state=discharging
+fi
+
+# The first battery's sensors: "hw.sensors.acpibat0.watthour0=50.00 Wh
+# (last full capacity)", "...power0=9.80 W (rate)", or a rate in amperes and
+# the voltage.
+sensors=$(sysctl hw.sensors 2>/dev/null | grep '^hw\.sensors\.acpibat0\.')
+sensor() {
+  awk -v what="$1" 'index($0, "(" what ")") { sub(/^[^=]*=/, ""); print $1 + 0; exit }' <<<"$sensors"
+}
+full=$(sensor "last full capacity")
+design=$(sensor "design capacity")
+rate=$(sensor "rate")
+if [[ -n $rate ]] && grep -q 'current[0-9]*=.*(rate)' <<<"$sensors"; then
+  volts=$(sensor "current voltage")
+  rate=$(awk -v a="$rate" -v v="${volts:-0}" 'BEGIN { print a * v }')
+fi
+power_rate=$(awk -v r="${rate:-0}" 'BEGIN { s = sprintf("%.1f", r); sub(/\.0$/, "", s); print s }')
+capacity=$(awk -v f="${full:-0}" 'BEGIN { printf "%d", f }')
+
+format_duration() {
+  local m=$1
+  if [[ -z $m ]] || ((m <= 0)); then
+    return
+  elif ((m < 60)); then
+    omarchy-i18n battery.durationMinutes "$m"
+  elif ((m % 60 == 0)); then
+    omarchy-i18n battery.durationHours "$((m / 60))"
+  else
+    omarchy-i18n battery.durationHoursMinutes "$((m / 60))" "$((m % 60))"
+  fi
+}
+time_remaining=""
+[[ $state == discharging ]] && time_remaining=$(format_duration "$minutes")
+
+if [[ $shell_output == true ]]; then
+  printf 'percentage\t%s\n' "${percentage}%"
+  printf 'state\t%s\n' "$state"
+  printf 'rate\t%s\n' "${power_rate}W"
+  printf 'size\t%s\n' "${capacity}Wh"
+  printf 'time\t%s\n' "$time_remaining"
+  health=$(awk -v f="${full:-0}" -v d="${design:-0}" 'BEGIN {
+    if (f <= 0 || d <= 0) exit
+    p = f / d * 100; if (p > 100) p = 100
+    printf "%d", int(p + 0.5) }')
+  [[ -n $health ]] && printf 'health\t%s\n' "${health}%"
+  printf 'limit_supported\t0\n'
+  exit 0
+fi
+
+parts=("$(omarchy-i18n battery.statusLabel "$percentage")")
+if [[ $state == fully-charged ]]; then
+  parts+=("$(omarchy-i18n battery.fullyCharged)")
+elif [[ -n $time_remaining ]]; then
+  parts+=("$(omarchy-i18n battery.timeLeft "$time_remaining")")
+fi
+capacity_reading=""
+((capacity > 0)) && capacity_reading="$(omarchy-i18n --number "$capacity")Wh"
+if [[ $state == discharging || $state == charging ]] && [[ $power_rate != 0 ]]; then
+  if [[ $state == charging ]]; then
+    draw=" $(omarchy-i18n --number "$power_rate")W"
+  else
+    draw=" $(omarchy-i18n --number "$power_rate")W"
+  fi
+  [[ -n $capacity_reading ]] && draw+=" / $capacity_reading"
+  parts+=("$draw")
+elif [[ -n $capacity_reading ]]; then
+  parts+=("$capacity_reading")
+fi
+line=${parts[0]}
+for part in "${parts[@]:1}"; do
+  line+="  ·  $part"
+done
+echo "$line"

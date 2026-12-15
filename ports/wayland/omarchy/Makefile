@@ -90,9 +90,13 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # (omarchy-setup-keyboard); screenshots are taken with grim
 # (omarchy-capture-screenshot); sound is PipeWire on sndiod
 # (omarchy-audio-session, omarchy-audio-output-volume,
-# omarchy-restart-audio).
+# omarchy-restart-audio); battery, lid, backlight and camera are apm(8)'s,
+# sensors, wsconsctl(8)'s and video(4)'s (omarchy-battery-*, omarchy-hw-*).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
-			omarchy-capture-screenshot omarchy-privileged \
+			omarchy-battery-present omarchy-battery-status \
+			omarchy-capture-screenshot omarchy-hw-display \
+			omarchy-hw-laptop omarchy-hw-laptop-closed \
+			omarchy-hw-webcam omarchy-privileged \
 			omarchy-restart-audio omarchy-setup-keyboard \
 			omarchy-update omarchy-update-available
 
@@ -159,7 +163,7 @@ do-install:
 .for t in awk find grep sed xargs
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor
-.for f in busctl gum ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
+.for f in brightnessctl busctl gum ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
 .endfor
 .for f in start-omarchy omarchy-setup-user
