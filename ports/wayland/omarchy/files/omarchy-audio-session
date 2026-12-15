@@ -1,0 +1,32 @@
+#!/bin/sh
+# Sound for the session: PipeWire, with its sndio plugin, which makes a sink
+# and a source of sndiod(8)'s default device, and WirePlumber, which picks
+# them as the defaults. The shell's volume, the audio panel and the volume
+# keys work on these. On Linux systemd starts both for the user.
+#
+# PipeWire is started again when it ends, which is how omarchy-restart-audio
+# restarts it. Both end with this script.
+
+pw= wp=
+end_session() {
+	trap - EXIT INT TERM HUP
+	kill $wp $pw 2>/dev/null
+	exit 0
+}
+trap end_session EXIT INT TERM HUP
+
+socket=${XDG_RUNTIME_DIR:?}/pipewire-0
+while :; do
+	pipewire & pw=$!
+	i=0
+	while [ ! -S "$socket" ] && [ $i -lt 50 ] && kill -0 $pw 2>/dev/null; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	wireplumber & wp=$!
+	wait $pw
+	kill $wp 2>/dev/null
+	wait $wp
+	pw= wp=
+	sleep 2
+done

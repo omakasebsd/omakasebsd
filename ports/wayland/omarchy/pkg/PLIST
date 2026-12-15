@@ -218,6 +218,7 @@ share/omarchy/bin/omarchy-audio-output-set-default
 share/omarchy/bin/omarchy-audio-output-sink
 share/omarchy/bin/omarchy-audio-output-switch
 share/omarchy/bin/omarchy-audio-output-volume
+share/omarchy/bin/omarchy-audio-session
 share/omarchy/bin/omarchy-audio-sink-availability
 share/omarchy/bin/omarchy-audio-source-switch
 share/omarchy/bin/omarchy-audio-tuning

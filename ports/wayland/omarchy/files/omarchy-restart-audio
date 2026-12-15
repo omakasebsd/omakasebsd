@@ -1,0 +1,34 @@
+#!/bin/sh
+# omarchy:summary=Restart sndiod and PipeWire.
+# omarchy:examples=omarchy restart audio | omarchy-restart-audio
+#
+# OpenBSD's own: sound is sndiod(8), and the session's PipeWire plays to it
+# (omarchy-audio-session). Omarchy's restarts PipeWire's systemd units and
+# resets stuck USB devices through /sys.
+
+uid=$(id -u)
+
+echo "Restarting sndiod, OpenBSD's audio server..."
+if [ "$uid" -eq 0 ]; then
+	rcctl restart sndiod
+else
+	doas rcctl restart sndiod
+fi
+
+echo
+echo "Restarting PipeWire..."
+if pgrep -U "$uid" -f 'omarchy-audio-session' >/dev/null; then
+	# omarchy-audio-session starts it again.
+	pkill -U "$uid" -x pipewire
+else
+	setsid omarchy-audio-session >/dev/null 2>&1 &
+fi
+sleep 3
+
+echo
+echo "Audio status:"
+echo
+if ! timeout 5 wpctl status 2>/dev/null | sed -n '/^Audio/,/^$/p'; then
+	echo "PipeWire is not responding."
+	exit 1
+fi

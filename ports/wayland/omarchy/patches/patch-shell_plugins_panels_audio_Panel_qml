@@ -1,0 +1,15 @@
+Index: shell/plugins/panels/audio/Panel.qml
+--- shell/plugins/panels/audio/Panel.qml.orig
++++ shell/plugins/panels/audio/Panel.qml
+@@ -163,9 +163,9 @@ Panel {
+     volumeSinkGeneration++
+     // A hardware output (ALSA or Bluetooth) is its own volume sink, as
+     // omarchy-audio-output-sink reports without looking further, so only a DSP
+-    // sink needs the script.
++    // sink needs the script. sndio's sink, on OpenBSD, is a hardware output.
+     var name = sink ? String(sink.name) : ""
+-    if (name.indexOf("alsa_output.") === 0 || name.indexOf("bluez_output.") === 0) {
++    if (name.indexOf("alsa_output.") === 0 || name.indexOf("bluez_output.") === 0 || name.indexOf("sndio-") === 0) {
+       volumeSinkName = name
+       return
+     }

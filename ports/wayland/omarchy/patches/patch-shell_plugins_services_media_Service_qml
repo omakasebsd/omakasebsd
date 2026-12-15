@@ -1,0 +1,15 @@
+Index: shell/plugins/services/media/Service.qml
+--- shell/plugins/services/media/Service.qml.orig
++++ shell/plugins/services/media/Service.qml
+@@ -446,8 +446,10 @@ Item {
+   // volume and OSD. That script resolves a DSP sink through to the physical
+   // An ALSA or Bluetooth sink is its own physical sink, so keys act here; any
+   // other default sink (such as a DSP filter-chain) falls back to the script.
++  // On OpenBSD the output is the sink PipeWire's sndio plugin makes of
++  // sndiod's device, sndio-sink, a physical sink too.
+   readonly property var defaultSink: Pipewire.defaultAudioSink
+-  readonly property var volumeSink: defaultSink && (String(defaultSink.name).indexOf("alsa_output.") === 0 || String(defaultSink.name).indexOf("bluez_output.") === 0) ? defaultSink : null
++  readonly property var volumeSink: defaultSink && (String(defaultSink.name).indexOf("alsa_output.") === 0 || String(defaultSink.name).indexOf("bluez_output.") === 0 || String(defaultSink.name).indexOf("sndio-") === 0) ? defaultSink : null
+   property double lastMuteToggle: 0
+ 
+   // Returns false when the default sink is not one to control here, so the

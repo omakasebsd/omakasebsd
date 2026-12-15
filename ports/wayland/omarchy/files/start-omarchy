@@ -86,5 +86,10 @@ fi
 
 # GTK's light or dark mode follows the theme. Changing the theme sets it,
 # but the first theme was set before there was a session bus to set it on.
-exec dbus-run-session -- sh -c 'omarchy-theme-set-gnome; exec start-hyprland "$@"' \
-    start-omarchy "$@"
+# Sound, PipeWire on sndiod, runs as long as Hyprland does.
+exec dbus-run-session -- sh -c 'omarchy-audio-session & audio=$!
+omarchy-theme-set-gnome
+start-hyprland "$@"
+status=$?
+kill $audio
+exit $status' start-omarchy "$@"

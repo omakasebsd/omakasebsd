@@ -30,7 +30,8 @@ MODPY_BUILDDEP =	No
 # picks, and go to the clipboard with wl-copy, as do picked emoji and
 # clipboard history. fzf is the pickers of Omarchy's terminal scripts, and
 # fastfetch is the About window. Themes, icons and shell plugins are
-# installed with git clone.
+# installed with git clone. Sound is PipeWire, which plays to sndiod, and
+# WirePlumber; xdg-desktop-portal brings them already.
 RUN_DEPENDS =	devel/dconf \
 		devel/git \
 		devel/gsettings-desktop-schemas \
@@ -41,6 +42,8 @@ RUN_DEPENDS =	devel/dconf \
 		graphics/libvips \
 		lang/gawk \
 		misc/findutils \
+		multimedia/pipewire/pipewire \
+		multimedia/pipewire/wireplumber \
 		net/socat \
 		shells/bash \
 		sysutils/coreutils \
@@ -83,12 +86,15 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # updates are OmakaseBSD's, base patches and packages (omarchy-update, and
 # omarchy-update-available, by which the bar shows its update button);
 # reboot, shutdown and suspend ask doas when the user may not run them
-# (omarchy-privileged); the keyboard
-# layout is picked from XKB's list (omarchy-setup-keyboard); screenshots
-# are taken with grim (omarchy-capture-screenshot).
-OMARCHY_BIN_FILES =	omarchy-capture-screenshot omarchy-privileged \
-			omarchy-setup-keyboard omarchy-update \
-			omarchy-update-available
+# (omarchy-privileged); the keyboard layout is picked from XKB's list
+# (omarchy-setup-keyboard); screenshots are taken with grim
+# (omarchy-capture-screenshot); sound is PipeWire on sndiod
+# (omarchy-audio-session, omarchy-audio-output-volume,
+# omarchy-restart-audio).
+OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
+			omarchy-capture-screenshot omarchy-privileged \
+			omarchy-restart-audio omarchy-setup-keyboard \
+			omarchy-update omarchy-update-available
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \

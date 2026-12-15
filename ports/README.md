@@ -192,6 +192,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   does not work.
 - Screenshots (Print, Capture > Screenshot) are taken with grim and slurp
   and copied with wl-copy, saved in `~/Pictures`.
+- Sound: the session starts PipeWire and WirePlumber, and PipeWire's
+  sndio plugin makes a sink and a source of sndiod's default device. The
+  volume keys, the bar's volume and the audio panel work on those.
+  Update > Hardware > Audio restarts sndiod (through doas) and PipeWire.
+  What Omarchy does with `pactl`, PulseAudio's, such as switching outputs
+  and speaker tunings, does not work; sndiod has one device at a time.
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything
