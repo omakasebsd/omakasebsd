@@ -35,6 +35,16 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 . "$ROOT/scripts/lib.sh"
 
 PORTSDIR=$(mkdir -p "$WORK" && cd "$WORK" && pwd -P)/ports
+# Where our ports are. The Try build (try/README.md) also has those in
+# try/ports/, which only its image needs and which are found first; the
+# others do not see them, so that a port there cannot replace OpenBSD's
+# for them, even as a dependency.
+OURPORTS=$ROOT/ports
+_where=ports/
+if try_build; then
+	OURPORTS=$ROOT/try/ports:$OURPORTS
+	_where="try/ports/ or ports/"
+fi
 OURS=$WORK/packages/$OPENBSD_ARCH/ours
 LOGS=$WORK/ports-log
 
@@ -91,11 +101,24 @@ users() {
 	done <"$ROOT/ports/user.list"
 }
 
+# Print the directory of port $1, e.g. wayland/hyprland, or fail.
+port_dir() {
+	_IFS=$IFS
+	IFS=:
+	for _d in $OURPORTS; do
+		[ -f "$_d/$1/Makefile" ] || continue
+		IFS=$_IFS
+		echo "$_d/$1"
+		return
+	done
+	IFS=$_IFS
+	die "no port $1 in $_where"
+}
+
 # Run make in the directory of port $1 with the remaining arguments.
 port_make() {
-	_port=$1
+	_dir=$(port_dir "$1")
 	shift
-	[ -f "$ROOT/ports/$_port/Makefile" ] || die "no port $_port in ports/"
 	_sudo=
 	if [ "$(id -u)" -ne 0 ]; then
 		# The framework marks its own package directory as trusted
@@ -107,8 +130,8 @@ port_make() {
 		    >"$_sudo"
 		chmod 755 "$_sudo"
 	fi
-	(cd "$ROOT/ports/$_port" &&
-	    make PORTSDIR="$PORTSDIR" PORTSDIR_PATH="$ROOT/ports:$PORTSDIR" \
+	(cd "$_dir" &&
+	    make PORTSDIR="$PORTSDIR" PORTSDIR_PATH="$OURPORTS:$PORTSDIR" \
 	    WRKOBJDIR="$PORTSDIR/pobj" DISTDIR="$PORTSDIR/distfiles" \
 	    PACKAGE_REPOSITORY="$PORTSDIR/packages" \
 	    PLIST_REPOSITORY="$PORTSDIR/plist" \
@@ -122,14 +145,38 @@ build() {
 	# shellcheck disable=SC2086
 	[ $# -gt 0 ] || { _all=true; set -- $PORTS; }
 	for _p; do
-		[ -f "$ROOT/ports/$_p/Makefile" ] || die "no port $_p in ports/"
+		port_dir "$_p" >/dev/null
 	done
 	tree
 	users
 
 	step "dependencies"
-	# shellcheck disable=SC2086
-	as_root pkg_add -I $DEPS
+	if try_build; then
+		# The Try build (try/README.md) installs only those not
+		# installed yet: pkg_add(1) fails on one that a port of ours
+		# replaces (wayland/libinput-openbsd).
+		_deps=
+		for _d in $DEPS; do
+			case $_d in
+			*%*|*--) _deps="$_deps $_d" ;;
+			*) pkg_info -qe "$_d-*" || _deps="$_deps $_d" ;;
+			esac
+		done
+		# shellcheck disable=SC2086
+		[ -z "$_deps" ] || as_root pkg_add -I $_deps
+	else
+		# shellcheck disable=SC2086
+		as_root pkg_add -I $DEPS
+	fi
+
+	# The Try build also lets pkg_add(1) take run dependencies that are
+	# not installed yet from the mirror: with TRUSTED_PKG_PATH set, it
+	# no longer looks there by itself. Empty, the word disappears from
+	# the command below.
+	_pkg_path=
+	if try_build; then
+		_pkg_path=PKG_PATH=installpath
+	fi
 
 	mkdir -p "$LOGS" "$OURS"
 	for _p; do
@@ -143,9 +190,9 @@ build() {
 			true
 		port_make "$_p" package >"$_log" 2>&1 </dev/null ||
 			die "$_p failed, see $_log"
-		# shellcheck disable=SC2046
+		# shellcheck disable=SC2046,SC2086
 		as_root env TRUSTED_PKG_PATH="$PORTSDIR/packages/$(machine -a)/all/" \
-		    pkg_add -I -r -D installed \
+		    $_pkg_path pkg_add -I -r -D installed \
 		    $(port_make "$_p" show=PKGFILES) >>"$_log" 2>&1 ||
 			die "$_p could not be installed, see $_log"
 	done

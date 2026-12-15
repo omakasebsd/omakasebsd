@@ -4,6 +4,18 @@ set -eu
 
 . "$ROOT/upstream.conf"
 
+# The architecture to build for is upstream.conf's, unless OMAKASE_ARCH
+# names another: arm64 for the Try OmakaseBSD image, built in an
+# OpenBSD/arm64 VM (try/README.md).
+OPENBSD_ARCH=${OMAKASE_ARCH:-$OPENBSD_ARCH}
+
+# True for the Try OmakaseBSD build, which setting OMAKASE_ARCH selects.
+# The few places where that build differs ask this, each in one block;
+# without OMAKASE_ARCH every script runs the commands it ran before.
+try_build() {
+	[ -n "${OMAKASE_ARCH-}" ]
+}
+
 OSREV=$(echo "$OPENBSD_VERSION" | tr -d .)
 WORK=${OMAKASE_WORK:-$ROOT/work}
 DL=$WORK/dl/$OPENBSD_VERSION

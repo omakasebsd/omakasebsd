@@ -26,6 +26,25 @@ MIRROR=$(cat /etc/installurl)/$OPENBSD_VERSION/packages/$OPENBSD_ARCH
 KEY=/etc/signify/openbsd-$OSREV-pkg.pub
 T=$P/deps.tmp
 
+# The Try OmakaseBSD build (try/README.md) differs in two ways:
+# - the mirror names its arm64 directory after machine -a, aarch64;
+# - a package of ours may have been built again under a new version (a
+#   REVISION bump) after packages that depend on it, whose @depend still
+#   names the old version: file_of takes ours of the same stem
+#   (ours_rebuilt).
+if try_build; then
+	MIRROR=$(cat /etc/installurl)/$OPENBSD_VERSION/packages/$(machine -a)
+fi
+
+# Print the path of our package with the stem of package $1, if there is
+# exactly one; fail if not.
+ours_rebuilt() {
+	_ours=$(cd "$P/ours" && ls | sed -n "/^$(echo "$1" |
+	    sed 's/-[0-9][^-]*$//')-[0-9][^-]*\.tgz\$/p")
+	[ "$(echo "$_ours" | wc -w)" -eq 1 ] || return 1
+	echo "$P/ours/$_ours"
+}
+
 need_native
 ls "$P"/ours/*.tgz >/dev/null 2>&1 || die "no packages in $P/ours"
 
@@ -51,6 +70,10 @@ by_stem() {
 file_of() {
 	if [ -f "$P/ours/$1.tgz" ]; then
 		echo "$P/ours/$1.tgz"
+		return
+	fi
+	if try_build && _f=$(ours_rebuilt "$1"); then
+		echo "$_f"
 		return
 	fi
 	if [ ! -f "$T/$1.tgz" ]; then
