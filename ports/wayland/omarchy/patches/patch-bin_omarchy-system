@@ -7,25 +7,25 @@ Index: bin/omarchy-system
      fi
 -    exec systemctl "$action"
 +    # OpenBSD runs no sleep hooks that would lock the screen: lock it first.
-+    # zzz(8) and ZZZ(8) ask apmd(8) to suspend or hibernate, as root.
++    # zzz(8) and ZZZ(8) ask apmd(8) to suspend or hibernate, which takes the
++    # request from the members of wheel; without apmd only root can.
 +    omarchy-system-lock
-+    if [[ $action == suspend ]]; then
-+      exec omarchy-privileged /usr/sbin/zzz
-+    else
-+      exec omarchy-privileged /usr/sbin/ZZZ
-+    fi
++    sleep_command=/usr/sbin/zzz
++    [[ $action == hibernate ]] && sleep_command=/usr/sbin/ZZZ
++    "$sleep_command" 2>/dev/null || exec omarchy-privileged "$sleep_command"
++    exit 0
      ;;
 -  logout) command=(omarchy-system-session stop) ;;
 -  reboot) command=(systemctl reboot --no-wall) ;;
 +  logout) command=(logout_session) ;;
-+  reboot) command=(omarchy-privileged /sbin/shutdown -r now) ;;
++  reboot) command=(power_off -r) ;;
    firmware) command=(systemctl reboot --firmware-setup --no-wall) ;;
 -  shutdown) command=(systemctl poweroff --no-wall) ;;
-+  shutdown) command=(omarchy-privileged /sbin/shutdown -p now) ;;
++  shutdown) command=(power_off -p) ;;
    *) echo "$usage" >&2; exit 2 ;;
  esac
  
-@@ -72,6 +79,15 @@ notify_failure() {
+@@ -72,6 +79,21 @@ notify_failure() {
    omarchy-notification-send -u critical "$title" "$body"
  }
  
@@ -38,10 +38,16 @@ Index: bin/omarchy-system
 +  hyprctl dispatch 'hl.dsp.exit()' >/dev/null
 +}
 +
++# shutdown(8) is for root and the group _shutdown, which the installer puts
++# the user in; a user who is not in it is asked for a password.
++power_off() {
++  /sbin/shutdown "$1" now 2>/dev/null || omarchy-privileged /sbin/shutdown "$1" now
++}
++
  exit_session() {
    # systemctl only finds out the firmware can't do it after the apps are gone.
    if [[ $action == "firmware" ]]; then
-@@ -133,14 +149,8 @@ exit_session() {
+@@ -133,14 +155,8 @@ exit_session() {
  if [[ ${2:-} == "--inhibited" ]]; then
    exit_session
  elif [[ ${2:-} == "--execute" ]]; then

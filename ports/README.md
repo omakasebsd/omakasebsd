@@ -176,9 +176,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   OpenBSD's base patches, then the packages. The button shows while there
   are any; it learns of them from the mirror's list of patches and from
   `pkg_add -u -n`, without root.
-- Reboot, Shut Down and Suspend run `shutdown` and `zzz` as root through
-  doas: at once where doas.conf lets the user do so without a password,
-  otherwise in a terminal that asks for it. Suspend locks the screen
+- Reboot and Shut Down run `shutdown`, which the group `_shutdown` may
+  run; the installer puts the desktop's user in it. Suspend runs `zzz`,
+  which asks apmd, enabled on desktops, and apmd takes it from the
+  members of wheel. Neither needs a doas rule; a user who may not is
+  asked for a password by doas in a terminal. Suspend locks the screen
   first. Hibernate would run `ZZZ`, but its entry stays hidden, as
   Omarchy looks in /sys for whether it can. Log Out leaves Hyprland, and init starts the
   desktop again; the shell's supervisor, which nothing ended with the

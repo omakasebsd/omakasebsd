@@ -81,6 +81,10 @@ AUTOLOGIN=/usr/local/libexec/omarchy/autologin
 
 rcctl enable seatd
 
+# Suspend from the desktop: zzz(8) asks apmd(8), which takes the request
+# from the members of wheel, as the user is.
+rcctl enable apmd
+
 # The user is in the login class staff, whose soft data size limit is 1536M:
 # a browser with a few tabs goes over it and its tabs crash. 4G still keeps
 # a runaway process in check.
@@ -89,7 +93,9 @@ sed -i '/^staff:/,/:tc=default:/s/:datasize-cur=[^:]*:/:datasize-cur=4096M:/' \
 [ -f /etc/login.conf.db ] && cap_mkdb /etc/login.conf
 
 if [ -n "$USER" ] && id "$USER" >/dev/null 2>&1; then
-	usermod -G _seatd "$USER"
+	# _seatd for the display and input; _shutdown to reboot and power off
+	# from the desktop with shutdown(8), without doas.
+	usermod -G _seatd,_shutdown "$USER"
 	install -d -o "$USER" -g "$(id -gn "$USER")" -m 755 \
 	    "/home/$USER/Downloads"
 	cat >>"/home/$USER/.profile" <<'__EOT'

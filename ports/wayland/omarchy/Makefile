@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	8
+REVISION =	9
 
 CATEGORIES =	wayland x11
 
@@ -80,7 +80,8 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # Omarchy's commands that are ours instead, as Omarchy's work only on Arch:
 # updates are OmakaseBSD's, base patches and packages (omarchy-update, and
 # omarchy-update-available, by which the bar shows its update button);
-# reboot, shutdown and suspend ask doas (omarchy-privileged); the keyboard
+# reboot, shutdown and suspend ask doas when the user may not run them
+# (omarchy-privileged); the keyboard
 # layout is picked from XKB's list (omarchy-setup-keyboard); screenshots
 # are taken with grim (omarchy-capture-screenshot).
 OMARCHY_BIN_FILES =	omarchy-capture-screenshot omarchy-privileged \
