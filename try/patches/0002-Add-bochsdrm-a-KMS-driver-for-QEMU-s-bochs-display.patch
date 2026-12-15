@@ -27,9 +27,9 @@ The driver allows dumb buffers on its render node, where Mesa's
 kms_swrast looks for them. Enabled in the arm64 GENERIC kernel.
 ---
  sys/arch/arm64/conf/GENERIC      |    3 +
- sys/dev/pci/drm/bochs/bochsdrm.c | 1000 ++++++++++++++++++++++++++++++
+ sys/dev/pci/drm/bochs/bochsdrm.c | 1005 ++++++++++++++++++++++++++++++
  sys/dev/pci/drm/files.drm        |    4 +
- 3 files changed, 1007 insertions(+)
+ 3 files changed, 1012 insertions(+)
  create mode 100644 sys/dev/pci/drm/bochs/bochsdrm.c
 
 diff --git a/sys/arch/arm64/conf/GENERIC b/sys/arch/arm64/conf/GENERIC
@@ -48,10 +48,10 @@ index d0e34fe..e75710d 100644
  gpiocharger*	at fdt?
 diff --git a/sys/dev/pci/drm/bochs/bochsdrm.c b/sys/dev/pci/drm/bochs/bochsdrm.c
 new file mode 100644
-index 0000000..a15bbb9
+index 0000000..c4e8c57
 --- /dev/null
 +++ b/sys/dev/pci/drm/bochs/bochsdrm.c
-@@ -0,0 +1,1000 @@
+@@ -0,0 +1,1005 @@
 +/*	$OpenBSD$	*/
 +/*
 + * Copyright (c) 2026 OmakaseBSD
@@ -1004,6 +1004,12 @@ index 0000000..a15bbb9
 +	ri->ri_hw = sc;
 +	ri->ri_bits = sc->sc_vram;
 +	ri->ri_flg = RI_CENTER | RI_VCONS | RI_WRONLY;
++	/*
++	 * The firmware's framebuffer had another pitch: what it drew
++	 * would show as stripes. Start the console on a clear screen.
++	 */
++	if (sc->sc_console)
++		ri->ri_flg |= RI_CLEAR;
 +	ri->ri_depth = 32;
 +	ri->ri_stride = sc->sc_vram_pitch;
 +	ri->ri_width = fb_helper->fb->width;
@@ -1035,8 +1041,7 @@ index 0000000..a15bbb9
 +		uint32_t defattr;
 +
 +		ri->ri_ops.pack_attr(ri->ri_active, 0, 0, 0, &defattr);
-+		wsdisplay_cnattach(&sc->sc_wsd, ri->ri_active,
-+		    ri->ri_ccol, ri->ri_crow, defattr);
++		wsdisplay_cnattach(&sc->sc_wsd, ri->ri_active, 0, 0, defattr);
 +	}
 +
 +	memset(&waa, 0, sizeof(waa));
