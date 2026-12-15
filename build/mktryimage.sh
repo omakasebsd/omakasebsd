@@ -69,6 +69,14 @@ installboot -p "$VND"
 
 newfs -q "/dev/r${VND}a"
 mount "/dev/${VND}a" "$MNT"
+# When / grows by enough cylinder groups that their summary needs more
+# room, growfs(8) moves the blocks after the summary out of its way, and
+# their contents come out wrong: growing to 64G changed two blocks of
+# /bsd. A placeholder file written first, before anything else, takes
+# those blocks and stays, so that what growfs moves is never data
+# anything reads. 4M is room for the summary of several TB.
+dd if=/dev/zero of="$MNT/.growfs-reserve" bs=1m count=4 2>/dev/null
+chmod 400 "$MNT/.growfs-reserve"
 
 # As the installer does: after base and xbase, the /etc files they carry.
 echo "sets:"

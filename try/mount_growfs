@@ -19,6 +19,16 @@
 # has the old size of the read-only filesystem in memory. In every other
 # case it does nothing.
 #
+# The grown filesystem is checked before the restart, but not as /:
+# fsck_ffs(8) on the mounted root ends in a reload of it (MNT_RELOAD),
+# and ffs_reload() assumes that the number of cylinder groups has not
+# changed. It reads the larger summary into the buffer for the smaller
+# one and overwrites kernel memory; the kernel panics then or later. That
+# happens at the next boot too if rc(8)'s fsck -p finds the filesystem
+# not clean, which growfs(8) leaves it. So the check goes through a
+# partition d over the same sectors as a, which fsck_ffs does not take
+# for the root and does not reload; d is removed again afterwards.
+#
 # It expects the layout build/mktryimage.sh makes: the EFI system
 # partition of 532480 sectors first, then the OpenBSD partition with
 # partition a, /, last in it.
@@ -50,7 +60,15 @@ grow() {
 	[ -n "$_size" ] || return 0
 	printf 'b\n\n%s\nc a\n*\nw\nq\n' "$_size" |
 	    disklabel -E "$_disk" >/dev/null || return 0
-	growfs -yq "/dev/r${_disk}a" && fsck_ffs -y "/dev/r${_disk}a"
+	growfs -yq "/dev/r${_disk}a"
+	# disklabel -R gives the disk a new DUID, by which fstab names its
+	# partitions: the old one is put back at the end.
+	_duid=$(disklabel "$_disk" | sed -n 's/^duid: //p')
+	disklabel "$_disk" | sed -e '/^  d:/d' -e '/^  a:/{p;s/^  a:/  d:/;}' |
+	    disklabel -R "$_disk" /dev/stdin &&
+	    fsck_ffs -y "/dev/r${_disk}d"
+	disklabel "$_disk" | sed '/^  d:/d' | disklabel -R "$_disk" /dev/stdin
+	printf 'i\n%s\nw\nq\n' "$_duid" | disklabel -E "$_disk" >/dev/null
 	echo "Restarting"
 	reboot -nq
 }

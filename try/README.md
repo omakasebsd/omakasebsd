@@ -99,6 +99,24 @@ The part that needs root is `build/mktryimage.sh`.
 release's `sys/`, so refresh before building. The amd64 kernel
 configuration in them has never been built or booted.
 
+## Growing the disk
+
+The app gives the VM a disk larger than the image (64G by default).
+`mount_growfs` grows `/` at the first boot and restarts once. Two
+problems of OpenBSD's tools with this are worked around:
+
+- growfs(8) moves the blocks after the cylinder group summary when the
+  summary grows (beyond 128 cylinder groups, about 25G), and their
+  contents come out wrong; it changed two blocks of `/bsd`, and the
+  kernel then panicked in `tcp_output`. `/.growfs-reserve`, 4M written
+  before anything else when the image is made, holds those blocks, so
+  only it is damaged. Do not remove it.
+- fsck_ffs(8) on the mounted root reloads it, and the reload assumes the
+  number of cylinder groups has not changed: after a grow it overwrites
+  kernel memory. `mount_growfs` checks the filesystem through a second
+  partition over the same sectors instead, so the next boot finds it
+  clean.
+
 ## Known gaps
 
 - Fixed user and password, see above.
