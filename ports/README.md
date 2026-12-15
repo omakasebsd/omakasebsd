@@ -21,6 +21,7 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `wayland/hyprland` | 0.57.2 | the compositor |
 | `wayland/hyprpicker` | 0.4.8 | color picker (Omarchy's Capture > Color), not bundled |
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
+| `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
@@ -29,8 +30,9 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 
-`hyprpicker` and `hyprsunset` are not bundled with the install image or
-the Try image: the desktop installs them with `pkg_add` on first use.
+`hyprpicker`, `hyprsunset` and `localsend-cli` are not bundled with the
+install image or the Try image: the desktop installs them with `pkg_add` on
+first use.
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -44,6 +46,17 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `std::chrono::zoned_time`, which OpenBSD's libc++ lacks, by
   `localtime_r(3)` and `mktime(3)`. Not yet run against a Hyprland that
   draws: whether they change the colours or pick one is untested.
+- `net/localsend-cli` is the CLI of the official LocalSend project (Rust,
+  Apache-2.0, 511 crates). It has one patch, a `cfg(target_os = "openbsd")`
+  gate on the TCP keepalive interval that socket2 does not have there; the
+  reasoning, for upstream, is in the port's Makefile. To receive, pf must
+  pass 53317 tcp and udp (`pass in proto { tcp udp } to port 53317`), and
+  discovery by multicast needs the interface to have the MULTICAST flag
+  (see `ifconfig`); without it the program falls back to scanning the
+  subnet, and `send --to` needs the target found. Its terminal
+  program replaces the app: there is no `--headless` and no
+  `receive` subcommand, so Omarchy's Share and Receive entries need
+  commands of their own.
 - The ten Hyprland ports build, package and install on OpenBSD 8.0/arm64 with the base
   compiler, from unmodified upstream sources: there are no `patches/`.
   `portcheck` is clean. `port-lib-depends-check` is clean except for one

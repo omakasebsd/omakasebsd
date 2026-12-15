@@ -44,6 +44,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprgraphics wayland/hyprwire wayland/aquamarine
     wayland/hyprtoolkit wayland/hyprland-guiutils wayland/hyprland
     wayland/hyprpicker wayland/hyprsunset
+    net/localsend-cli
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent"
 

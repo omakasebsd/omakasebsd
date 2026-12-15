@@ -1,0 +1,6 @@
+LocalSend shares files and text between devices on a local network
+without an account or a server. This is the command line program of
+the official LocalSend project, written in Rust. It finds the other
+devices by multicast and by scanning the network, shows incoming
+requests to accept or decline in a terminal, and sends files, folders
+and text with `localsend-cli send`.
