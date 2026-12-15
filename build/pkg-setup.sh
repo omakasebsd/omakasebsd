@@ -85,6 +85,10 @@ rcctl enable seatd
 # from the members of wheel, as the user is.
 rcctl enable apmd
 
+# The system's D-Bus, which the desktop's session bus is not: UPower, whose
+# battery the bar shows, is reached on it, and it reads apmd.
+rcctl enable messagebus
+
 # The user is in the login class staff, whose soft data size limit is 1536M:
 # a browser with a few tabs goes over it and its tabs crash. 4G still keeps
 # a runaway process in check.
