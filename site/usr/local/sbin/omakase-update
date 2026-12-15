@@ -12,8 +12,17 @@ set -eu
 # Ours comes first, so that our packages win over OpenBSD's of the same or
 # an older version. "installpath" is the mirror in /etc/installurl. http,
 # because the repository has no certificate yet; pkg_add(1) checks the
-# signatures of the packages.
-export PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'
+# signatures of the packages. Not every architecture has ours yet (arm64,
+# the Try OmakaseBSD VM, has not): there OpenBSD's alone, and our own
+# packages stay as they are.
+_ours="http://pkg.omakasebsd.org/$(uname -r)/packages/$(arch -s)/"
+if ftp -MVo /dev/null "${_ours}SHA256" >/dev/null 2>&1; then
+	export PKG_PATH="$_ours:installpath"
+else
+	echo "omakase-update: no OmakaseBSD packages for $(arch -s) yet;" \
+	    "updating OpenBSD's only" >&2
+	export PKG_PATH=installpath
+fi
 
 _rc=0
 syspatch || _rc=$?
@@ -23,4 +32,11 @@ case $_rc in
 *)	echo "omakase-update: syspatch failed" >&2; exit "$_rc";;
 esac
 
-pkg_add -u
+if [ "$PKG_PATH" = installpath ]; then
+	# Our own packages are not there, which pkg_add reports as a
+	# failure; what else it could not do, it has said above.
+	pkg_add -u || echo "omakase-update: pkg_add -u did not update" \
+	    "everything (our own packages are not on OpenBSD's mirror)" >&2
+else
+	pkg_add -u
+fi

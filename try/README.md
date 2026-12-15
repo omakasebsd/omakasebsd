@@ -36,7 +36,8 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
 - `follow-display`, with `displaywatch.c` and the rc.d script
   `try_display`, which make the desktop follow the size of the app's
   window (see "The display size").
-- `kernel-check`, run at every boot, see "OpenBSD's updates".
+- `kernel-check`, run at every boot, and `omakase-update`, see
+  "OpenBSD's updates".
 - `display-on.lua`, in the user's `~/.local/state/omarchy/toggles/hypr`,
   whose files Omarchy's Hyprland configuration loads: it turns every
   request to switch the display off (Hyprland's DPMS) into one to switch
@@ -151,6 +152,11 @@ objects): `sysupgrade` brings OpenBSD's kernel and objects of the new
 release, and kernel-check does not link the old release's objects into
 it.
 
+`omakase-update` (from `site/`) runs syspatch and `pkg_add -u`. Our
+package repository has no arm64 packages yet: it then updates from
+OpenBSD's mirror alone, and `PKG_PATH` in `/etc/profile` and
+`/etc/doas.conf` names only that.
+
 ## The display size
 
 When the app's window changes size, its QEMU writes a new EDID for the
@@ -205,9 +211,8 @@ problems of OpenBSD's tools with this are worked around:
   which has no display driver for the VM (see "OpenBSD's updates"). The
   previous kernel is not kept as `/obsd`, and the app gives no way to
   the boot prompt to pick another kernel.
-- `PKG_PATH` names OmakaseBSD's package repository first, as on an
-  installed system, but the repository has no arm64 packages; `pkg_add`
-  falls through to OpenBSD's mirror.
+- Our own arm64 packages (Hyprland and the rest) are not updated:
+  OmakaseBSD's package repository has none for arm64 yet.
 - vio(4) under a long inbound stream (2000 MB over ssh from the host)
   stopped with "vio0: device needs reset", QEMU logging that the guest
   moved the used index backwards, and the network was gone until a

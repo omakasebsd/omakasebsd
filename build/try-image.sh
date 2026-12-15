@@ -108,6 +108,7 @@ cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
 cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
 cp "$ROOT/try/kernel-check" "$STAGE/packages/try-kernel-check"
+cp "$ROOT/site/usr/local/sbin/omakase-update" "$STAGE/packages/omakase-update"
 
 mkdir -p "$OUTDIR"
 rm -f "$OUT.tmp"

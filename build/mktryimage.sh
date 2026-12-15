@@ -16,8 +16,8 @@
 #                      package key, try/setup.sh as "try-setup",
 #                      try/mount_growfs, and try-displaywatch (built
 #                      from try/displaywatch.c), try-follow-display,
-#                      try_display, try-display-on.lua and try-kernel-check,
-#                      which try/setup.sh installs
+#                      try_display, try-display-on.lua, try-kernel-check
+#                      and omakase-update, which try/setup.sh installs
 #
 # The disk: a GPT with an EFI system partition holding OpenBSD's boot
 # loader as \EFI\BOOT\BOOTAA64.EFI, and an OpenBSD partition with a

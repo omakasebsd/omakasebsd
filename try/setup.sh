@@ -51,6 +51,15 @@ install -m 555 -o root -g bin "$DIR/try-kernel-check" \
     /usr/local/libexec/try-kernel-check
 echo '/usr/local/libexec/try-kernel-check' >>/etc/rc.local
 
+# Updates: syspatch(8), then packages (site/usr/local/sbin). Our package
+# repository has no arm64 packages yet, so PKG_PATH, which pkg-setup.sh
+# set for the shells and for doas(1), names OpenBSD's mirror alone;
+# omakase-update looks for ours by itself.
+install -m 555 -o root -g bin "$DIR/omakase-update" \
+    /usr/local/sbin/omakase-update
+sed -i 's|http://pkg.omakasebsd.org/%v/packages/%a/:installpath|installpath|' \
+    /etc/profile /etc/doas.conf
+
 # No password for root: the user has doas(1).
 usermod -p '*' root
 
