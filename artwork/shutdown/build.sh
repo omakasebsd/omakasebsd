@@ -7,7 +7,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 magick -size 3840x2160 xc:black \
-    -font artwork/font/omakasebsd.ttf -pointsize 400 -fill '#e6e6e6' \
+    -font artwork/font/omakasebsd.ttf -pointsize 192 -fill '#e6e6e6' \
     -gravity center -annotate +0+0 "$(printf '\356\244\200')" \
     -depth 8 -strip -define png:compression-level=9 \
     ports/wayland/omarchy/files/omakasebsd-shutdown.png
