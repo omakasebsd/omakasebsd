@@ -210,6 +210,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   and sets it, Region > Timezone links `/etc/localtime` to a zone of
   `zone.tab`, and Update > Time restarts ntpd. All of them go through
   doas.
+- About runs fastfetch with Omarchy's configuration, which the port
+  installs in its own tree instead of `/etc/fastfetch`, changed for
+  OpenBSD: OmakaseBSD's release and Omarchy's package version, the
+  uptime from `kern.boottime`, and the last update from the packages and
+  base patches. The logo is ours (Setup > Branding can change it).
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything

@@ -93,7 +93,8 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # omarchy-restart-audio); battery, lid, backlight and camera are apm(8)'s,
 # sensors, wsconsctl(8)'s and video(4)'s (omarchy-battery-*, omarchy-hw-*);
 # DNS is resolv.conf and resolvd's (omarchy-dns); the timezone is a link
-# from /etc/localtime (omarchy-menu-timezone).
+# from /etc/localtime (omarchy-menu-timezone); the last update is that of
+# the packages or base patches (omarchy-version-pkgs).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
 			omarchy-battery-present omarchy-battery-status \
 			omarchy-capture-screenshot omarchy-dns \
@@ -102,7 +103,8 @@ OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
 			omarchy-hw-webcam omarchy-menu-timezone \
 			omarchy-privileged \
 			omarchy-restart-audio omarchy-setup-keyboard \
-			omarchy-update omarchy-update-available
+			omarchy-update omarchy-update-available \
+			omarchy-version-pkgs
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
@@ -153,6 +155,11 @@ do-install:
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd.ttf ${PREFIX}/share/fonts/omakasebsd
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-icon.txt ${OMARCHY_DIR}/icon.txt
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-logo.txt ${OMARCHY_DIR}/logo.txt
+	# The About window's fastfetch configuration, Omarchy's /etc/fastfetch
+	# one with OpenBSD's ages and versions.
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/etc/fastfetch
+	${INSTALL_DATA} ${FILESDIR}/fastfetch.jsonc \
+	    ${OMARCHY_DIR}/etc/fastfetch/config.jsonc
 # The themes' previews are screens of an OmakaseBSD desktop rather than of
 # Omarchy's, made with artwork/previews/stage.sh.
 .for t in ${OMARCHY_THEMES}

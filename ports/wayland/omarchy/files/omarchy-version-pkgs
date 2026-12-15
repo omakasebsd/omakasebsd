@@ -1,0 +1,21 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Print when system packages were last upgraded
+#
+# OpenBSD's: the last time a package was added, updated or removed, which
+# changes /var/db/pkg, or a base patch was installed, in /var/syspatch.
+# Omarchy's reads pacman's log. date is GNU's, from the compat directory.
+
+newest=0
+for path in /var/db/pkg /var/syspatch /var/syspatch/*; do
+  [[ -e $path ]] || continue
+  t=$(/usr/bin/stat -f %m "$path") || continue
+  ((t > newest)) && newest=$t
+done
+((newest > 0)) || exit 0
+
+locale=$(omarchy-language locale)
+
+omarchy-i18n about.updatedAt \
+  "$(LC_TIME=$locale date -d "@$newest" +"%A %d %B %Y")" \
+  "$(date -d "@$newest" +"%H:%M")"

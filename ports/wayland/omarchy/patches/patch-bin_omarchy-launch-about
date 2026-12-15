@@ -1,0 +1,29 @@
+Index: bin/omarchy-launch-about
+--- bin/omarchy-launch-about.orig
++++ bin/omarchy-launch-about
+@@ -10,7 +10,9 @@
+ 
+ LOGO_FILE="$HOME/.config/omarchy/branding/about.txt"
+ FIT_FILE="$HOME/.local/state/omarchy/windows/about.fit"
+-OMARCHY_FASTFETCH_DIR=/etc/fastfetch
++# The package's, as a package does not put files in /etc. fastfetch does
++# not look there, so it is given with -c.
++OMARCHY_FASTFETCH_DIR=$OMARCHY_PATH/etc/fastfetch
+ # Without a runtime directory there is nowhere private to put the translated
+ # copy, so the untranslated config runs as it is.
+ ABOUT_CONFIG=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/omarchy/about-fastfetch.jsonc}
+@@ -143,10 +145,12 @@ write_about_config() {
+ 
+ # A user's own fastfetch config runs as it is; otherwise the translated copy does.
+ about_fastfetch() {
+-  if [[ -n $ABOUT_CONFIG && -f $ABOUT_CONFIG ]] && ! custom_fastfetch_config; then
++  if custom_fastfetch_config; then
++    fastfetch "$@"
++  elif [[ -n $ABOUT_CONFIG && -f $ABOUT_CONFIG ]]; then
+     fastfetch -c "$ABOUT_CONFIG" "$@"
+   else
+-    fastfetch "$@"
++    fastfetch -c "$OMARCHY_FASTFETCH_DIR/config.jsonc" "$@"
+   fi
+ }
+ 

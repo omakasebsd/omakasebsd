@@ -1806,6 +1806,8 @@ share/omarchy/default/xcompose
 share/omarchy/default/xdg-terminal-exec/
 share/omarchy/default/xdg-terminal-exec/hyprland-xdg-terminals.list
 share/omarchy/etc/
+share/omarchy/etc/fastfetch/
+share/omarchy/etc/fastfetch/config.jsonc
 share/omarchy/etc/xkb/
 share/omarchy/etc/xkb/rules/
 share/omarchy/etc/xkb/rules/evdev
