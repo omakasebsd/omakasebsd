@@ -19,6 +19,7 @@ libexec/omarchy/compat/du
 libexec/omarchy/compat/env
 libexec/omarchy/compat/find
 libexec/omarchy/compat/grep
+libexec/omarchy/compat/gum
 libexec/omarchy/compat/head
 libexec/omarchy/compat/install
 libexec/omarchy/compat/ionice

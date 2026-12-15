@@ -28,7 +28,8 @@ MODPY_BUILDDEP =	No
 # of themes and backgrounds make their previews with vipsthumbnail and, of
 # videos, ffmpegthumbnailer. Screenshots are grim's, of an area slurp
 # picks, and go to the clipboard with wl-copy, as do picked emoji and
-# clipboard history.
+# clipboard history. fzf is the pickers of Omarchy's terminal scripts, and
+# fastfetch is the About window.
 RUN_DEPENDS =	devel/dconf \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
@@ -41,8 +42,10 @@ RUN_DEPENDS =	devel/dconf \
 		net/socat \
 		shells/bash \
 		sysutils/coreutils \
+		sysutils/fastfetch \
 		sysutils/flatpak/xdg-desktop-portal-gtk \
 		sysutils/flock \
+		sysutils/fzf \
 		sysutils/ggrep \
 		sysutils/inotify-tools \
 		textproc/gsed \
@@ -147,7 +150,7 @@ do-install:
 .for t in awk find grep sed xargs
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor
-.for f in busctl ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
+.for f in busctl gum ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
 .endfor
 .for f in start-omarchy omarchy-setup-user

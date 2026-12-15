@@ -1,0 +1,152 @@
+#!${LOCALBASE}/bin/bash
+#
+# Stands in for gum(1), the prompts of Charm that Omarchy's terminal
+# scripts use and that OpenBSD has no package of: confirm, input, choose,
+# spin and style, with the options Omarchy gives them, as plain questions
+# on the terminal. Colours, borders and widths are left out.
+
+die() { echo "gum: $*" >&2; exit 1; }
+
+# Options come as "--name value" or "--name=value"; flags stand alone.
+declare -A opt=()
+args=()
+flags=" --password --bold --no-show-help --show-help --no-limit --show-output --italic --underline --faint --strikethrough --show-error "
+parse() {
+  while (($#)); do
+    case $1 in
+      --) shift; args+=("$@"); return ;;
+      --*=*) opt[${1%%=*}]=${1#*=} ;;
+      --*)
+        if [[ $flags == *" $1 "* ]]; then
+          opt[$1]=1
+        else
+          opt[$1]=${2-}
+          shift
+        fi
+        ;;
+      *) args+=("$1") ;;
+    esac
+    shift
+  done
+}
+
+tty=/dev/tty
+[[ -r $tty && -w $tty ]] || die "needs a terminal"
+
+bold() { printf '\033[1m%s\033[0m' "$*"; }
+
+cmd=${1-}
+shift || die "no command"
+parse "$@"
+
+case $cmd in
+  confirm)
+    yes=${opt[--affirmative]:-Yes} no=${opt[--negative]:-No}
+    default=${opt[--default]:-true}
+    [[ -n ${opt[--header]-} ]] && printf '%s\n' "${opt[--header]}" >$tty
+    prompt=${args[*]:-Are you sure?}
+    y=${yes:0:1} n=${no:0:1}
+    if [[ $default == true ]]; then hint="${y^^}/${n,,}"; else hint="${y,,}/${n^^}"; fi
+    while :; do
+      printf '%s (%s/%s) [%s] ' "$(bold "$prompt")" "$yes" "$no" "$hint" >$tty
+      IFS= read -r reply <$tty || exit 130
+      reply=${reply,,}
+      case $reply in
+        '') [[ $default == true ]] && exit 0 || exit 1 ;;
+        y | yes | "${yes,,}") exit 0 ;;
+        n | no | "${no,,}") exit 1 ;;
+      esac
+      [[ ${reply:0:1} == "${y,,}" ]] && exit 0
+      [[ ${reply:0:1} == "${n,,}" ]] && exit 1
+    done
+    ;;
+
+  input)
+    [[ -n ${opt[--header]-} ]] && printf '%s\n' "$(bold "${opt[--header]}")" >$tty
+    prompt=${opt[--prompt]-> }
+    [[ -n ${opt[--placeholder]-} && -z ${opt[--value]-} ]] && prompt="$prompt(${opt[--placeholder]}) "
+    value=${opt[--value]-}
+    printf '%s' "$prompt" >$tty
+    if [[ -n ${opt[--password]-} ]]; then
+      IFS= read -rs reply <$tty || exit 130
+      printf '\n' >$tty
+    elif [[ -n $value ]]; then
+      IFS= read -r -e -i "$value" reply <$tty || exit 130
+    else
+      IFS= read -r reply <$tty || exit 130
+    fi
+    printf '%s\n' "$reply"
+    ;;
+
+  choose)
+    items=("${args[@]}")
+    if ((${#items[@]} == 0)) && [[ ! -t 0 ]]; then
+      mapfile -t items
+    fi
+    ((${#items[@]} > 0)) || exit 1
+    [[ -n ${opt[--header]-} ]] && printf '%s\n' "$(bold "${opt[--header]}")" >$tty
+    selected=${opt[--selected]-}
+    for i in "${!items[@]}"; do
+      mark=" "
+      [[ ${items[i]} == "$selected" ]] && mark="*"
+      printf '%s %2d) %s\n' "$mark" $((i + 1)) "${items[i]}" >$tty
+    done
+    many=0
+    [[ -n ${opt[--no-limit]-} || ${opt[--limit]:-1} != 1 ]] && many=1
+    while :; do
+      if ((many)); then
+        printf '%s' "Numbers, separated by spaces: " >$tty
+      else
+        printf '%s' "Number: " >$tty
+      fi
+      IFS= read -r reply <$tty || exit 130
+      if [[ -z $reply && -n $selected ]]; then
+        printf '%s\n' "$selected"
+        exit 0
+      fi
+      ok=1 out=()
+      for n in $reply; do
+        if [[ $n =~ ^[0-9]+$ ]] && ((n >= 1 && n <= ${#items[@]})); then
+          out+=("${items[n - 1]}")
+        else
+          ok=0
+        fi
+      done
+      if ((ok && ${#out[@]} > 0)) && ((many || ${#out[@]} == 1)); then
+        printf '%s\n' "${out[@]}"
+        exit 0
+      fi
+    done
+    ;;
+
+  spin)
+    ((${#args[@]} > 0)) || die "spin needs a command after --"
+    [[ -n ${opt[--title]-} ]] && printf '%s\n' "${opt[--title]}" >$tty
+    if [[ -n ${opt[--show-output]-} ]]; then
+      exec "${args[@]}"
+    fi
+    out=$("${args[@]}" 2>&1)
+    status=$?
+    ((status == 0)) || printf '%s\n' "$out" >&2
+    exit $status
+    ;;
+
+  style)
+    text=("${args[@]}")
+    if ((${#text[@]} == 0)) && [[ ! -t 0 ]]; then
+      mapfile -t text
+    fi
+    for line in "${text[@]}"; do
+      if [[ -n ${opt[--bold]-} ]]; then
+        bold "$line"
+        printf '\n'
+      else
+        printf '%s\n' "$line"
+      fi
+    done
+    ;;
+
+  *)
+    die "'$cmd' is not here on OpenBSD"
+    ;;
+esac
