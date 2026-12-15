@@ -1,0 +1,12 @@
+Index: bin/omarchy-capture-color
+--- bin/omarchy-capture-color.orig
++++ bin/omarchy-capture-color
+@@ -2,4 +2,7 @@
+ 
+ # omarchy:summary=Pick a color from the screen and copy it to the clipboard
+ 
+-pkill -x hyprpicker || exec hyprpicker -a
++# OmakaseBSD: hyprpicker is installed the first time the picker is used.
++pkill -x hyprpicker && exit 0
++omarchy-require-pkg hyprpicker "The color picker" || exit 1
++exec hyprpicker -a

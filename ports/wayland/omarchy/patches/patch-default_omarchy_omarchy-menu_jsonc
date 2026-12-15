@@ -85,6 +85,15 @@ Index: default/omarchy/omarchy-menu.jsonc
    "trigger.hardware.touchscreen-on": {"icon":"󰆽","label":"Enable Touchscreen","when":"omarchy-hw-touchscreen && [[ -f ~/.local/state/omarchy/toggles/hypr/touchscreen-disabled-name ]]","action":"omarchy-device-touchscreen"},
    "trigger.hardware.touchscreen-off": {"icon":"󰆽","label":"Disable Touchscreen","when":"omarchy-hw-touchscreen && [[ ! -f ~/.local/state/omarchy/toggles/hypr/touchscreen-disabled-name ]]","action":"omarchy-device-touchscreen"},
    "trigger.reminder.set": {"icon":"󰢌","label":"Set one","aliases":["reminder-set","remind"],"action":"omarchy-reminder -i"},
+@@ -188,7 +165,7 @@
+   "trigger.share.clipboard": {"icon":"","label":"Clipboard","action":"omarchy-menu-share clipboard"},
+   "trigger.share.file": {"icon":"","label":"File","action":"omarchy-menu-share file"},
+   "trigger.share.folder": {"icon":"","label":"Folder","action":"omarchy-menu-share folder"},
+-  "trigger.share.receive": {"icon":"󰥦","label":"Receive","action":"omarchy-launch-app -- localsend"},
++  "trigger.share.receive": {"icon":"󰥦","label":"Receive","description":"Into ~/Downloads","action":"omarchy-share-receive"},
+   "trigger.tests.network-speedtest": {"icon":"󰓅","label":"Network Speed Test","action":"omarchy-shell shell summon omarchy.speedtest"},
+   "trigger.tests.disk-speedtest": {"icon":"󰋊","label":"Disk Speed Test","action":"omarchy-shell shell summon omarchy.disk-speedtest"},
+ 
 @@ -203,13 +180,8 @@
    "setup.default.browser.firefox": {"icon":"","label":"Firefox","checked":"[[ \"$(omarchy-default-browser)\" == \"firefox\" ]]","action":"omarchy-default-browser firefox"},
    "setup.default.browser.zen": {"icon":"󰖟","label":"Zen","checked":"[[ \"$(omarchy-default-browser)\" == \"zen\" ]]","action":"omarchy-default-browser zen"},

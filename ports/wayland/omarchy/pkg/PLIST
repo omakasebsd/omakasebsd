@@ -673,6 +673,7 @@ share/omarchy/bin/omarchy-remove-service-dropbox
 share/omarchy/bin/omarchy-remove-service-microsoft
 share/omarchy/bin/omarchy-remove-service-sunshine
 share/omarchy/bin/omarchy-remove-service-tailscale
+share/omarchy/bin/omarchy-require-pkg
 share/omarchy/bin/omarchy-restart-app
 share/omarchy/bin/omarchy-restart-audio
 share/omarchy/bin/omarchy-restart-bluetooth
@@ -717,6 +718,7 @@ share/omarchy/bin/omarchy-setup-keyboard
 share/omarchy/bin/omarchy-setup-security-fingerprint-enroll
 share/omarchy/bin/omarchy-setup-security-passwordless-login
 share/omarchy/bin/omarchy-setup-security-secure-boot-resume
+share/omarchy/bin/omarchy-share-receive
 share/omarchy/bin/omarchy-shell
 share/omarchy/bin/omarchy-shell-config
 share/omarchy/bin/omarchy-show-done

@@ -100,7 +100,9 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # is route(8)'s and ifconfig(8)'s, and Wi-Fi is joined through
 # /etc/hostname.if (omarchy-network-*, omarchy-restart-wifi); packages are
 # pkg_info's, pkg_add's and pkg_delete's (omarchy-pkg-*); firmware is
-# fw_update(8)'s (omarchy-update-firmware).
+# fw_update(8)'s (omarchy-update-firmware). What only one feature needs is
+# installed the first time it is used (omarchy-require-pkg), and LocalSend
+# receives through localsend-cli (omarchy-share-receive).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-audio-session omarchy-battery-present \
 			omarchy-battery-status \
@@ -113,7 +115,8 @@ OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-pkg-drop omarchy-pkg-install \
 			omarchy-pkg-missing omarchy-pkg-present \
 			omarchy-pkg-remove omarchy-privileged \
-			omarchy-restart-audio omarchy-restart-wifi \
+			omarchy-require-pkg omarchy-restart-audio \
+			omarchy-restart-wifi omarchy-share-receive \
 			omarchy-setup-keyboard omarchy-update \
 			omarchy-update-available omarchy-update-firmware \
 			omarchy-version-pkgs

@@ -1,0 +1,13 @@
+Index: bin/omarchy-toggle-nightlight
+--- bin/omarchy-toggle-nightlight.orig
++++ bin/omarchy-toggle-nightlight
+@@ -36,6 +36,9 @@ if [[ ${1:-} == "--status" ]]; then
+   exit 0
+ fi
+ 
++# OmakaseBSD: hyprsunset is installed the first time Nightlight is turned on.
++omarchy-require-pkg hyprsunset "Nightlight" || exit 1
++
+ # Ensure hyprsunset is running. One a few seconds old may still be booting,
+ # such as one started at login, so it counts as just started too.
+ STARTING=false

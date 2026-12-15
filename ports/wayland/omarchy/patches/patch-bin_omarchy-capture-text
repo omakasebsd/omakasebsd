@@ -1,0 +1,32 @@
+Index: bin/omarchy-capture-text
+--- bin/omarchy-capture-text.orig
++++ bin/omarchy-capture-text
+@@ -4,16 +4,24 @@
+ # omarchy:group=capture
+ # omarchy:examples=omarchy capture text
+ 
++# OmakaseBSD: tesseract and its English data are installed the first time
++# text is captured.
++omarchy-require-pkg tesseract,tesseract-eng "Capturing text" || exit 1
++
+ # Keep hyprpicker alive until after grim captures so the screenshot sees the
+-# frozen overlay rather than live content shifting during teardown.
++# frozen overlay rather than live content shifting during teardown. Without
++# hyprpicker, which is installed with the color picker, the screen is not
++# frozen while the area is picked.
+ cleanup_freeze() {
+   [[ -n $PID ]] && kill $PID 2>/dev/null
+ }
+ trap cleanup_freeze EXIT
+ 
+-hyprpicker -r -z >/dev/null 2>&1 &
+-PID=$!
+-sleep .1
++if omarchy-cmd-present hyprpicker; then
++  hyprpicker -r -z >/dev/null 2>&1 &
++  PID=$!
++  sleep .1
++fi
+ SELECTION=$(slurp 2>/dev/null)
+ 
+ [[ -z $SELECTION ]] && exit 0

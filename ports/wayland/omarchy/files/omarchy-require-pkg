@@ -1,0 +1,70 @@
+#!/bin/sh
+# omarchy:summary=Install a feature's packages the first time it is used, then go on
+# omarchy:args=<package[,package...]> [what they are for]
+# omarchy:examples=omarchy-require-pkg hyprpicker "The color picker" && hyprpicker -a
+#
+# OmakaseBSD keeps the desktop's default packages few: what only one
+# feature needs is installed the first time that feature is used. When the
+# packages are all installed this exits 0 at once. Otherwise a terminal says
+# what will be installed and why, and runs pkg_add through doas; this exits
+# 0 if they are all there afterwards, so that the caller goes on with its
+# action, and 1 if not.
+
+usage() {
+	echo "Usage: omarchy-require-pkg [--inline] <package[,package...]> [what they are for]" >&2
+	exit 2
+}
+
+inline=0
+[ "${1-}" = --inline ] && { inline=1; shift; }
+[ $# -ge 1 ] || usage
+list=$1
+reason=${2-}
+case $list in
+'' | *[!A-Za-z0-9._+,-]* | ,* | *, | *,,*) usage ;;
+esac
+pkgs=$(echo "$list" | tr , ' ')
+
+# A pkgspec "name-*" matches only that stem: tesseract-eng does not count
+# as tesseract.
+missing() {
+	for p in $pkgs; do
+		pkg_info -q -e "$p-*" || echo "$p"
+	done
+}
+
+[ -z "$(missing)" ] && exit 0
+
+# From a key or the menu there is no terminal to ask in: open one, and wait
+# for it to close.
+if [ $inline = 0 ] && ! [ -t 0 ]; then
+	xdg-terminal-exec --app-id=org.omarchy.terminal --title="Install $pkgs" -- \
+	    omarchy-require-pkg --inline "$list" "$reason"
+	[ -z "$(missing)" ]
+	exit
+fi
+
+need=$(missing | tr '\n' ' ')
+need=${need% }
+if [ -n "$reason" ]; then
+	echo "$reason needs $need, which is not installed yet."
+else
+	echo "This needs $need, which is not installed yet."
+fi
+echo "It is installed now with pkg_add, as root through doas."
+echo
+# Word splitting gives pkg_add one argument per package.
+doas pkg_add $need
+echo
+if [ -z "$(missing)" ]; then
+	echo "Installed. Going on..."
+	sleep 1
+	exit 0
+fi
+echo "Not installed: $(missing | tr '\n' ' ')"
+echo "It may not be in OmakaseBSD's or OpenBSD's package repositories"
+echo "yet, or the network may be down."
+echo
+printf 'Press Enter to close. '
+read -r _
+exit 1
