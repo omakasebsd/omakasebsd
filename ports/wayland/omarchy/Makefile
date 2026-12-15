@@ -200,6 +200,10 @@ do-install:
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd.ttf ${PREFIX}/share/fonts/omakasebsd
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-icon.txt ${OMARCHY_DIR}/icon.txt
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-logo.txt ${OMARCHY_DIR}/logo.txt
+# The screen Reboot and Shut Down fade to (the shell's ShutdownCover), with
+# the fugu in place of Omarchy's logo; made by artwork/shutdown/build.sh.
+	${INSTALL_DATA} ${FILESDIR}/omakasebsd-shutdown.png \
+	    ${OMARCHY_DIR}/default/plymouth/shutdown.png
 	# The About window's fastfetch configuration, Omarchy's /etc/fastfetch
 	# one with OpenBSD's ages and versions.
 	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/etc/fastfetch

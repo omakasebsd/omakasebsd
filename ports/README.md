@@ -143,7 +143,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   The fugu of our font `omakasebsd.ttf` (`artwork/`) is the bar's menu
   button (U+E900) and, larger (U+E903), is drawn on every theme's
   wallpaper, which the lock screen shows too; the startup cover shows the fugu and the OMAKASEBSD
-  wordmark; `icon.txt` and `logo.txt`, the About window's and the
+  wordmark, and Reboot and Shut Down fade to the fugu on black
+  (`artwork/shutdown/build.sh`); `icon.txt` and `logo.txt`, the About window's and the
   terminal's logos, are ours. The Update menu's entry, the cheat sheet's
   menu, the bar's pending updates and the first-run tips say OmakaseBSD
   in every language. Learn > Omarchy still opens Omarchy's manual, with
