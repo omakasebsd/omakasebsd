@@ -1,0 +1,26 @@
+Index: shell/plugins/panels/elsewhen/Avatar.qml
+--- shell/plugins/panels/elsewhen/Avatar.qml.orig
++++ shell/plugins/panels/elsewhen/Avatar.qml
+@@ -50,10 +50,12 @@ Item {
+     }
+   }
+ 
++  // OpenBSD: without shader effects (Style.softwareRenderer) the masked
++  // copy below draws nothing, so the picture is shown square instead.
+   Image {
+     id: picture
+     anchors.fill: parent
+-    visible: false
++    visible: Style.softwareRenderer
+     source: avatar.source === "" ? "" : "file://" + avatar.source + "?v=" + avatar.stamp
+     sourceSize.width: Math.ceil(avatar.size * Screen.devicePixelRatio)
+     sourceSize.height: Math.ceil(avatar.size * Screen.devicePixelRatio)
+@@ -81,7 +83,7 @@ Item {
+ 
+   MultiEffect {
+     anchors.fill: parent
+-    visible: avatar.pictured
++    visible: avatar.pictured && !Style.softwareRenderer
+     source: picture
+     maskEnabled: true
+     maskSource: disc

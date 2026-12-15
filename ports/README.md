@@ -139,6 +139,15 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   programs, and on `xdg-desktop-portal-gtk`: libadwaita, and browsers,
   read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
+- The shell's shader effects are lost with the software renderer, and
+  with them anything drawn only through one: the theme and background
+  pickers showed empty frames. Where that happens the shell now draws
+  without the effect (`Style.softwareRenderer`): the pickers' cards are
+  plain rectangles, symbolic tray icons and notification pictures are not
+  recoloured or rounded. With a GPU the shell is as Omarchy has it.
+- The pickers' previews are made by `vipsthumbnail` (libvips, which
+  libadwaita already brings) and, of videos, `ffmpegthumbnailer`;
+  `ionice` is a stand-in that runs the command without an I/O class.
 - The pointer is Adwaita's (`XCURSOR_THEME` in `start-omarchy`), which
   comes with GTK; without a theme Hyprland drew its fallback teardrop.
 - A theme switch reaches the running desktop: wallpaper, bar, foot

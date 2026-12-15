@@ -1,0 +1,17 @@
+#!${LOCALBASE}/bin/bash
+# ionice(1) of util-linux gives a process an I/O scheduling class, which
+# OpenBSD does not have. Run the command without one; asked to change a
+# running process (-p), do nothing.
+#
+# bash, not sh: Omarchy runs bash functions through it that it exported,
+# and OpenBSD's sh drops them from the environment.
+while (($#)); do
+	case $1 in
+	-p|-P|-u|--pid|--pgid|--uid) exit 0 ;;
+	-c|-n|--class|--classdata) shift 2 ;;
+	--) shift; break ;;
+	-*) shift ;;
+	*) break ;;
+	esac
+done
+(($# == 0)) || exec "$@"

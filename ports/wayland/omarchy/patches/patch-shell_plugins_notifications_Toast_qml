@@ -1,0 +1,14 @@
+Index: shell/plugins/notifications/Toast.qml
+--- shell/plugins/notifications/Toast.qml.orig
++++ shell/plugins/notifications/Toast.qml
+@@ -393,7 +393,9 @@ Item {
+           // rounded like the card, only when the theme rounds at all.
+           readonly property bool rounded: thumb.photo && Style.cornerRadius > 0
+           opacity: thumb.mono ? 0.85 : 1
+-          layer.enabled: visible && (thumb.mono || rounded)
++          // OpenBSD: not without shader effects (Style.softwareRenderer),
++          // where the effect would draw nothing: the picture comes as it is.
++          layer.enabled: visible && (thumb.mono || rounded) && !Style.softwareRenderer
+           layer.effect: MultiEffect {
+             maskEnabled: picture.rounded
+             maskSource: mask

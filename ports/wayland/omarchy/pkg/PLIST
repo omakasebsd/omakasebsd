@@ -20,6 +20,7 @@ libexec/omarchy/compat/find
 libexec/omarchy/compat/grep
 libexec/omarchy/compat/head
 libexec/omarchy/compat/install
+libexec/omarchy/compat/ionice
 libexec/omarchy/compat/ln
 libexec/omarchy/compat/ls
 libexec/omarchy/compat/magick

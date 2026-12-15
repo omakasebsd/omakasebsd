@@ -1,0 +1,14 @@
+Index: shell/plugins/bar/widgets/Tray.qml
+--- shell/plugins/bar/widgets/Tray.qml.orig
++++ shell/plugins/bar/widgets/Tray.qml
+@@ -900,7 +900,9 @@ BarWidget {
+   component TrayIcon: Item {
+     id: trayIconRoot
+     required property var icon
+-    readonly property bool symbolic: root.iconIsSymbolic(icon)
++    // OpenBSD: without shader effects (Style.softwareRenderer) the recolored
++    // icon draws nothing, so a symbolic icon is shown as it comes.
++    readonly property bool symbolic: root.iconIsSymbolic(icon) && !Style.softwareRenderer
+ 
+     Image {
+       id: trayIconImage

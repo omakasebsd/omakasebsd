@@ -24,12 +24,16 @@ MODPY_BUILDDEP =	No
 #
 # GTK programs take the theme's light or dark mode from GSettings, which
 # needs dconf to reach them, and libadwaita takes it only from the portal.
-# Adwaita's cursors are the pointer's theme (start-omarchy).
+# Adwaita's cursors are the pointer's theme (start-omarchy). The pickers
+# of themes and backgrounds make their previews with vipsthumbnail and, of
+# videos, ffmpegthumbnailer.
 RUN_DEPENDS =	devel/dconf \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
 		fonts/nerd-fonts/symbolsonly \
 		graphics/ImageMagick \
+		graphics/ffmpegthumbnailer \
+		graphics/libvips \
 		lang/gawk \
 		misc/findutils \
 		net/socat \
@@ -96,7 +100,7 @@ do-install:
 .for t in awk find grep sed xargs
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor
-.for f in magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
+.for f in ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
 .endfor
 .for f in start-omarchy omarchy-setup-user

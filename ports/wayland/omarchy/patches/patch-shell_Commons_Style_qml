@@ -1,0 +1,16 @@
+Index: shell/Commons/Style.qml
+--- shell/Commons/Style.qml.orig
++++ shell/Commons/Style.qml
+@@ -374,6 +374,12 @@ QtObject {
+   // for Style.duration(ms), which is then 0, so nothing is drawn in between.
+   property bool reduceMotion: false
+ 
++  // OpenBSD: Qt Quick's software renderer, which start-omarchy picks
++  // because Wayland programs get no OpenGL there, has no shader effects. A
++  // MultiEffect draws nothing, and with it whatever it masks or tints.
++  // Where that would hide something, the shell shows it without the effect.
++  readonly property bool softwareRenderer: ["software", "softwarecontext"].indexOf(Quickshell.env("QT_QUICK_BACKEND")) >= 0
++
+   function duration(ms) {
+     return reduceMotion ? 0 : ms
+   }
