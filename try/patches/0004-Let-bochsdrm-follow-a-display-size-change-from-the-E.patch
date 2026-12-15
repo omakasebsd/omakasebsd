@@ -1,0 +1,240 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 10:26:37 +0100
+Subject: [PATCH] Let bochsdrm follow a display size change from the EDID
+
+QEMU's bochs-display has no hotplug interrupt, but the Try OmakaseBSD
+app's QEMU rewrites its EDID with a new preferred mode when the window
+changes size. bochsdrm(4) now reads the EDID once a second; when it has
+changed and reads the same twice, the driver probes the connector's
+modes again and sends a hotplug event, which reaches a program that has
+the DRM device open as a kevent (EVFILT_DEVICE, NOTE_CHANGE). The fbdev
+client is not told, so the console keeps its mode.
+
+A commit is checked against VRAM too, not only the probed modes, since
+a compositor may set a mode of its own. An EDID whose extension count
+points past the blob keeps its base block instead of being dropped.
+---
+ sys/dev/pci/drm/bochs/bochsdrm.c | 136 ++++++++++++++++++++++++++++++-
+ 1 file changed, 132 insertions(+), 4 deletions(-)
+
+diff --git a/sys/dev/pci/drm/bochs/bochsdrm.c b/sys/dev/pci/drm/bochs/bochsdrm.c
+index c4e8c57..072f0ef 100644
+--- a/sys/dev/pci/drm/bochs/bochsdrm.c
++++ b/sys/dev/pci/drm/bochs/bochsdrm.c
+@@ -26,6 +26,14 @@
+  * framebuffer into VRAM, which always scans out from offset 0.  The
+  * fbdev console draws into VRAM directly.
+  *
++ * The display size can change while the guest runs: QEMU can put a new
++ * preferred mode into the EDID, as the Try OmakaseBSD app does when its
++ * window is resized.  The device has no hotplug interrupt, so the driver
++ * reads the EDID once a second and, when it changed, probes the
++ * connector's modes again and sends a hotplug event, which a program
++ * that has the DRM device open receives as a kevent (EVFILT_DEVICE,
++ * NOTE_CHANGE).  The framebuffer console keeps its mode.
++ *
+  * Register interface: QEMU docs/specs/standard-vga.rst.  The MMIO BAR
+  * has the EDID blob at 0x000, VGA ioports 0x3c0-0x3df at 0x400, the
+  * VBE dispi registers at 0x500 (16 bit each) and the QEMU extended
+@@ -36,6 +44,8 @@
+ #include <sys/systm.h>
+ #include <sys/device.h>
+ #include <sys/malloc.h>
++#include <sys/task.h>
++#include <sys/timeout.h>
+ 
+ #include <machine/bus.h>
+ #ifdef __aarch64__
+@@ -69,6 +79,7 @@
+ #include <drm/drm_managed.h>
+ #include <drm/drm_modeset_helper_vtables.h>
+ #include <drm/drm_probe_helper.h>
++#include <drm/drm_sysfs.h>
+ 
+ #include <uvm/uvm_extern.h>
+ 
+@@ -105,6 +116,8 @@
+ #define DISPI_ENABLED		0x01
+ #define DISPI_LFB_ENABLED	0x40
+ 
++#define BOCHS_EDID_POLL_LEN	256	/* a base block and one extension */
++
+ #define BOCHS_DEFAULT_WIDTH	1024
+ #define BOCHS_DEFAULT_HEIGHT	768
+ 
+@@ -140,6 +153,11 @@ struct bochsdrm_softc {
+ 	void			*sc_switchcbarg;
+ 	void			*sc_switchcookie;
+ 	struct task		sc_switchtask;
++
++	uint8_t			sc_edid[BOCHS_EDID_POLL_LEN];	/* in use */
++	uint8_t			sc_edid_next[BOCHS_EDID_POLL_LEN]; /* last read */
++	struct timeout		sc_edid_to;
++	struct task		sc_edid_task;
+ };
+ 
+ #define to_bochsdrm(ddev) \
+@@ -508,6 +526,9 @@ bochsdrm_crtc_mode_set_nofb(struct drm_crtc *crtc)
+ 	bochs_setmode(sc, mode->hdisplay, mode->vdisplay);
+ }
+ 
++enum drm_mode_status bochsdrm_mode_valid(struct drm_device *,
++	    const struct drm_display_mode *);
++
+ int
+ bochsdrm_crtc_atomic_check(struct drm_crtc *crtc,
+     struct drm_atomic_state *state)
+@@ -517,6 +538,12 @@ bochsdrm_crtc_atomic_check(struct drm_crtc *crtc,
+ 
+ 	if (!crtc_state->enable)
+ 		return 0;
++	/*
++	 * Not only the probed modes: a compositor may ask for a mode of
++	 * its own, and the frame has to fit in VRAM.
++	 */
++	if (bochsdrm_mode_valid(crtc->dev, &crtc_state->mode) != MODE_OK)
++		return -EINVAL;
+ 	return drm_atomic_helper_check_crtc_primary_plane(crtc_state);
+ }
+ 
+@@ -560,8 +587,17 @@ bochsdrm_read_edid_block(void *arg, u8 *buf, unsigned int block, size_t len)
+ 	struct bochsdrm_softc *sc = arg;
+ 	size_t i, start = block * EDID_LENGTH;
+ 
+-	if (start + len > BOCHS_EDID_LEN)
+-		return -1;
++	/*
++	 * An extension count that points past the blob, as an EDID that
++	 * was generated twice into the same buffer has, should not cost
++	 * the base block: an empty block is dropped as invalid.
++	 */
++	if (start + len > BOCHS_EDID_LEN) {
++		if (block == 0)
++			return -1;
++		memset(buf, 0, len);
++		return 0;
++	}
+ 	for (i = 0; i < len; i++)
+ 		buf[i] = bus_space_read_1(sc->sc_iot, sc->sc_ioh,
+ 		    BOCHS_EDID_OFF + start + i);
+@@ -607,18 +643,109 @@ static const struct drm_connector_funcs bochsdrm_connector_funcs = {
+ 	.atomic_destroy_state = drm_atomic_helper_connector_destroy_state,
+ };
+ 
++/*
++ * Any size whose frame fits in VRAM: the scanout area is the only thing
++ * in VRAM, the framebuffers are in system memory.
++ */
+ enum drm_mode_status
+ bochsdrm_mode_valid(struct drm_device *ddev, const struct drm_display_mode *mode)
+ {
+ 	struct bochsdrm_softc *sc = to_bochsdrm(ddev);
+-	uint64_t pitch = bochsdrm_pitch(sc, mode->hdisplay * 4,
+-	    mode->vdisplay);
++	uint64_t pitch;
+ 
++	if (mode->hdisplay == 0 || mode->vdisplay == 0 ||
++	    mode->hdisplay > 0xffff || mode->vdisplay > 0xffff)
++		return MODE_BAD;
++	pitch = bochsdrm_pitch(sc, mode->hdisplay * 4, mode->vdisplay);
+ 	if ((uint64_t)mode->vdisplay * pitch > sc->sc_vram_size)
+ 		return MODE_MEM;
+ 	return MODE_OK;
+ }
+ 
++/* EDID polling, see the top of the file. */
++
++static void
++bochsdrm_edid_copy(struct bochsdrm_softc *sc, uint8_t *buf)
++{
++	bus_space_read_region_1(sc->sc_iot, sc->sc_ioh, BOCHS_EDID_OFF, buf,
++	    BOCHS_EDID_POLL_LEN);
++}
++
++/* Whether buf starts with a whole EDID base block, checksum included. */
++static int
++bochsdrm_edid_valid(const uint8_t *buf)
++{
++	uint8_t sum = 0;
++	int i;
++
++	if (drm_edid_header_is_valid(buf) != 8)
++		return 0;
++	for (i = 0; i < EDID_LENGTH; i++)
++		sum += buf[i];
++	return sum == 0;
++}
++
++static void
++bochsdrm_edid_tick(void *arg)
++{
++	struct bochsdrm_softc *sc = arg;
++
++	task_add(systq, &sc->sc_edid_task);
++}
++
++static void
++bochsdrm_edid_check(void *arg)
++{
++	struct bochsdrm_softc *sc = arg;
++	struct drm_device *ddev = &sc->sc_ddev;
++	struct drm_connector *connector = &sc->sc_connector;
++	struct drm_display_mode *mode;
++	uint8_t buf[BOCHS_EDID_POLL_LEN];
++
++	bochsdrm_edid_copy(sc, buf);
++	/*
++	 * Act on a new EDID that reads the same twice, so that one caught
++	 * while QEMU rewrites it is left for the next round.
++	 */
++	if (memcmp(buf, sc->sc_edid, sizeof(buf)) == 0 ||
++	    !bochsdrm_edid_valid(buf) ||
++	    memcmp(buf, sc->sc_edid_next, sizeof(buf)) != 0) {
++		memcpy(sc->sc_edid_next, buf, sizeof(buf));
++		goto out;
++	}
++	memcpy(sc->sc_edid, buf, sizeof(buf));
++
++	mutex_lock(&ddev->mode_config.mutex);
++	connector->funcs->fill_modes(connector,
++	    ddev->mode_config.max_width, ddev->mode_config.max_height);
++	list_for_each_entry(mode, &connector->modes, head) {
++		if (mode->type & DRM_MODE_TYPE_PREFERRED) {
++			printf("%s: display %dx%d\n", sc->sc_dev.dv_xname,
++			    mode->hdisplay, mode->vdisplay);
++			break;
++		}
++	}
++	mutex_unlock(&ddev->mode_config.mutex);
++
++	/* Not to the fbdev client: the console stays as it is. */
++	drm_sysfs_hotplug_event(ddev);
++out:
++	timeout_add_sec(&sc->sc_edid_to, 1);
++}
++
++static void
++bochsdrm_edid_poll_start(struct bochsdrm_softc *sc)
++{
++	bochsdrm_edid_copy(sc, sc->sc_edid);
++	/* QEMU leaves the blob empty with edid=off: nothing to follow. */
++	if (!bochsdrm_edid_valid(sc->sc_edid))
++		return;
++	memcpy(sc->sc_edid_next, sc->sc_edid, sizeof(sc->sc_edid));
++	timeout_set(&sc->sc_edid_to, bochsdrm_edid_tick, sc);
++	task_set(&sc->sc_edid_task, bochsdrm_edid_check, sc);
++	timeout_add_sec(&sc->sc_edid_to, 1);
++}
++
+ static const struct drm_mode_config_funcs bochsdrm_mode_config_funcs = {
+ 	.fb_create = drm_gem_fb_create,
+ 	.mode_valid = bochsdrm_mode_valid,
+@@ -940,6 +1067,7 @@ bochsdrm_attachhook(struct device *self)
+ 	}
+ 
+ 	drm_client_setup(ddev, NULL);
++	bochsdrm_edid_poll_start(sc);
+ 
+ 	fb_helper = ddev->fb_helper;
+ 	if (fb_helper == NULL || fb_helper->fb == NULL) {
