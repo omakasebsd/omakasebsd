@@ -90,7 +90,9 @@ it.
 
 A second stack, `try/patches/`, changes the kernel (`sys/`) of the Try
 OmakaseBSD image only, never an installed system. `src.sh -s try` works on
-it the same way, in `work/src-try`; see `try/README.md`.
+it the same way, in `work/src-try`; see `try/README.md`. A third,
+`try/growfs-patches/` (`src.sh -s try-growfs`, in `work/src-try-growfs`),
+fixes the growfs(8) that only the Try image uses.
 
 ## Building the install image
 

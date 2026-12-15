@@ -37,7 +37,7 @@ ls "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz >/dev/null 2>&1 ||
 ls "$PKGS"/ours/libinput-openbsd-*.tgz >/dev/null 2>&1 ||
 	die "no libinput-openbsd in $PKGS/ours: build wayland/libinput-openbsd (try/ports)"
 
-_files="sys.tar.gz $OPENBSD_ARCH/bsd.rd"
+_files="sys.tar.gz src.tar.gz $OPENBSD_ARCH/bsd.rd"
 for _s in $SETS; do
 	_files="$_files $OPENBSD_ARCH/$_s$OSREV.tgz"
 done
@@ -66,6 +66,21 @@ if [ ! -f "$K/bsd" ] || [ "$(cat "$T/kernel.stamp" 2>/dev/null)" != "$_stamp" ];
 		die "the kernel did not build, see $T/kernel.log"
 	echo "$_stamp" >"$T/kernel.stamp"
 fi
+
+# The growfs(8) with which the VM grows its root (try/mount_growfs):
+# OpenBSD's sbin/growfs with try/growfs-patches/, which fix how it moves
+# the blocks in the way of a larger cylinder group summary (see
+# try/upstream-bugs.md). /sbin/growfs stays OpenBSD's.
+echo "=== Try growfs"
+rm -rf "$T/growfs"
+mkdir -p "$T/growfs"
+tar -xzf "$DL/src.tar.gz" -C "$T/growfs" sbin/growfs
+for _p in "$ROOT"/try/growfs-patches/*.patch; do
+	echo "${_p##*/}"
+	patch -s -p1 -d "$T/growfs" <"$_p" || die "${_p##*/} does not apply"
+done
+(cd "$T/growfs/sbin/growfs" && make -s) >"$T/growfs.log" 2>&1 ||
+	die "growfs did not build, see $T/growfs.log"
 
 # Every package the installer installs on a desktop must be there.
 _missing=
@@ -100,6 +115,7 @@ cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 cp "$ROOT/try/setup.sh" "$STAGE/packages/try-setup"
 cp "$ROOT/try/mount_growfs" "$STAGE/packages/mount_growfs"
+cp "$T/growfs/sbin/growfs/growfs" "$STAGE/packages/try-growfs"
 # What makes the desktop follow the app's window (try/README.md).
 cc -O2 -Wall -I/usr/X11R6/include -I/usr/X11R6/include/libdrm \
     -o "$STAGE/packages/try-displaywatch" "$ROOT/try/displaywatch.c" \

@@ -11,13 +11,16 @@
 #            "upstream".
 #   status   Show the commits on top of "upstream".
 #
-# There are two stacks:
+# There are three stacks:
 #
 #   installer  (the default) patches/ on distrib/, in work/src: the
 #              installer, part of every OmakaseBSD install image.
 #   try        try/patches/ on sys/, in work/src-try: the kernel of the
 #              Try OmakaseBSD image only (build/try-image.sh). Installed
 #              OmakaseBSD systems keep OpenBSD's kernel.
+#   try-growfs try/growfs-patches/ on sbin/growfs/, in work/src-try-growfs:
+#              the growfs(8) with which the Try image grows its root at the
+#              first boot (try/mount_growfs). /sbin/growfs stays OpenBSD's.
 #
 # The work directory is a scratch git repository. Edit and commit there,
 # then run "refresh" and commit the changed patches in this repository.
@@ -45,7 +48,13 @@ try)
 	PATCHES=$ROOT/try/patches
 	SRC=$WORK/src-try
 	;;
-*)	die "unknown stack $STACK; there are installer and try";;
+try-growfs)
+	SUBTREE=sbin/growfs
+	TARBALL=src.tar.gz
+	PATCHES=$ROOT/try/growfs-patches
+	SRC=$WORK/src-try-growfs
+	;;
+*)	die "unknown stack $STACK; there are installer, try and try-growfs";;
 esac
 
 src_git() {

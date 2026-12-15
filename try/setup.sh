@@ -29,6 +29,7 @@ __EOT
 # goes first: rc(8) mounts what fstab lists in order, and the line for /
 # already makes / read-write.
 install -m 555 -o root -g bin "$DIR/mount_growfs" /sbin/mount_growfs
+install -m 555 -o root -g bin "$DIR/try-growfs" /usr/local/libexec/try-growfs
 { echo 'root /dev growfs rw 0 0'; cat /etc/fstab; } >/etc/fstab.new
 mv /etc/fstab.new /etc/fstab
 chmod 644 /etc/fstab

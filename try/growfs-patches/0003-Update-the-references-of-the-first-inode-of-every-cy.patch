@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 19:07:37 +0100
+Subject: [PATCH] Update the references of the first inode of every cylinder
+ group
+
+The loop over the inodes of each cylinder group that updates references
+to relocated blocks stopped before inode 0 of the group. In cylinder
+group 0 that inode is unused, but in every other group it is a real
+inode (fs_ipg * cg), whose pointers into a relocated block were left
+pointing at the old place. ginode() already skips the inodes below
+ROOTINO.
+---
+ sbin/growfs/growfs.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/sbin/growfs/growfs.c b/sbin/growfs/growfs.c
+index 4f6a4e1..b9684eb 100644
+--- a/sbin/growfs/growfs.c
++++ b/sbin/growfs/growfs.c
+@@ -1334,7 +1334,7 @@ updcsloc(time_t utime, int fsi, int fso, unsigned int Nflag)
+ 		 * inodes.
+ 		 */
+ 		for (cg = 0; cg < osblock.fs_ncg; cg++) {
+-			for (inc = osblock.fs_ipg - 1; inc > 0; inc--) {
++			for (inc = 0; inc < osblock.fs_ipg; inc++) {
+ 				updrefs(cg, (ino_t)inc, bp, fsi, fso, Nflag);
+ 			}
+ 		}

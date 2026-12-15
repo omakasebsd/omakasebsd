@@ -73,14 +73,26 @@ installboot -p "$VND"
 
 newfs -q "/dev/r${VND}a"
 mount "/dev/${VND}a" "$MNT"
-# When / grows by enough cylinder groups that their summary needs more
-# room, growfs(8) moves the blocks after the summary out of its way, and
-# their contents come out wrong: growing to 64G changed two blocks of
-# /bsd. A placeholder file written first, before anything else, takes
-# those blocks and stays, so that what growfs moves is never data
-# anything reads. 4M is room for the summary of several TB.
-dd if=/dev/zero of="$MNT/.growfs-reserve" bs=1m count=4 2>/dev/null
-chmod 400 "$MNT/.growfs-reserve"
+# Room for the cylinder group summary to grow into, kept for good. When
+# / grows past a multiple of 128 cylinder groups, the summary right after
+# the inodes of group 0 needs more fragments, and growfs(8) moves whatever
+# is in its way elsewhere and rewrites every pointer to it. OpenBSD's
+# growfs got that wrong in four ways (try/upstream-bugs.md); the image's
+# own (try/growfs-patches/) gets it right, and these placeholders, written
+# first, make sure that what it moves is zeros and not a file anything
+# reads, should that path ever fail again.
+#
+# newfs leaves the summary (one fragment for this image's 70 groups) in
+# the first block of the data area and the root directory in the next
+# one, each block with 7 fragments free: a 7-fragment file goes into
+# each. The full blocks behind them take the 1M file. A group is 12960
+# blocks of 16K (202.5M), so 4T are 20713 groups, whose summary of 16
+# bytes each needs 162 fragments, 20 blocks. 1M is 64 blocks, room for
+# the summary of about 13T. Only the root directory moves along with them.
+dd if=/dev/zero of="$MNT/.growfs-reserve.0" bs=14k count=1 2>/dev/null
+dd if=/dev/zero of="$MNT/.growfs-reserve.1" bs=14k count=1 2>/dev/null
+dd if=/dev/zero of="$MNT/.growfs-reserve.2" bs=1m count=1 2>/dev/null
+chmod 400 "$MNT"/.growfs-reserve.*
 
 # As the installer does: after base and xbase, the /etc files they carry.
 echo "sets:"

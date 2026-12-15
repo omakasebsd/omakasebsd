@@ -32,12 +32,18 @@
 # It expects the layout build/mktryimage.sh makes: the EFI system
 # partition of 532480 sectors first, then the OpenBSD partition with
 # partition a, /, last in it.
+#
+# The growfs is the Try image's own, OpenBSD's with the fixes in
+# try/growfs-patches/: /sbin/growfs damages files when / grows past 128
+# cylinder groups (try/upstream-bugs.md). Without it, nothing is grown.
 
 ESP=532480
+GROWFS=/usr/local/libexec/try-growfs
 
 grow() {
 	# This early / is "root_device" in mount(8); the kernel's message
 	# says which disk it is.
+	[ -x "$GROWFS" ] || return 0
 	mount | grep -q '^[^ ]* on / type ffs (.*read-only' || return 0
 	_disk=$(dmesg | sed -n 's/^root on \([a-z]*[0-9]*\)a .*/\1/p' | tail -1)
 	[ -n "$_disk" ] || return 0
@@ -60,7 +66,7 @@ grow() {
 	[ -n "$_size" ] || return 0
 	printf 'b\n\n%s\nc a\n*\nw\nq\n' "$_size" |
 	    disklabel -E "$_disk" >/dev/null || return 0
-	growfs -yq "/dev/r${_disk}a"
+	"$GROWFS" -yq "/dev/r${_disk}a"
 	# disklabel -R gives the disk a new DUID, by which fstab names its
 	# partitions: the old one is put back at the end.
 	_duid=$(disklabel "$_disk" | sed -n 's/^duid: //p')

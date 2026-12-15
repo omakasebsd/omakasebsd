@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Juraj Bednar <juraj@bednar.io>
+Date: Tue, 15 Dec 2026 19:08:11 +0100
+Subject: [PATCH] Look up whether an inode is in use in its own cylinder group
+
+ginode() takes whether an inode is in use from cg_inosused() of aocg,
+which during the update of references to relocated blocks holds the
+cylinder group with the summary, cylinder group 0. The loop over all
+cylinder groups never read the group it was in, so in every other group
+only the inodes whose number within the group was in use in group 0 were
+looked at, and the pointers of the others into a relocated block were
+left pointing at the old place. The loop now reads each group into aocg
+before it looks at the group's inodes.
+---
+ sbin/growfs/growfs.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/sbin/growfs/growfs.c b/sbin/growfs/growfs.c
+index b9684eb..6d65771 100644
+--- a/sbin/growfs/growfs.c
++++ b/sbin/growfs/growfs.c
+@@ -1334,6 +1334,9 @@ updcsloc(time_t utime, int fsi, int fso, unsigned int Nflag)
+ 		 * inodes.
+ 		 */
+ 		for (cg = 0; cg < osblock.fs_ncg; cg++) {
++			/* ginode() checks cg_inosused() of aocg. */
++			rdfs(fsbtodb(&osblock, cgtod(&osblock, cg)),
++			    (size_t)osblock.fs_cgsize, (void *)&aocg, fsi);
+ 			for (inc = 0; inc < osblock.fs_ipg; inc++) {
+ 				updrefs(cg, (ino_t)inc, bp, fsi, fso, Nflag);
+ 			}

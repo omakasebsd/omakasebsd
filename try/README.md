@@ -32,7 +32,8 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
   `/etc/profile`, no root password, the autologin on `ttyC0` (which is
   off in OpenBSD/arm64's `ttys`), and `mount_growfs`, which grows the
   root filesystem when the app gives the VM a larger disk (see the
-  comment in it).
+  comment in it and "Growing the disk") with the image's own growfs,
+  `try-growfs`.
 - `follow-display`, with `displaywatch.c` and the rc.d script
   `try_display`, which make the desktop follow the size of the app's
   window (see "The display size").
@@ -111,7 +112,13 @@ The part that needs root is `build/mktryimage.sh`.
     scripts/src.sh -s try refresh   # rewrite try/patches/
 
 `build/try-image.sh` applies the committed patches to a fresh copy of the
-release's `sys/`, so refresh before building. The amd64 kernel
+release's `sys/`, so refresh before building.
+
+A third stack, `growfs-patches/`, on `sbin/growfs/` from `src.tar.gz`,
+holds the fixes for the image's growfs (see "Growing the disk"):
+
+    scripts/src.sh -s try-growfs init      # work/src-try-growfs
+    scripts/src.sh -s try-growfs refresh   # rewrite try/growfs-patches/ The amd64 kernel
 configuration in them has never been built or booted.
 
 ## OpenBSD's updates
@@ -192,17 +199,27 @@ The app gives the VM a disk larger than the image (64G by default).
 `mount_growfs` grows `/` at the first boot and restarts once. Two
 problems of OpenBSD's tools with this are worked around:
 
-- growfs(8) moves the blocks after the cylinder group summary when the
-  summary grows (beyond 128 cylinder groups, about 25G), and their
-  contents come out wrong; it changed two blocks of `/bsd`, and the
-  kernel then panicked in `tcp_output`. `/.growfs-reserve`, 4M written
-  before anything else when the image is made, holds those blocks, so
-  only it is damaged. Do not remove it.
+- When the cylinder group summary grows (beyond 128 cylinder groups,
+  about 25G), growfs(8) moves the used blocks in its way and updates
+  every pointer to them. OpenBSD's growfs gets that wrong in four ways
+  and damages files; it overwrote 16K of `/bsd`, and the kernel then
+  stopped at the next boot. The image has its own growfs,
+  `/usr/local/libexec/try-growfs`, built from `sbin/growfs` with the
+  fixes in `growfs-patches/`, and `mount_growfs` uses only that one;
+  `/sbin/growfs` stays OpenBSD's. As a second line, three placeholder
+  files of zeros, `/.growfs-reserve.*`, written right after newfs, hold
+  the fragments and blocks after the summary, room for a summary of
+  about 13T, so that what growfs moves is zeros and not a file anything
+  reads. Do not remove them. (In the image as built, cylinder group 0
+  has no free block, so growfs puts the larger summary into the first
+  new group instead and moves nothing; the fixes and the placeholders
+  matter once group 0 has room.) `upstream-bugs.md` has the report for
+  OpenBSD.
 - fsck_ffs(8) on the mounted root reloads it, and the reload assumes the
   number of cylinder groups has not changed: after a grow it overwrites
   kernel memory. `mount_growfs` checks the filesystem through a second
   partition over the same sectors instead, so the next boot finds it
-  clean.
+  clean (also in `upstream-bugs.md`).
 
 ## Known gaps
 
