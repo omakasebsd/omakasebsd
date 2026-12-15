@@ -98,6 +98,7 @@ cc -O2 -Wall -I/usr/X11R6/include -I/usr/X11R6/include/libdrm \
     -L/usr/X11R6/lib -ldrm || die "try/displaywatch.c did not build"
 cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
 cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
+cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
 
 mkdir -p "$OUTDIR"
 rm -f "$OUT.tmp"

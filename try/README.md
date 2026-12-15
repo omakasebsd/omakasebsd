@@ -34,6 +34,13 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
 - `follow-display`, with `displaywatch.c` and the rc.d script
   `try_display`, which make the desktop follow the size of the app's
   window (see "The display size").
+- `display-on.lua`, in the user's `~/.local/state/omarchy/toggles/hypr`,
+  whose files Omarchy's Hyprland configuration loads: it turns every
+  request to switch the display off (Hyprland's DPMS) into one to switch
+  it on. Omarchy's lock screen switches the display off five seconds
+  after the last input, which in the app's window is an almost black
+  picture that looks like a hung VM until the pointer moves. The Mac puts
+  the display to sleep itself. Locking after five idle minutes stays.
 
 The disk: GPT, an EFI system partition with OpenBSD's boot loader as
 `\EFI\BOOT\BOOTAA64.EFI`, 2G of swap and one filesystem, `/`. The swap

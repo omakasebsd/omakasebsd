@@ -57,3 +57,18 @@ sed -i -e '/^ttyC0[[:space:]]/s/[[:space:]]off[[:space:]]/ on /' \
 [ -n "$USER" ] || exit 0
 grep -q "^ttyC0.*autologin $USER" /etc/ttys ||
 	echo "try-setup: no autologin for $USER on ttyC0" >&2
+
+# The guest never turns its display off (see display-on.lua). Omarchy's
+# Hyprland configuration loads the files in the user's toggles folder.
+_home=$(getent passwd "$USER" | cut -d: -f6)
+_group=$(id -gn "$USER")
+if [ -d "$_home" ]; then
+	for _d in .local .local/state .local/state/omarchy \
+	    .local/state/omarchy/toggles .local/state/omarchy/toggles/hypr; do
+		install -d -o "$USER" -g "$_group" -m 755 "$_home/$_d"
+	done
+	install -m 644 -o "$USER" -g "$_group" "$DIR/try-display-on.lua" \
+	    "$_home/.local/state/omarchy/toggles/hypr/try-display-on.lua"
+else
+	echo "try-setup: no home for $USER" >&2
+fi
