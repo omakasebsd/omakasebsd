@@ -373,6 +373,57 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
   it in `/etc/signify/`. See "Package repository" in `HACKING.md`.
 
+## Changes to the desktop
+
+What a user of `wayland/omarchy` sees change from 4.0.0alpha0p6, the
+package in the first Try OmakaseBSD image, to 4.0.0alpha0p12:
+
+- **OmakaseBSD's look.** The fugu is the bar's menu button. It is drawn on
+  every theme's wallpaper, which the lock screen shows too, in any locale.
+  The startup cover shows the fugu and wordmark, and Reboot and Shut Down
+  fade to the fugu on black. About shows OmakaseBSD's release, the
+  package version and the uptime. The theme previews are OmakaseBSD
+  screens, and the pointer is Adwaita's. The menus, the bar and the
+  first-run tips say OmakaseBSD in every language. A wallpaper drawn
+  before the update keeps Omarchy's logo until a theme is picked again.
+- **System.** Reboot, Shut Down and Suspend work without a password for
+  the desktop's user (`_shutdown`, apmd). Log Out leaves a single bar in
+  the next session. Update > OmakaseBSD and the bar's update button
+  install base patches and packages. Hyprland no longer shows a
+  configuration error while they are installed. Update > Firmware runs
+  fw_update.
+- **Hardware and network.** The volume keys and the audio panel work
+  through PipeWire on sndiod. The battery, lid, brightness and camera
+  are found the OpenBSD way, and the bar shows the battery through
+  UPower. The network icon and panel use route and ifconfig, and Wi-Fi
+  networks are joined through `/etc/hostname.if`. DNS, hostname,
+  timezone and time are set the OpenBSD way.
+- **Keyboard.** The desktop starts with the installer's layout. Setup >
+  Keyboard takes several layouts with a switch key, which the bar shows,
+  a Compose key, and Caps Lock as Ctrl or Escape.
+- **Screenshots and capture.** Screenshots use grim and slurp. The colour
+  picker, Nightlight and Capture > Text install hyprpicker, hyprsunset
+  and tesseract the first time they are used, as About does fastfetch.
+- **Packages.** Install > Package and Remove > Package use pkg_add and
+  pkg_delete. Install offers only what OpenBSD packages: Firefox,
+  Chromium, Helix, Vim, Emacs, Foot, Alacritty, Kitty, Crush, Tailscale
+  and gh. Web apps open in Firefox.
+- **Share and Receive** open localsend-gui, installed on first use.
+- **Gone**, because OpenBSD lacks what they need:
+  - Bluetooth.
+  - Snapshots, Reboot to BIOS and Reboot into Tiny.
+  - Hybrid GPU, Dell haptics and the trackpad restart.
+  - Fingerprint, FIDO2, Secure Boot, TPM and passwordless login.
+  - Edition and Formats.
+  - Update channel and kernel.
+  - Dictation and voice.
+  - Crash Capture.
+  - Herdr.
+  - Webcam screen recording.
+  - The screensaver.
+  - The launchers of proprietary web apps.
+  - AUR, Windows, gaming and the development toolchains.
+
 ## Known gaps
 
 - **Monitor hotplug.** aquamarine learns about plugged and unplugged displays
