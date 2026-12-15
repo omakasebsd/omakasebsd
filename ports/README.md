@@ -187,9 +187,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   session, is stopped first and no longer starts a second bar in the next
   session.
 - The keyboard layout chosen in the installer (`/etc/kbdtype`) is the
-  desktop's too, until one is picked under Setup > Keyboard > Keyboard
-  Inputs, which lists XKB's layouts and variants. Input Methods (fcitx5)
-  does not work.
+  desktop's too, until layouts are picked under Setup > Keyboard >
+  Layouts, which lists XKB's layouts and variants and takes several. With
+  more than one, Switch picks the keys that change between them (Alt+Shift
+  unless another is chosen), and the bar shows the current one. Compose
+  puts the Compose key on Right Alt, Menu or Caps Lock, and Caps Lock can
+  instead be Ctrl or Escape. Input Methods is shown only when fcitx5 is
+  installed. Hyprland reads `~/.XCompose` when it starts, so Setup >
+  Keyboard > XCompose only opens it in the editor.
 - Screenshots (Print, Capture > Screenshot) are taken with grim and slurp
   and copied with wl-copy, saved in `~/Pictures`.
 - Sound: the session starts PipeWire and WirePlumber, and PipeWire's
@@ -211,6 +216,20 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   and sets it, Region > Timezone links `/etc/localtime` to a zone of
   `zone.tab`, and Update > Time restarts ntpd. All of them go through
   doas.
+- What only one feature needs is not a dependency: `omarchy-require-pkg`
+  installs it the first time the feature is used. It opens a terminal that
+  says what is missing and for what, runs pkg_add through doas, and goes
+  on with the action. That is fastfetch for About, hyprpicker for Capture
+  > Color, hyprsunset for Nightlight, tesseract and tesseract-eng for
+  Capture > Text, and localsend-cli for Share and Receive. Without
+  ffmpegthumbnailer, video backgrounds have no previews.
+- Share sends files, a folder or the clipboard with LocalSend's own
+  command-line client, `localsend-cli send`, in a terminal where the user
+  picks the device. Receive runs `localsend-cli --destination ~/Downloads`
+  in a terminal, which asks before it accepts anything. Receiving needs
+  pf to pass port 53317 on TCP and UDP. OpenBSD's default `pf.conf` lets
+  it in; a stricter rule set needs `pass in proto { tcp udp } to port
+  53317`.
 - About runs fastfetch with Omarchy's configuration, which the port
   installs in its own tree instead of `/etc/fastfetch`, changed for
   OpenBSD: OmakaseBSD's release and Omarchy's package version, the
@@ -221,7 +240,28 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   removing leaves unused dependencies and says how many there are and
   that `doas pkg_delete -a` removes them. Omarchy's other package checks
   ask pkg_info.
-  Install > AUR and the Arch-only installers do not work.
+  Install offers only what OpenBSD packages: Firefox and Chromium; Helix,
+  Vim and Emacs; Foot, Alacritty and Kitty; Crush as the coding agent;
+  Tailscale as the one service, started with rcctl. Web App, TUI, Style
+  and CLI stay. AUR, Preinstalls, Windows, Development, Gaming and the
+  other AI apps are gone. Remove keeps the package picker and the removal
+  of themes, icons, web apps and TUIs. The defaults under Setup > Defaults
+  are the same browsers, editors (and Plain and Neovim) and terminals.
+- Update > Firmware runs fw_update(8) through doas. Update has no Channel
+  or Kernel.
+- Not on the desktop, because OpenBSD lacks what they need: Bluetooth;
+  System > Snapshots, Reboot to BIOS and Reboot into Tiny; hybrid GPU,
+  Dell touchpad haptics and the trackpad restart; under Setup > Security,
+  fingerprint, FIDO2 security keys, Secure Boot, TPM, passwordless login,
+  sudoless Docker and the SSH agents (SSH logins can still be stopped and
+  started, through rcctl); Region > Edition and Formats; dictation and
+  voice; Crash Capture; Learn > Herdr; screen recording with the webcam;
+  the screensaver, which is also off when idle (its ASCII art stays in
+  the tree).
+- The package installs no launchers of proprietary web apps (ChatGPT,
+  Discord, Google's, Netflix, Spotify, WhatsApp, X, YouTube, Zoom and the
+  others) and none of their icons, nor those of gaming and Docker. Of the
+  coding agents' icons only Crush's stays.
 - Web apps open in Firefox, in a window of their own, where there is no
   Chromium-based browser. Learn has two community entries: OmakaseBSD's
   Signal group ("OmakaseBSD community" in every language) and Omarchy's
@@ -237,8 +277,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   by itself; Update > Hardware > Wi-Fi runs netstart(8) again. The
   panel's own list of networks, its Wi-Fi switch and band choice, and the
   QR code of the network's password still need NetworkManager.
-- Not working yet in Omarchy: Bluetooth, and everything that talks to
-  systemd.
+- Not working yet in Omarchy: everything that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
