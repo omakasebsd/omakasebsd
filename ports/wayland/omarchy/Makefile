@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	11
+REVISION =	12
 
 CATEGORIES =	wayland x11
 
@@ -36,7 +36,7 @@ MODPY_BUILDDEP =	No
 # What only one feature needs is not here: it is installed the first time
 # the feature is used (omarchy-require-pkg). fastfetch for About,
 # hyprpicker for the color picker, hyprsunset for Nightlight, tesseract
-# for capturing text and localsend-cli for Share. Without
+# for capturing text and localsend-gui for Share. Without
 # ffmpegthumbnailer, video backgrounds have no previews.
 RUN_DEPENDS =	devel/dconf \
 		devel/git \
@@ -105,7 +105,7 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # pkg_info's, pkg_add's and pkg_delete's (omarchy-pkg-*); firmware is
 # fw_update(8)'s (omarchy-update-firmware). What only one feature needs is
 # installed the first time it is used (omarchy-require-pkg), and LocalSend
-# receives through localsend-cli (omarchy-share-receive).
+# receives through localsend-gui (omarchy-share-receive).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-audio-session omarchy-battery-present \
 			omarchy-battery-status \

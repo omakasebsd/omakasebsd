@@ -1,39 +1,34 @@
 Index: bin/omarchy-menu-share
 --- bin/omarchy-menu-share.orig
 +++ bin/omarchy-menu-share
-@@ -1,6 +1,10 @@
+@@ -1,6 +1,11 @@
  #!/bin/bash
  
  # omarchy:summary=Share clipboard, files, or folders with LocalSend
 +#
-+# OmakaseBSD: through localsend-cli, installed the first time something is
-+# shared, in a terminal, where it finds the devices on the network and lets
-+# the user pick one.
++# OmakaseBSD: through localsend-gui, installed the first time something is
++# shared, whose window finds the devices on the network and lets the user
++# pick one. It takes no text on its command line, so the clipboard is sent
++# with its Paste button.
  # omarchy:group=share
  # omarchy:name=
  # omarchy:args=<clipboard|file|folder> [path...]
-@@ -14,10 +18,17 @@ fi
+@@ -14,10 +19,11 @@ fi
  MODE="$1"
  shift
  
-+omarchy-require-pkg localsend-cli "Sharing with LocalSend" || exit 1
-+
-+# Runs localsend-cli in a terminal, which stays open to show a failure.
-+send_in_terminal() {
-+  xdg-terminal-exec --app-id=org.omarchy.terminal --title=LocalSend -- \
-+    bash -c '"$@" || { echo; read -rp "Press Enter to close. "; }' bash "$@" &
-+}
++omarchy-require-pkg localsend-gui "Sharing with LocalSend" || exit 1
 +
  if [[ $MODE == "clipboard" ]]; then
 -  TEMP_FILE=$(mktemp --suffix=.txt)
 -  wl-paste >"$TEMP_FILE"
 -  FILE_ARRAY=("$TEMP_FILE")
-+  send_in_terminal bash -c 'wl-paste | localsend-cli send --text -'
++  setsid localsend-gui >/dev/null 2>&1 &
 +  exit 0
  elif (($# > 0)); then
    FILE_ARRAY=("$@")
  else
-@@ -41,10 +52,6 @@ else
+@@ -41,10 +47,6 @@ else
    readarray -t FILE_ARRAY <<<"$picked"
  fi
  
@@ -42,6 +37,6 @@ Index: bin/omarchy-menu-share
 -
 -# Note: Temporary file will remain until system cleanup for clipboard mode
 -# This ensures the file content is available for the LocalSend GUI
-+send_in_terminal localsend-cli send "${FILE_ARRAY[@]}"
++setsid localsend-gui -- "${FILE_ARRAY[@]}" >/dev/null 2>&1 &
  
  exit 0

@@ -224,12 +224,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   says what is missing and for what, runs pkg_add through doas, and goes
   on with the action. That is fastfetch for About, hyprpicker for Capture
   > Color, hyprsunset for Nightlight, tesseract and tesseract-eng for
-  Capture > Text, and localsend-cli for Share and Receive. Without
+  Capture > Text, and localsend-gui for Share and Receive. Without
   ffmpegthumbnailer, video backgrounds have no previews.
-- Share sends files, a folder or the clipboard with LocalSend's own
-  command-line client, `localsend-cli send`, in a terminal where the user
-  picks the device. Receive runs `localsend-cli --destination ~/Downloads`
-  in a terminal, which asks before it accepts anything. Receiving needs
+- Share and Receive use localsend-gui, a LocalSend app of our own. Share
+  opens it with the picked files or folder, and the user picks the device
+  in its window. Share > Clipboard opens it to send the clipboard with its
+  Paste button, as it takes no text on its command line. Receive opens it
+  with `--receive`. Its window has no app id, so Hyprland has no rule for
+  it. localsend-cli stays in the tree. Receiving needs
   pf to pass port 53317 on TCP and UDP. OpenBSD's default `pf.conf` lets
   it in; a stricter rule set needs `pass in proto { tcp udp } to port
   53317`.

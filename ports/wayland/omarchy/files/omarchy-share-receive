@@ -1,12 +1,11 @@
 #!/bin/sh
-# omarchy:summary=Receive files from LocalSend devices into ~/Downloads
+# omarchy:summary=Receive files from LocalSend devices
 #
 # Omarchy opens the LocalSend app, which has no OpenBSD package. OmakaseBSD
-# runs localsend-cli, installed the first time, in a terminal: it shows who
-# is sending what and asks before anything is saved. Other devices find
+# opens localsend-gui, installed the first time, ready to receive; it saves
+# into ~/Downloads unless its settings say otherwise. Other devices find
 # this one only if pf passes port 53317, TCP and UDP.
 
-omarchy-require-pkg localsend-cli "Receiving with LocalSend" || exit 1
+omarchy-require-pkg localsend-gui "Receiving with LocalSend" || exit 1
 mkdir -p "$HOME/Downloads"
-exec xdg-terminal-exec --app-id=org.omarchy.terminal --title="LocalSend" -- \
-    localsend-cli --destination "$HOME/Downloads"
+exec setsid localsend-gui --receive >/dev/null 2>&1
