@@ -69,6 +69,12 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 			retro-82 ristretto rose-pine solitude starship tokyo-night \
 			vantablack white
 
+# Omarchy's commands that are ours instead, as Omarchy's work only on
+# Arch: updates are OmakaseBSD's, base patches and packages
+# (omarchy-update, and omarchy-update-available, by which the bar shows
+# its update button).
+OMARCHY_BIN_FILES =	omarchy-update omarchy-update-available
+
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
 		paste printf readlink realpath rm seq sha1sum sha256sum shuf \
@@ -122,6 +128,9 @@ do-install:
 # Omarchy's, made with artwork/previews/stage.sh.
 .for t in ${OMARCHY_THEMES}
 	${INSTALL_DATA} ${FILESDIR}/previews/$t.png ${OMARCHY_DIR}/themes/$t/preview.png
+.endfor
+.for f in ${OMARCHY_BIN_FILES}
+	${SUBST_PROGRAM} ${FILESDIR}/$f ${OMARCHY_DIR}/bin/$f
 .endfor
 .for t in ${GNU_COREUTILS}
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t

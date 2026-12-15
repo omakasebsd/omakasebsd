@@ -172,6 +172,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   notifications show, and the tray's context menu and the shell restart
   find what they ask for. What they ask of systemd, logind, UPower or
   NetworkManager still fails, as those are not there.
+- Update > OmakaseBSD, and the bar's update button, run `omakase-update`:
+  OpenBSD's base patches, then the packages. The button shows while there
+  are any; it learns of them from the mirror's list of patches and from
+  `pkg_add -u -n`, without root.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything
   that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That

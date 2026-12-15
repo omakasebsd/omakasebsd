@@ -1,0 +1,10 @@
+#!/bin/sh
+#
+# Omarchy's updater, for OmakaseBSD: omakase-update(8) installs OpenBSD's
+# base patches and updates the packages, as root through doas. Then the
+# bar is told to check again, so that its update button goes away.
+
+PATH=$PATH:/usr/local/sbin omakase-update "$@"
+status=$?
+omarchy-shell -q omarchy.system-update refresh 2>/dev/null
+exit $status

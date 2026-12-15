@@ -1,0 +1,35 @@
+#!/bin/sh
+#
+# Omarchy's check for updates, for OmakaseBSD: print what omarchy-update
+# would install and exit 0, or say there is nothing and exit 1. The bar
+# shows its update button while this exits 0.
+#
+# Base patches are found as syspatch(8) finds them, from the mirror's list
+# of the release's patches against those in /var/syspatch; syspatch -c
+# itself wants root. Packages are those pkg_add -u would update, asked
+# without installing anything.
+
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+updates=$(mktemp) || exit 1
+trap 'rm -f "$updates"' EXIT
+
+release=$(uname -r)
+mirror=$(sed -n 's,/*$,,;1p' /etc/installurl 2>/dev/null)
+if [ -n "$mirror" ]; then
+	url="$mirror/syspatch/$release/$(machine)/SHA256"
+	ftp -V -w 15 -o - "$url" 2>/dev/null |
+	    sed -n 's/^SHA256 (syspatch\([0-9]*-[^)]*\)\.tgz) = .*/\1/p' |
+	    while read -r p; do
+		[ -d "/var/syspatch/$p" ] || echo "syspatch $p"
+	    done >>"$updates"
+fi
+
+PKG_PATH=${PKG_PATH:-installpath} timeout 120 pkg_add -u -n -x 2>/dev/null |
+    sed -n 's/^\([^ :]*->[^ :]*\).*/\1/p' >>"$updates"
+
+if [ -s "$updates" ]; then
+	cat "$updates"
+	exit 0
+fi
+echo "OmakaseBSD is up to date"
+exit 1
