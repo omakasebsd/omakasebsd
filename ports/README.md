@@ -140,9 +140,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
 - Where the desktop speaks about itself it shows OmakaseBSD, not Omarchy.
-  The fugu, U+E900 of our font `omakasebsd.ttf` (`artwork/`), is the bar's
-  menu button and is drawn on every theme's wallpaper, which the lock
-  screen shows too; the startup cover shows the fugu and the OMAKASEBSD
+  The fugu of our font `omakasebsd.ttf` (`artwork/`) is the bar's menu
+  button (U+E900) and, larger (U+E903), is drawn on every theme's
+  wallpaper, which the lock screen shows too; the startup cover shows the fugu and the OMAKASEBSD
   wordmark; `icon.txt` and `logo.txt`, the About window's and the
   terminal's logos, are ours. The Update menu's entry, the cheat sheet's
   menu, the bar's pending updates and the first-run tips say OmakaseBSD
