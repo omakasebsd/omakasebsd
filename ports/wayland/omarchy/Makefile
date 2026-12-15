@@ -63,6 +63,12 @@ OMARCHY_PARTS =	LICENSE applications bin config default etc/xkb icon.png \
 		icon.txt icons install/helpers logo.svg logo.txt shell themes \
 		version
 
+OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
+			everforest flexoki-light gruvbox hackerman jade-horse \
+			kanagawa last-horizon lumon lupine matte-black miasma nord \
+			retro-82 ristretto rose-pine solitude starship tokyo-night \
+			vantablack white
+
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
 		paste printf readlink realpath rm seq sha1sum sha256sum shuf \
@@ -112,6 +118,11 @@ do-install:
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd.ttf ${PREFIX}/share/fonts/omakasebsd
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-icon.txt ${OMARCHY_DIR}/icon.txt
 	${INSTALL_DATA} ${FILESDIR}/omakasebsd-logo.txt ${OMARCHY_DIR}/logo.txt
+# The themes' previews are screens of an OmakaseBSD desktop rather than of
+# Omarchy's, made with artwork/previews/stage.sh.
+.for t in ${OMARCHY_THEMES}
+	${INSTALL_DATA} ${FILESDIR}/previews/$t.png ${OMARCHY_DIR}/themes/$t/preview.png
+.endfor
 .for t in ${GNU_COREUTILS}
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor

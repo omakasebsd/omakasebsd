@@ -149,6 +149,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   in every language. Learn > Omarchy still opens Omarchy's manual, with
   Learn > OmakaseBSD beside it. Omarchy's names for its own scripts,
   paths and settings are left as they are. `omarchy.ttf` is untouched.
+  The themes' previews are screens of an OmakaseBSD desktop
+  (`artwork/previews/stage.sh`).
 - The shell's shader effects are lost with the software renderer, and
   with them anything drawn only through one: the theme and background
   pickers showed empty frames. Where that happens the shell now draws
