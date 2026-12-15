@@ -176,6 +176,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   OpenBSD's base patches, then the packages. The button shows while there
   are any; it learns of them from the mirror's list of patches and from
   `pkg_add -u -n`, without root.
+- Reboot, Shut Down and Suspend run `shutdown` and `zzz` as root through
+  doas: at once where doas.conf lets the user do so without a password,
+  otherwise in a terminal that asks for it. Suspend locks the screen
+  first. Hibernate would run `ZZZ`, but its entry stays hidden, as
+  Omarchy looks in /sys for whether it can. Log Out leaves Hyprland, and init starts the
+  desktop again; the shell's supervisor, which nothing ended with the
+  session, is stopped first and no longer starts a second bar in the next
+  session.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything
   that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That

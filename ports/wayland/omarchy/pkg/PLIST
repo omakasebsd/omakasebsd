@@ -605,6 +605,7 @@ share/omarchy/bin/omarchy-powerprofiles-init
 share/omarchy/bin/omarchy-powerprofiles-list
 share/omarchy/bin/omarchy-powerprofiles-monitor
 share/omarchy/bin/omarchy-powerprofiles-set
+share/omarchy/bin/omarchy-privileged
 share/omarchy/bin/omarchy-provision-first-run
 share/omarchy/bin/omarchy-provision-hardware
 share/omarchy/bin/omarchy-provision-next-boot

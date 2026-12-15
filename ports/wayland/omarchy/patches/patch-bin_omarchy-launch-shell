@@ -1,0 +1,22 @@
+Index: bin/omarchy-launch-shell
+--- bin/omarchy-launch-shell.orig
++++ bin/omarchy-launch-shell
+@@ -89,11 +89,17 @@ run_shell() {
+ 
+ # A compositor busy reconfiguring outputs can miss a query without being gone,
+ # and that is when the shell dies.
++#
++# Only this session's compositor counts. On OpenBSD nothing ends a session's
++# processes with it, so the next session can be up by the time the shell has
++# died with the old one; a shell relaunched then lands in it beside its own.
++# The old instance's socket is gone with its compositor.
+ compositor_alive() {
+   local attempt
++  local socket=${XDG_RUNTIME_DIR:-/run/user/$UID}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-none}/.socket.sock
+ 
+   for attempt in 1 2 3; do
+-    hyprctl -j monitors >/dev/null 2>&1 && return 0
++    [[ -S $socket ]] && hyprctl -j monitors >/dev/null 2>&1 && return 0
+     (( attempt < 3 )) && sleep 0.5
+   done
+ 

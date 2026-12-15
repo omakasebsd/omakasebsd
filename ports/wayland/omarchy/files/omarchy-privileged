@@ -1,0 +1,28 @@
+#!/bin/sh
+#
+# usage: omarchy-privileged command [argument ...]
+#
+# Run a command as root for the desktop, which has no terminal for doas(1)
+# to ask on. A doas.conf rule that lets the user run it without a
+# password (permit nopass :wheel cmd /sbin/shutdown, say) makes it happen
+# at once; otherwise a terminal opens and doas asks for the password
+# there. Exits with the command's status.
+
+err=$(doas -n "$@" 2>&1 >/dev/null)
+status=$?
+[ $status -eq 0 ] && exit 0
+case $err in
+*"Authentication required"*|*"not permitted"*) ;;
+*) [ -n "$err" ] && printf '%s\n' "$err" >&2; exit $status ;;
+esac
+
+# The cover of a reboot or shutdown hides any window: take it down for the
+# password.
+omarchy-shell -q shell hideShutdownCover 2>/dev/null
+exec xdg-terminal-exec --app-id=org.omarchy.terminal --title=OmakaseBSD -- \
+    sh -c 'printf "%s\n\n" "Running as root: $*"
+	doas "$@" && exit 0
+	status=$?
+	printf "\n%s" "Press Enter to close. "
+	read -r _
+	exit $status' sh "$@"
