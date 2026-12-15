@@ -29,8 +29,10 @@ MODPY_BUILDDEP =	No
 # videos, ffmpegthumbnailer. Screenshots are grim's, of an area slurp
 # picks, and go to the clipboard with wl-copy, as do picked emoji and
 # clipboard history. fzf is the pickers of Omarchy's terminal scripts, and
-# fastfetch is the About window.
+# fastfetch is the About window. Themes, icons and shell plugins are
+# installed with git clone.
 RUN_DEPENDS =	devel/dconf \
+		devel/git \
 		devel/gsettings-desktop-schemas \
 		fonts/jetbrains-mono \
 		fonts/nerd-fonts/symbolsonly \
