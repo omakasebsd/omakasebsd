@@ -184,6 +184,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   desktop again; the shell's supervisor, which nothing ended with the
   session, is stopped first and no longer starts a second bar in the next
   session.
+- The keyboard layout chosen in the installer (`/etc/kbdtype`) is the
+  desktop's too, until one is picked under Setup > Keyboard > Keyboard
+  Inputs, which lists XKB's layouts and variants. Input Methods (fcitx5)
+  does not work.
 - Not working yet in Omarchy: network and Bluetooth panels, and everything
   that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That

@@ -73,9 +73,10 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # Arch: updates are OmakaseBSD's, base patches and packages
 # (omarchy-update, and omarchy-update-available, by which the bar shows
 # its update button); reboot, shutdown and suspend ask doas
-# (omarchy-privileged).
-OMARCHY_BIN_FILES =	omarchy-privileged omarchy-update \
-			omarchy-update-available
+# (omarchy-privileged); the keyboard layout is picked from XKB's list
+# (omarchy-setup-keyboard).
+OMARCHY_BIN_FILES =	omarchy-privileged omarchy-setup-keyboard \
+			omarchy-update omarchy-update-available
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \

@@ -1,0 +1,52 @@
+#!${LOCALBASE}/bin/bash
+#
+# omarchy:summary=Select the keyboard layout
+#
+# Omarchy's own picker goes through fcitx5 and Arch's keymap tables, which
+# OpenBSD has not. This one lists XKB's layouts and their variants, writes
+# the choice where Hyprland reads it (~/.config/omarchy/keyboard-layouts)
+# and reloads Hyprland. A layout that cannot type Latin letters gets US
+# English beside it, with Alt + Alt to switch (default/hypr/input.lua).
+
+set -euo pipefail
+
+rules=${LOCALBASE}/share/X11/xkb/rules/evdev.lst
+[[ -r $rules ]] || rules=/usr/X11R6/share/X11/xkb/rules/evdev.lst
+file=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/keyboard-layouts
+
+current=""
+if [[ -r $file ]]; then
+  layout=$(sed -n 's/^XKBLAYOUT=//p' "$file" | head -n 1)
+  variant=$(sed -n 's/^XKBVARIANT=//p' "$file" | head -n 1)
+  [[ -n ${variant%%,*} ]] && current=${layout%%,*}:${variant%%,*} || current=${layout%%,*}
+fi
+
+# "! layout" lines are "  us  English (US)"; "! variant" lines are
+# "  dvorak  us: English (Dvorak)". Each row is "description<TAB>key".
+options=$(awk -v OFS='\t' '
+  /^! / { section = $2; next }
+  section == "layout" && NF >= 2 {
+    d = $0; sub(/^[ \t]*[^ \t]+[ \t]+/, "", d); print d, $1
+  }
+  section == "variant" && NF >= 3 {
+    d = $0; sub(/^[ \t]*[^ \t]+[ \t]+[^ \t]+[ \t]+/, "", d)
+    l = $2; sub(/:$/, "", l); print d, l ":" $1
+  }' "$rules" | sort -f)
+
+selected=()
+if [[ -n $current ]]; then
+  row=$(awk -F '\t' -v k="$current" '$2 == k { print; exit }' <<<"$options")
+  [[ -n $row ]] && selected=(--selected "$row")
+fi
+
+choice=$(omarchy-menu-select "Keyboard layout" -- --width 560 --maxheight 560 \
+  "${selected[@]}" <<<"$options") || exit 1
+key=${choice##*$'\t'}
+layout=${key%%:*}
+variant=""
+[[ $key == *:* ]] && variant=${key#*:}
+
+mkdir -p "${file%/*}"
+printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$layout" "$variant" >"$file"
+hyprctl reload >/dev/null
+omarchy-notification-send "Keyboard layout" "${choice%%$'\t'*}"

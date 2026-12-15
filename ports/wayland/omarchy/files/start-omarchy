@@ -46,6 +46,35 @@ if [ ! -e "$HOME/.config/fontconfig/conf.d/50-omarchy.conf" ]; then
 	    "$HOME/.config/fontconfig/conf.d/"
 fi
 
+# The keyboard layout chosen in the installer, which kbd(8) set for the
+# console and saved in /etc/kbdtype, for Hyprland too, until the user picks
+# one (Setup > Keyboard). wscons names some layouts differently from XKB.
+layouts=$HOME/.config/omarchy/keyboard-layouts
+if [ ! -e "$layouts" ] && [ -s /etc/kbdtype ]; then
+	kbd=$(sed 1q /etc/kbdtype)
+	variant=
+	case ${kbd%%.*} in
+	uk) layout=gb ;;
+	sg) layout=ch ;;
+	sf) layout=ch variant=fr ;;
+	sv) layout=se ;;
+	la) layout=latam ;;
+	cf) layout=ca ;;
+	*) layout=${kbd%%.*} ;;
+	esac
+	case $kbd in
+	*.dvorak*) variant=dvorak ;;
+	*.colemak*) variant=colemak ;;
+	*.nodead*) variant=nodeadkeys ;;
+	esac
+	case $layout in
+	[a-z][a-z]|[a-z][a-z][a-z]|latam)
+		mkdir -p "${layouts%/*}"
+		printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$layout" "$variant" \
+		    >"$layouts" ;;
+	esac
+fi
+
 # First login: Omarchy's configuration and a theme.
 [ -s "$HOME/.local/state/omarchy/current/theme.name" ] || omarchy-setup-user
 
