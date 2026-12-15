@@ -12,6 +12,9 @@
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
     test/             QEMU install and boot test
     site/             files for the installed system (not on the image yet)
+    artwork/          OmakaseBSD's marks: the font omakasebsd.ttf (the fugu,
+                      the wordmark) and text versions, made by
+                      artwork/font/build.py from SVG sources
     work/             downloads, unpacked source, ports tree, packages,
                       test disks, logs (not tracked)
 

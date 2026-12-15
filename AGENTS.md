@@ -77,6 +77,8 @@ install tests.
     signify/          public key of our package repository
     test/             QEMU install and boot tests
     web/              the website, static files
+    artwork/          the fugu and wordmark as a font and as text, built by
+                      artwork/font/build.py
     work/             downloads, unpacked source, disks, logs (not tracked)
 
 ## Common commands
