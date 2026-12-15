@@ -4,9 +4,9 @@
 # omarchy:requires-sudo=true
 #
 # OpenBSD's: the packages installed by hand (pkg_info -m), with pkg_info's
-# description as the preview; pkg_delete removes them through doas, and
-# then the dependencies nothing needs any longer (pkg_delete -a), as
-# Omarchy's pacman -Rns does.
+# description as the preview; pkg_delete removes them, and only them,
+# through doas. Dependencies nothing needs any longer stay; their number is
+# shown, with the command that removes them.
 
 fzf_args=(
   --multi
@@ -24,6 +24,17 @@ pkg_names=$(pkg_info -mq | sort | fzf "${fzf_args[@]}")
 
 if [[ -n $pkg_names ]]; then
   mapfile -t packages <<<"$pkg_names"
-  doas sh -c 'pkg_delete "$@" && pkg_delete -a' sh "${packages[@]}"
-  omarchy-show-done $?
+  doas pkg_delete "${packages[@]}"
+  status=$?
+
+  # Unused dependencies: installed as dependencies (not by hand) and
+  # needed by nothing installed.
+  unused=$(comm -23 <(pkg_info -tq | sort) <(pkg_info -mq | sort) | wc -l)
+  unused=${unused//[[:space:]]/}
+  if ((unused > 0)); then
+    echo
+    echo "$unused package(s) installed as dependencies are no longer needed."
+    echo "To remove them: doas pkg_delete -a"
+  fi
+  omarchy-show-done $status
 fi

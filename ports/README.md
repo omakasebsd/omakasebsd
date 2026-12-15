@@ -217,8 +217,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   uptime from `kern.boottime`, and the last update from the packages and
   base patches. The logo is ours (Setup > Branding can change it).
 - Install > Package and Remove > Package pick with fzf from `pkg_info -Q`
-  and `pkg_info -m`, and run pkg_add and pkg_delete (then `pkg_delete
-  -a`) through doas; Omarchy's other package checks ask pkg_info.
+  and `pkg_info -m`, and run pkg_add and pkg_delete through doas;
+  removing leaves unused dependencies and says how many there are and
+  that `doas pkg_delete -a` removes them. Omarchy's other package checks
+  ask pkg_info.
   Install > AUR and the Arch-only installers do not work.
 - Web apps open in Firefox, in a window of their own, where there is no
   Chromium-based browser. Learn has two community entries: OmakaseBSD's
