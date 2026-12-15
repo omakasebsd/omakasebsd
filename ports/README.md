@@ -19,6 +19,8 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `wayland/hyprtoolkit` | 0.8.0 | GUI toolkit for Hyprland's own programs |
 | `wayland/hyprland-guiutils` | 0.2.2 | Hyprland's dialogs (`hyprland-dialog`) and `hyprland-run` |
 | `wayland/hyprland` | 0.57.2 | the compositor |
+| `wayland/hyprpicker` | 0.4.8 | color picker (Omarchy's Capture > Color), not bundled |
+| `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
@@ -27,10 +29,21 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 
+`hyprpicker` and `hyprsunset` are not bundled with the install image or
+the Try image: the desktop installs them with `pkg_add` on first use.
+
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
 ## Status
 
+- `wayland/hyprpicker` and `wayland/hyprsunset` build and package on
+  OpenBSD 8.0/arm64 and their programs start (`--help`, `hyprsunset
+  --version`). Patches: both drop `-lrt` and link `wayland-cursor` through
+  pkg-config; hyprsunset also does not install its systemd unit, links
+  epoll-shim (for `timerfd`), drops an unused `<sys/ucontext.h>` and replaces
+  `std::chrono::zoned_time`, which OpenBSD's libc++ lacks, by
+  `localtime_r(3)` and `mktime(3)`. Not yet run against a Hyprland that
+  draws: whether they change the colours or pick one is untested.
 - The ten Hyprland ports build, package and install on OpenBSD 8.0/arm64 with the base
   compiler, from unmodified upstream sources: there are no `patches/`.
   `portcheck` is clean. `port-lib-depends-check` is clean except for one
