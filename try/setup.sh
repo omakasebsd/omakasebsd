@@ -43,6 +43,14 @@ install -m 555 -o root -g bin "$DIR/try-follow-display" \
 install -m 555 -o root -g wheel "$DIR/try_display" /etc/rc.d/try_display
 rcctl enable try_display
 
+# The Try kernel stays /bsd through OpenBSD's updates: reorder_kernel(8)
+# and syspatch(8) link it from its own objects (build/mktryimage.sh), and
+# kernel-check, run before reorder_kernel at every boot, puts it back if
+# something else replaced it.
+install -m 555 -o root -g bin "$DIR/try-kernel-check" \
+    /usr/local/libexec/try-kernel-check
+echo '/usr/local/libexec/try-kernel-check' >>/etc/rc.local
+
 # No password for root: the user has doas(1).
 usermod -p '*' root
 

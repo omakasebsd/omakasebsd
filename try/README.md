@@ -16,7 +16,9 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
 - The Try kernel as `/bsd`: OpenBSD's GENERIC.MP with the patches in
   `patches/` here, which add `bochsdrm(4)`, a KMS driver for QEMU's
   bochs-display, so that Hyprland has a DRM device. Mesa renders in
-  software (llvmpipe, through `kms_swrast`).
+  software (llvmpipe, through `kms_swrast`). Its objects are the kernel
+  relink kit in `/usr/share/relink/kernel/GENERIC.MP`, in place of
+  OpenBSD's (see "OpenBSD's updates").
 - The desktop packages of `BUNDLED_PACKAGES_DESKTOP` in `upstream.conf`
   with their dependencies, ours built for arm64, installed and set up by
   the installer's `build/pkg-setup.sh`.
@@ -34,6 +36,7 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
 - `follow-display`, with `displaywatch.c` and the rc.d script
   `try_display`, which make the desktop follow the size of the app's
   window (see "The display size").
+- `kernel-check`, run at every boot, see "OpenBSD's updates".
 - `display-on.lua`, in the user's `~/.local/state/omarchy/toggles/hypr`,
   whose files Omarchy's Hyprland configuration loads: it turns every
   request to switch the display off (Hyprland's DPMS) into one to switch
@@ -110,6 +113,44 @@ The part that needs root is `build/mktryimage.sh`.
 release's `sys/`, so refresh before building. The amd64 kernel
 configuration in them has never been built or booted.
 
+## OpenBSD's updates
+
+`syspatch` and the kernel relinking at boot (KARL, `reorder_kernel(8)`)
+work on the Try kernel as on OpenBSD's:
+
+- The kernel is built in a directory named `GENERIC.MP`, so its
+  `kern.osversion` is OpenBSD's. syspatch takes the objects of a kernel
+  erratum for the kernel named there, and reorder_kernel links from
+  `/usr/share/relink/kernel/<that name>`.
+- The image carries the Try kernel's objects there, with its `Makefile`
+  and link script, as the kernel's own `make install` would put them, and
+  `/var/db/kernel.SHA256` of `/bsd`. reorder_kernel links a new Try
+  kernel at every boot; syspatch puts OpenBSD's objects of an erratum in
+  among them and links one with the fix and with `bochsdrm`.
+- That only holds while OpenBSD's objects fit ours, so the patches only
+  add: `bochsdrm.c`, its line in `files.drm` and the lines in the kernel
+  configurations. No file of OpenBSD's is changed and the generated
+  headers are the same as GENERIC.MP's (checked with `config` on both);
+  only `ioconf.c` and the `Makefile` differ, and errata never carry
+  those. The dumb buffers on the render node, which drm(4) refuses, are
+  bochsdrm's own business (`bochsdrm_open()`).
+- `kernel-check` runs from `/etc/rc.local` at every boot, before
+  reorder_kernel. It removes `/usr/share/relink/kernel.tgz`, OpenBSD's
+  objects, which come back if the base set is unpacked again and which
+  reorder_kernel would unpack over ours. If `/bsd` has no `bochsdrm`, it
+  links one from our objects, when they are of the same release, and
+  restarts into it once if the running kernel has no display either.
+
+Tried on 8.0 with its 24 kernel errata (001 to 035): `syspatch`
+installed them all and relinked, and the VM came up as
+`OpenBSD 8.0 (GENERIC.MP) #24` with `bochsdrm0` and the desktop; the
+next boots relinked it again.
+
+A new OpenBSD release needs a new image (or a new Try kernel with its
+objects): `sysupgrade` brings OpenBSD's kernel and objects of the new
+release, and kernel-check does not link the old release's objects into
+it.
+
 ## The display size
 
 When the app's window changes size, its QEMU writes a new EDID for the
@@ -160,11 +201,10 @@ problems of OpenBSD's tools with this are worked around:
 ## Known gaps
 
 - Fixed user and password, see above.
-- `syspatch` and `sysupgrade` would install OpenBSD's kernel in place of
-  the Try kernel, and the desktop would have no display driver. There is
-  no Try kernel with the release's binary patches yet. For the same
-  reason the image has no kernel objects for `reorder_kernel(8)`: the
-  kernel is not relinked at boot (no KARL).
+- `sysupgrade` to a new release replaces the Try kernel with OpenBSD's,
+  which has no display driver for the VM (see "OpenBSD's updates"). The
+  previous kernel is not kept as `/obsd`, and the app gives no way to
+  the boot prompt to pick another kernel.
 - `PKG_PATH` names OmakaseBSD's package repository first, as on an
   installed system, but the repository has no arm64 packages; `pkg_add`
   falls through to OpenBSD's mirror.

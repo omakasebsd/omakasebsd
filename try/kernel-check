@@ -1,0 +1,76 @@
+#!/bin/sh
+#
+# Keep the Try kernel, the one with bochsdrm(4), as /bsd. /etc/rc.local
+# runs this at every boot, before /etc/rc starts reorder_kernel(8).
+#
+# The image carries the Try kernel's objects as the relink kit of
+# GENERIC.MP in /usr/share/relink/kernel, the way OpenBSD ships its own,
+# so that reorder_kernel and syspatch(8) link a kernel with bochsdrm in
+# it and OpenBSD's kernel errata drop into it. Two things can still put
+# a kernel without it in place:
+#
+# - OpenBSD's base set, extracted again, brings its own kit as
+#   /usr/share/relink/kernel.tgz, which reorder_kernel would unpack over
+#   ours, and its own /bsd. The tarball is removed here.
+# - Any other /bsd without bochsdrm. If the kit is of the same release,
+#   /bsd is linked again from it; if the running kernel is not the Try
+#   kernel either (no display: the desktop cannot start), the VM restarts
+#   into the new one, once.
+#
+# A /bsd of another release (an upgrade) is left alone: the kit is of the
+# old one. That is logged; the image of the new release brings its kit.
+
+KIT=/usr/share/relink/kernel/GENERIC.MP
+MARK=/var/db/try-kernel-relinked
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+
+say() {
+	echo "try-kernel-check: $*"
+	logger -t try-kernel-check "$*"
+}
+
+ours() {
+	grep -aq 'bochsdrm' "$1" 2>/dev/null
+}
+
+release() {
+	strings "$1" 2>/dev/null |
+	    sed -n 's/^.*OpenBSD \([0-9]*\.[0-9]*\) (.*/\1/p' | head -1
+}
+
+[ -f "$KIT/bochsdrm.o" ] || {
+	say "no Try kernel objects in $KIT"
+	exit 0
+}
+
+if [ -f /usr/share/relink/kernel.tgz ]; then
+	rm -f /usr/share/relink/kernel.tgz
+	say "removed OpenBSD's kernel.tgz, which would replace the Try kernel's objects"
+fi
+
+ours /bsd && exit 0
+
+_kit=$(release "$KIT/vers.o")
+_bsd=$(release /bsd)
+if [ -z "$_kit" ] || [ "$_kit" != "$_bsd" ]; then
+	say "/bsd (OpenBSD $_bsd) is not the Try kernel and the objects in $KIT are of OpenBSD $_kit: not relinking"
+	exit 0
+fi
+
+say "/bsd is not the Try kernel: linking it again from $KIT"
+if ! (cd "$KIT" && make newbsd && make newinstall) >"$KIT/try-relink.log" 2>&1; then
+	say "relinking failed, see $KIT/try-relink.log"
+	exit 0
+fi
+
+# Restart into it if the running kernel has no display for the desktop,
+# but only once for the same /bsd.
+if ! dmesg | grep -q '^bochsdrm0 at'; then
+	_sum=$(sha256 -q /bsd)
+	if [ "$(cat "$MARK" 2>/dev/null)" != "$_sum" ]; then
+		echo "$_sum" >"$MARK"
+		say "restarting into the Try kernel"
+		reboot
+	fi
+	say "still not running the Try kernel after a restart"
+fi

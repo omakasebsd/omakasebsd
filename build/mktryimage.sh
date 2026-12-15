@@ -9,14 +9,15 @@
 #   dir    directory with the build input:
 #           sets/      OpenBSD's sets
 #           bsd        the Try kernel
+#           relink-kernel.tar  its objects, Makefile and link script
 #           bsd.rd     OpenBSD's ramdisk kernel
 #           packages/  the packages to install, the list of them
 #                      ("install"), build/pkg-setup.sh as "setup", our
 #                      package key, try/setup.sh as "try-setup",
 #                      try/mount_growfs, and try-displaywatch (built
 #                      from try/displaywatch.c), try-follow-display,
-#                      try_display and try-display-on.lua, which
-#                      try/setup.sh installs
+#                      try_display, try-display-on.lua and try-kernel-check,
+#                      which try/setup.sh installs
 #
 # The disk: a GPT with an EFI system partition holding OpenBSD's boot
 # loader as \EFI\BOOT\BOOTAA64.EFI, and an OpenBSD partition with a
@@ -104,12 +105,17 @@ chown build:wobj "$MNT/usr/obj" "$MNT/usr/xobj"
 chmod 770 "$MNT/usr/obj" "$MNT/usr/xobj"
 installboot -r "$MNT" "$VND"
 
-# The objects of OpenBSD's kernel, from which reorder_kernel(8) links a
-# new /bsd at every boot: it would replace the Try kernel with OpenBSD's,
-# which has no display driver for the VM. Without them and without
-# /var/db/kernel.SHA256, the Try kernel stays.
+# The objects from which reorder_kernel(8) links a new /bsd at every
+# boot, and into which syspatch(8) puts the objects of a kernel erratum:
+# the Try kernel's instead of OpenBSD's, which have no display driver for
+# the VM. They go where the installer unpacks OpenBSD's, with the
+# checksum of /bsd that reorder_kernel checks first.
 rm -rf "$MNT/usr/share/relink/kernel.tgz" "$MNT/usr/share/relink/kernel"
-rm -f "$MNT/var/db/kernel.SHA256"
+install -d -m 700 -o root -g wheel "$MNT/usr/share/relink/kernel" \
+    "$MNT/usr/share/relink/kernel/GENERIC.MP"
+tar -xpf "$DIR/relink-kernel.tar" -C "$MNT/usr/share/relink/kernel/GENERIC.MP"
+chown -R root:wheel "$MNT/usr/share/relink/kernel/GENERIC.MP"
+echo "SHA256 (/bsd) = $(sha256 -q "$MNT/bsd")" >"$MNT/var/db/kernel.SHA256"
 
 # What the installer writes for one disk, the network on whichever
 # network device the VM has (virtio or e1000e), and UTC.

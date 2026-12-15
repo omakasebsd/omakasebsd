@@ -45,20 +45,24 @@ done
 "$ROOT/scripts/fetch.sh" $_files
 
 # The Try kernel: OpenBSD's sys/ with try/patches/, built again when the
-# patches change.
+# patches change. Its compile directory is named GENERIC.MP, as
+# OpenBSD's: the name is the kernel's kern.osversion, by which
+# syspatch(8) chooses the objects of a kernel erratum and
+# reorder_kernel(8) finds the objects to link (see try/README.md).
+K=$T/GENERIC.MP
 _stamp=$(cat "$PINNED/SHA256.sig" "$ROOT"/try/patches/*.patch |
     sha256_of /dev/stdin)
-if [ ! -f "$T/kernel/bsd" ] || [ "$(cat "$T/kernel.stamp" 2>/dev/null)" != "$_stamp" ]; then
+if [ ! -f "$K/bsd" ] || [ "$(cat "$T/kernel.stamp" 2>/dev/null)" != "$_stamp" ]; then
 	echo "=== Try kernel"
-	rm -rf "$T/sys" "$T/kernel" "$T/kernel.stamp"
+	rm -rf "$T/sys" "$T/kernel" "$K" "$T/kernel.stamp"
 	mkdir -p "$T"
 	tar -xzf "$DL/sys.tar.gz" -C "$T"
 	for _p in "$ROOT"/try/patches/*.patch; do
 		echo "${_p##*/}"
 		patch -s -p1 -d "$T" <"$_p" || die "${_p##*/} does not apply"
 	done
-	config -b "$T/kernel" -s "$T/sys" "$T/sys/arch/arm64/conf/GENERIC.MP"
-	(cd "$T/kernel" && make -s -j"$(sysctl -n hw.ncpuonline)") >"$T/kernel.log" 2>&1 ||
+	config -b "$K" -s "$T/sys" "$T/sys/arch/arm64/conf/GENERIC.MP"
+	(cd "$K" && make -s -j"$(sysctl -n hw.ncpuonline)") >"$T/kernel.log" 2>&1 ||
 		die "the kernel did not build, see $T/kernel.log"
 	echo "$_stamp" >"$T/kernel.stamp"
 fi
@@ -76,7 +80,11 @@ mkdir -p "$STAGE/sets" "$STAGE/packages"
 for _s in $SETS; do
 	ln -s "$DL/$OPENBSD_ARCH/$_s$OSREV.tgz" "$STAGE/sets/"
 done
-cp "$T/kernel/bsd" "$STAGE/bsd"
+cp "$K/bsd" "$STAGE/bsd"
+# Its objects, as the kernel's Makefile puts them in
+# /usr/share/relink/kernel/GENERIC.MP ("make install").
+(cd "$K" && tar -cf - Makefile makegap.sh ld.script *.o) >"$STAGE/relink-kernel.tar" ||
+	die "cannot pack the Try kernel's objects"
 cp "$DL/$OPENBSD_ARCH/bsd.rd" "$STAGE/bsd.rd"
 # Ours in place of OpenBSD's of the same name: build/packages.sh fetches
 # OpenBSD's libinput-openbsd, which the Hyprland ports depend on, and
@@ -99,6 +107,7 @@ cc -O2 -Wall -I/usr/X11R6/include -I/usr/X11R6/include/libdrm \
 cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
 cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
+cp "$ROOT/try/kernel-check" "$STAGE/packages/try-kernel-check"
 
 mkdir -p "$OUTDIR"
 rm -f "$OUT.tmp"
