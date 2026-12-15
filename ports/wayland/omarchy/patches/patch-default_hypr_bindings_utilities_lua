@@ -1,13 +1,13 @@
 Index: default/hypr/bindings/utilities.lua
 --- default/hypr/bindings/utilities.lua.orig
 +++ default/hypr/bindings/utilities.lua
-@@ -1,13 +1,13 @@
+@@ -1,13 +1,12 @@
  local keyboard = require("default.hypr.keyboard")
  
 -o.bind("SUPER + SPACE", "Omarchy menu", { menu = "root" })
 +o.bind("SUPER + SPACE", "OmakaseBSD menu", { menu = "root" })
  o.bind("SUPER + ALT + SPACE", "Apps", { ipc = "omarchy.dock.apps" })
- o.bind("SUPER + D", "Agent dialogue", "omarchy-voice toggle")
+-o.bind("SUPER + D", "Agent dialogue", "omarchy-voice toggle")
  o.bind("SUPER + CTRL + E", "Emojis", { panel = "omarchy.emojis" })
  o.bind("SUPER + CTRL + C", "Capture menu", { menu = "capture" })
  o.bind("SUPER + CTRL + O", "Toggle menu", { menu = "toggle" })
@@ -17,7 +17,7 @@ Index: default/hypr/bindings/utilities.lua
  o.bind("SUPER + ESCAPE", "System menu", { menu = "system" })
  o.bind("XF86PowerOff", "Power menu", { menu = "system" }, { locked = true })
  o.bind("SUPER + K", "Keybindings", { menu = "learn.keybindings" })
-@@ -121,7 +121,6 @@ o.bind("SUPER + CTRL + ALT + W", "Toggle weather", "om
+@@ -121,7 +120,6 @@ o.bind("SUPER + CTRL + ALT + W", "Toggle weather", "om
  
  o.bind("SUPER + SHIFT + CTRL + A", "Agent", "omarchy-agent --pick")
  o.bind("SUPER + CTRL + A", "Audio", { panel = "omarchy.audio" })
