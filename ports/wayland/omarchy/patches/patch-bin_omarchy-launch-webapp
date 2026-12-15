@@ -1,0 +1,16 @@
+Index: bin/omarchy-launch-webapp
+--- bin/omarchy-launch-webapp.orig
++++ bin/omarchy-launch-webapp
+@@ -31,6 +31,12 @@ for browser in "${browsers[@]}"; do
+   done
+ done
+ 
++# Without a Chromium-based browser, as OmakaseBSD has Firefox, the page opens
++# in a Firefox window of its own: not an app window, but there.
++if [[ -z $browser_exec ]] && omarchy-cmd-present firefox; then
++  exec setsid omarchy-launch-app -- firefox --new-window "$1"
++fi
++
+ # Handing an empty command to omarchy-launch-app surfaces as "Command not found: \"\"",
+ # which fails a keybinding silently. A web app runs in a Chromium-based
+ # browser, so say that rather than claiming no browser is set.

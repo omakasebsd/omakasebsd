@@ -1,0 +1,9 @@
+#!/bin/sh
+# omarchy:summary=Returns true if all of the named packages are installed on the system (or false if any of them are missing).
+# omarchy:args=<packages...>
+#
+# OpenBSD's: pkg_info(1) on each name as a package stem, any version.
+for pkg; do
+	pkg_info -q -e "$pkg-*" || exit 1
+done
+exit 0

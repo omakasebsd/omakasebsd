@@ -1,0 +1,15 @@
+#!/bin/sh
+# omarchy:summary=Remove all the named packages from the system if they're installed (otherwise ignore).
+# omarchy:args=<packages...>
+# omarchy:requires-sudo=true
+#
+# OpenBSD's: pkg_delete(1), through doas.
+installed=
+for pkg; do
+	pkg_info -q -e "$pkg-*" && installed="$installed $pkg"
+done
+[ -n "$installed" ] || exit 0
+if [ "$(id -u)" -eq 0 ]; then
+	exec pkg_delete $installed
+fi
+exec doas pkg_delete $installed

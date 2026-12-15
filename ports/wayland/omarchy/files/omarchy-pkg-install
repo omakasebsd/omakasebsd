@@ -1,0 +1,31 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Show a fuzzy-finder TUI for picking new packages to install.
+# omarchy:requires-sudo=true
+#
+# OpenBSD's: the packages of PKG_PATH (OmakaseBSD's repository, then
+# OpenBSD's) that are not installed, as pkg_info -Q lists them, debug
+# packages left out; the preview is pkg_info's description, and pkg_add
+# installs through doas.
+
+fzf_args=(
+  --multi
+  --preview 'pkg_info -d {1} 2>/dev/null | sed 1,3d'
+  --preview-label='alt-p: toggle description, alt-j/k: scroll, tab: multi-select'
+  --preview-label-pos='bottom'
+  --preview-window 'down:65%:wrap'
+  --bind 'alt-p:toggle-preview'
+  --bind 'alt-d:preview-half-page-down,alt-u:preview-half-page-up'
+  --bind 'alt-k:preview-up,alt-j:preview-down'
+  --color 'pointer:green,marker:green'
+)
+
+echo "Reading the package list..."
+pkg_names=$(pkg_info -Q - 2>/dev/null | grep -v -e '^debug-' -e ' (installed)$' | sort -u | fzf "${fzf_args[@]}")
+
+if [[ -n $pkg_names ]]; then
+  # pkg_add takes the names with their versions as listed.
+  mapfile -t packages <<<"$pkg_names"
+  doas pkg_add "${packages[@]}"
+  omarchy-show-done $?
+fi

@@ -1,0 +1,29 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Show a fuzzy-finder TUI for picking packages installed on the system to be removed.
+# omarchy:requires-sudo=true
+#
+# OpenBSD's: the packages installed by hand (pkg_info -m), with pkg_info's
+# description as the preview; pkg_delete removes them through doas, and
+# then the dependencies nothing needs any longer (pkg_delete -a), as
+# Omarchy's pacman -Rns does.
+
+fzf_args=(
+  --multi
+  --preview 'pkg_info -d {1} 2>/dev/null | sed 1,3d'
+  --preview-label='alt-p: toggle description, alt-j/k: scroll, tab: multi-select'
+  --preview-label-pos='bottom'
+  --preview-window 'down:65%:wrap'
+  --bind 'alt-p:toggle-preview'
+  --bind 'alt-d:preview-half-page-down,alt-u:preview-half-page-up'
+  --bind 'alt-k:preview-up,alt-j:preview-down'
+  --color 'pointer:red,marker:red'
+)
+
+pkg_names=$(pkg_info -mq | sort | fzf "${fzf_args[@]}")
+
+if [[ -n $pkg_names ]]; then
+  mapfile -t packages <<<"$pkg_names"
+  doas sh -c 'pkg_delete "$@" && pkg_delete -a' sh "${packages[@]}"
+  omarchy-show-done $?
+fi

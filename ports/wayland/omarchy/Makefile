@@ -96,7 +96,8 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # from /etc/localtime (omarchy-menu-timezone); the last update is that of
 # the packages or base patches (omarchy-version-pkgs); the network's state
 # is route(8)'s and ifconfig(8)'s, and Wi-Fi is joined through
-# /etc/hostname.if (omarchy-network-*, omarchy-restart-wifi).
+# /etc/hostname.if (omarchy-network-*, omarchy-restart-wifi); packages are
+# pkg_info's, pkg_add's and pkg_delete's (omarchy-pkg-*).
 OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-audio-session omarchy-battery-present \
 			omarchy-battery-status \
@@ -105,7 +106,10 @@ OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-hw-laptop-closed omarchy-hw-webcam \
 			omarchy-menu-timezone omarchy-network-status \
 			omarchy-network-wifi-connected \
-			omarchy-network-wifi-join omarchy-privileged \
+			omarchy-network-wifi-join omarchy-pkg-add \
+			omarchy-pkg-drop omarchy-pkg-install \
+			omarchy-pkg-missing omarchy-pkg-present \
+			omarchy-pkg-remove omarchy-privileged \
 			omarchy-restart-audio omarchy-restart-wifi \
 			omarchy-setup-keyboard omarchy-update \
 			omarchy-update-available omarchy-version-pkgs

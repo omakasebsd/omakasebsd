@@ -1,7 +1,7 @@
 Index: default/omarchy/omarchy-menu.jsonc
 --- default/omarchy/omarchy-menu.jsonc.orig
 +++ default/omarchy/omarchy-menu.jsonc
-@@ -51,6 +51,7 @@
+@@ -51,10 +51,12 @@
  
    // Learn
    "learn.keybindings": {"icon":"","label":"Keybindings","action":"omarchy-shell shell summon omarchy.menu '{\"mode\":\"keybindings\"}'"},
@@ -9,7 +9,13 @@ Index: default/omarchy/omarchy-menu.jsonc
    "learn.omarchy": {"icon":"","label":"Omarchy","action":"omarchy-launch-manual"},
    "learn.hyprland": {"icon":"","label":"Hyprland","action":"omarchy-launch-webapp 'https://wiki.hypr.land/'"},
    "learn.herdr-keybindings": {"icon":"","label":"Herdr","action":"omarchy-menu-herdr-keybindings"},
-@@ -122,7 +123,7 @@
+-  "learn.community": {"icon":"󰙯","label":"Community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
++  "learn.community-omakasebsd": {"icon":"","iconFont":"omakasebsd","label":"OmakaseBSD community","description":"Our Signal group","action":"omarchy-launch-webapp 'https://signal.group/#CjQKIBsFgo2kv_nkEC8IH77jOdLeRH1dCdjuZ-ImJ1U-Xxg1EhDcj79ARsxMLKX5raJj07Oc'"},
++  "learn.community": {"icon":"󰙯","label":"Omarchy community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
+ 
+   // Appearance
+   "appearance.theme": {"icon":"󰸌","label":"Theme","aliases":["theme","themes"],"action":"omarchy-shell shell summon omarchy.image-picker '{\"source\":\"themes\"}'"},
+@@ -122,7 +124,7 @@
    "appearance.voice-effect": {"icon":"󰍬","label":"Voice Effect"},
    "appearance.voice-effect.halo": {"icon":"󰍬","label":"Eclipse Halo","checked":"[[ \"$(omarchy-voice effect --current)\" == \"halo\" ]]","action":"omarchy-voice effect halo"},
    "appearance.voice-effect.ribbons": {"icon":"󰍬","label":"Harmonic Ribbons","checked":"[[ \"$(omarchy-voice effect --current)\" == \"ribbons\" ]]","action":"omarchy-voice effect ribbons"},
@@ -18,7 +24,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "appearance.branding.screensaver": {"icon":"󱄄","label":"Screensaver"},
    "appearance.branding.about": {"icon":"","label":"About"},
    "appearance.branding.about.text": {"icon":"","label":"Edit Text","action":"omarchy-branding-about text"},
-@@ -210,6 +211,8 @@
+@@ -210,6 +212,8 @@
    "setup.default.voice": {"icon":"󰍬","label":"Voice","title":"Default Voice"},
    "setup.default.voice.woman": {"icon":"󰍬","label":"Woman","checked":"[[ \"$(omarchy-voice voice --current)\" == \"woman\" ]]","action":"omarchy-voice voice woman"},
    "setup.default.voice.man": {"icon":"󰍬","label":"Man","checked":"[[ \"$(omarchy-voice voice --current)\" == \"man\" ]]","action":"omarchy-voice voice man"},
@@ -27,7 +33,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
-@@ -265,6 +268,7 @@
+@@ -265,6 +269,7 @@
    "setup.region.edition.global": {"icon":"","label":"Global","checked":"[[ \"$(omarchy-region)\" == \"global\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set global'"},
    "setup.region.edition.cn": {"icon":"🇨🇳","label":"China","checked":"[[ \"$(omarchy-region)\" == \"cn\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set cn'"},
    "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
@@ -35,7 +41,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,7 +276,7 @@
+@@ -272,7 +277,7 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -44,7 +50,7 @@ Index: default/omarchy/omarchy-menu.jsonc
  
    // Install
    "install.package": {"icon":"󰣇","label":"Package","action":"xdg-terminal-exec --app-id=org.omarchy.terminal omarchy-pkg-install"},
-@@ -517,7 +521,7 @@
+@@ -517,7 +522,7 @@
    "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
  
    // Update

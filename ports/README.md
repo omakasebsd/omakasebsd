@@ -215,6 +215,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   OpenBSD: OmakaseBSD's release and Omarchy's package version, the
   uptime from `kern.boottime`, and the last update from the packages and
   base patches. The logo is ours (Setup > Branding can change it).
+- Install > Package and Remove > Package pick with fzf from `pkg_info -Q`
+  and `pkg_info -m`, and run pkg_add and pkg_delete (then `pkg_delete
+  -a`) through doas; Omarchy's other package checks ask pkg_info.
+  Install > AUR and the Arch-only installers do not work.
+- Web apps open in Firefox, in a window of their own, where there is no
+  Chromium-based browser. Learn has two community entries: OmakaseBSD's
+  Signal group and Omarchy's Discord.
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
 - Network: the bar's icon and the panel's address, gateway, traffic and
