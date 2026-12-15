@@ -176,7 +176,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 - Update > OmakaseBSD, and the bar's update button, run `omakase-update`:
   OpenBSD's base patches, then the packages. The button shows while there
   are any; it learns of them from the mirror's list of patches and from
-  `pkg_add -u -n`, without root.
+  `pkg_add -u -n`, without root. While it runs Hyprland does not reload
+  its configuration by itself, which pkg_add replaces file by file; it
+  reloads once at the end, and the session's setting is put back.
 - Reboot and Shut Down run `shutdown`, which the group `_shutdown` may
   run; the installer puts the desktop's user in it. Suspend runs `zzz`,
   which asks apmd, enabled on desktops, and apmd takes it from the
@@ -243,8 +245,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   ask pkg_info.
   Install offers only what OpenBSD packages: Firefox and Chromium; Helix,
   Vim and Emacs; Foot, Alacritty and Kitty; Crush as the coding agent;
-  Tailscale as the one service, started with rcctl. Web App, TUI, Style
-  and CLI stay. AUR, Preinstalls, Windows, Development, Gaming and the
+  Tailscale as the one service, started with rcctl; GitHub's gh
+  (github-cli) as the one CLI. Web App, TUI and Style stay. AUR, Preinstalls, Windows, Development, Gaming and the
   other AI apps are gone. Remove keeps the package picker and the removal
   of themes, icons, web apps and TUIs. The defaults under Setup > Defaults
   are the same browsers, editors (and Plain and Neovim) and terminals.

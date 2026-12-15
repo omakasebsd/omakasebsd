@@ -3,8 +3,38 @@
 # Omarchy's updater, for OmakaseBSD: omakase-update(8) installs OpenBSD's
 # base patches and updates the packages, as root through doas. Then the
 # bar is told to check again, so that its update button goes away.
+#
+# Hyprland reloads its configuration as soon as one of its files changes.
+# pkg_add replaces Omarchy's files one by one, so a reload in the middle
+# finds some missing and shows an error until the next one. Reloading is
+# turned off while the update runs, and Hyprland reloads once at the end;
+# the setting the session had is put back however the update ends.
+
+autoreload=
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+	autoreload=$(hyprctl -j getoption misc.disable_autoreload 2>/dev/null |
+	    jq -r '.bool // empty' 2>/dev/null)
+	case $autoreload in
+	true|false)
+		hyprctl eval 'hl.config({ misc = { disable_autoreload = true } })' \
+		    >/dev/null 2>&1 || autoreload=
+		;;
+	*)	autoreload= ;;
+	esac
+fi
+
+restore() {
+	[ -n "$autoreload" ] || return 0
+	hyprctl reload >/dev/null 2>&1
+	hyprctl eval "hl.config({ misc = { disable_autoreload = $autoreload } })" \
+	    >/dev/null 2>&1
+	autoreload=
+}
+trap restore EXIT
+trap 'exit 130' HUP INT TERM
 
 PATH=$PATH:/usr/local/sbin omakase-update "$@"
 status=$?
+restore
 omarchy-shell -q omarchy.system-update refresh 2>/dev/null
 exit $status
