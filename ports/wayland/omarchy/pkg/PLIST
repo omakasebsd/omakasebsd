@@ -572,6 +572,7 @@ share/omarchy/bin/omarchy-network-status
 share/omarchy/bin/omarchy-network-suggest-timezone
 share/omarchy/bin/omarchy-network-wifi
 share/omarchy/bin/omarchy-network-wifi-connected
+share/omarchy/bin/omarchy-network-wifi-join
 share/omarchy/bin/omarchy-network-wifi-powersave
 share/omarchy/bin/omarchy-notification-battery
 share/omarchy/bin/omarchy-notification-dismiss

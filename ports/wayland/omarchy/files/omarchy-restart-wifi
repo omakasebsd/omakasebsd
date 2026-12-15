@@ -1,0 +1,24 @@
+#!/bin/sh
+# omarchy:summary=Unblock and restart the Wi-Fi service.
+#
+# OpenBSD's: netstart(8) configures each Wi-Fi interface again from its
+# /etc/hostname.if, which joins the known networks. Omarchy's unblocks
+# rfkill and asks NetworkManager.
+
+interfaces=$(ifconfig wlan 2>/dev/null | awk -F: '/^[a-z]/ { print $1 }')
+if [ -z "$interfaces" ]; then
+	echo "No Wi-Fi interface. If the machine has one, its firmware may be"
+	echo "missing: run doas fw_update with a cable connected."
+	exit 1
+fi
+
+for iface in $interfaces; do
+	echo "Restarting $iface..."
+	doas sh /etc/netstart "$iface" || exit 1
+	echo
+done
+sleep 3
+for iface in $interfaces; do
+	ifconfig "$iface" | sed -n -e 's/^[[:space:]]*status: /status: /p' \
+	    -e 's/^[[:space:]]*ieee80211: /ieee80211: /p' -e 's/^[[:space:]]*inet /inet /p'
+done

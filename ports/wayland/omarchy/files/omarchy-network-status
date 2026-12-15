@@ -1,0 +1,137 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Print active network status for the shell
+# omarchy:group=network
+# omarchy:args=[--verbose]
+#
+# OpenBSD's: the default route's interface from route(8), its address,
+# Wi-Fi network and signal from ifconfig(8), its byte counts from
+# netstat(1). Omarchy's asks ip, NetworkManager, iw and /sys. The output is
+# the same:
+#   kind<TAB>name<TAB>signal<TAB>MHz
+# and with --verbose key<TAB>value lines for the network panel.
+
+verbose=false
+internet_probe=1.1.1.1
+
+case "${1:-}" in
+  "") ;;
+  --verbose) verbose=true ;;
+  *)
+    echo "Usage: omarchy-network-status [--verbose]" >&2
+    exit 2
+    ;;
+esac
+
+route=$(route -n get -inet default 2>/dev/null)
+iface=$(awk '$1 == "interface:" { print $2; exit }' <<<"$route")
+gateway=$(awk '$1 == "gateway:" { print $2; exit }' <<<"$route")
+config=""
+[[ -n $iface ]] && config=$(ifconfig "$iface" 2>/dev/null)
+
+# "ieee80211: join MyNet chan 6 bssid 00:11:22:33:44:55 -52dBm wpakey ...",
+# the network's name quoted when it has spaces; nwid instead of join for a
+# network set by its name alone.
+wifi_line=$(awk '$1 == "ieee80211:" { print; exit }' <<<"$config")
+ssid="" signal="" freq=""
+if [[ -n $wifi_line ]]; then
+  if [[ $wifi_line =~ (join|nwid)\ \"([^\"]*)\" ]]; then
+    ssid=${BASH_REMATCH[2]}
+  elif [[ $wifi_line =~ (join|nwid)\ ([^ ]+) ]]; then
+    ssid=${BASH_REMATCH[2]}
+  fi
+  if [[ $wifi_line =~ \ (-[0-9]+)dBm ]]; then
+    signal=$((2 * (BASH_REMATCH[1] + 100)))
+    ((signal > 100)) && signal=100
+    ((signal < 0)) && signal=0
+  elif [[ $wifi_line =~ \ ([0-9]+)%\  ]]; then
+    signal=${BASH_REMATCH[1]}
+  fi
+  if [[ $wifi_line =~ \ chan\ ([0-9]+) ]]; then
+    chan=${BASH_REMATCH[1]}
+    if ((chan == 14)); then
+      freq=2484
+    elif ((chan < 14)); then
+      freq=$((2407 + 5 * chan))
+    else
+      freq=$((5000 + 5 * chan))
+    fi
+  fi
+fi
+
+print_status() {
+  if [[ -z $iface ]]; then
+    printf 'disconnected\t\t\t\n'
+  elif [[ -n $wifi_line ]]; then
+    if [[ $config != *"status: active"* ]]; then
+      printf 'disconnected\t\t\t\n'
+    else
+      printf 'wifi\t%s\t%s\t%s\n' "${ssid:-$iface}" "$signal" "$freq"
+    fi
+  else
+    printf 'ethernet\t%s\t\t\n' "$iface"
+  fi
+}
+
+ping_latency_ms() {
+  LC_ALL=C ping -n -c 1 -w 1 "$1" 2>/dev/null |
+    awk -F'time=' '/time=/ { split($2, parts, " "); print parts[1]; exit }'
+}
+
+print_verbose() {
+  local address netmask prefix bytes media
+  [[ -n $iface ]] || return
+
+  # "inet 192.168.1.5 netmask 0xffffff00 broadcast 192.168.1.255"
+  read -r address netmask < <(awk '$1 == "inet" { print $2, $4; exit }' <<<"$config")
+  prefix=""
+  if [[ $netmask =~ ^0x[0-9a-fA-F]{8}$ ]]; then
+    prefix=0
+    local bits=$((netmask))
+    while ((bits & 0x80000000)); do
+      prefix=$((prefix + 1))
+      bits=$(((bits << 1) & 0xffffffff))
+    done
+  fi
+
+  printf 'iface\t%s\n' "$iface"
+  printf 'ip\t%s\n' "$address"
+  printf 'prefix\t%s\n' "$prefix"
+  printf 'gateway\t%s\n' "$gateway"
+
+  # The link's line: Name Mtu Network Address Ibytes Obytes
+  bytes=$(netstat -b -n -I "$iface" 2>/dev/null | awk '$3 ~ /^<Link>/ { print $(NF - 1), $NF; exit }')
+  if [[ -n $bytes ]]; then
+    printf 'rx_bytes\t%s\n' "${bytes% *}"
+    printf 'tx_bytes\t%s\n' "${bytes#* }"
+  fi
+
+  if [[ -n $wifi_line ]]; then
+    printf 'type\twifi\n'
+    printf 'ssid\t%s\n' "$ssid"
+    [[ $wifi_line =~ \ (-[0-9]+)dBm ]] && printf 'signal_dbm\t%s\n' "${BASH_REMATCH[1]}"
+    [[ -n $freq ]] && printf 'freq\t%s\n' "$freq"
+  else
+    printf 'type\tethernet\n'
+    # "media: Ethernet autoselect (1000baseT full-duplex)"
+    media=$(awk '$1 == "media:" { print; exit }' <<<"$config")
+    [[ $media =~ \(([0-9]+)base ]] && printf 'speed\t%s\n' "${BASH_REMATCH[1]}"
+    [[ $media =~ full-duplex ]] && printf 'duplex\tfull\n'
+    [[ $media =~ half-duplex ]] && printf 'duplex\thalf\n'
+  fi
+
+  local tmpdir
+  tmpdir=$(mktemp -d) || return
+  [[ -n $gateway ]] && ping_latency_ms "$gateway" >"$tmpdir/router" &
+  ping_latency_ms "$internet_probe" >"$tmpdir/internet" &
+  wait
+  [[ -n $gateway ]] && printf 'router_ping_ms\t%s\n' "$(<"$tmpdir/router")"
+  printf 'internet_ping_ms\t%s\n' "$(<"$tmpdir/internet")"
+  rm -rf "$tmpdir"
+}
+
+if [[ $verbose == true ]]; then
+  print_verbose
+else
+  print_status
+fi

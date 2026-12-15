@@ -217,8 +217,16 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   base patches. The logo is ours (Setup > Branding can change it).
 - `gum`, the prompts Omarchy's terminal scripts use, has no OpenBSD
   package; a stand-in asks the same questions plainly on the terminal.
-- Not working yet in Omarchy: network and Bluetooth panels, and everything
-  that talks to systemd.
+- Network: the bar's icon and the panel's address, gateway, traffic and
+  pings come from route(8), ifconfig(8) and netstat(1) instead of
+  NetworkManager. Setup > Network > Wi-Fi, shown where there is a Wi-Fi
+  interface, scans, lets the user pick a network in a terminal, and writes
+  it to `/etc/hostname.if` as a `join` line, so that it is joined again
+  by itself; Update > Hardware > Wi-Fi runs netstart(8) again. The
+  panel's own list of networks, its Wi-Fi switch and band choice, and the
+  QR code of the network's password still need NetworkManager.
+- Not working yet in Omarchy: Bluetooth, and everything that talks to
+  systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and

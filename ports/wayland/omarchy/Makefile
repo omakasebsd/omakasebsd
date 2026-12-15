@@ -94,17 +94,21 @@ OMARCHY_THEMES =	anduril-bluechip catppuccin catppuccin-latte ethereal \
 # sensors, wsconsctl(8)'s and video(4)'s (omarchy-battery-*, omarchy-hw-*);
 # DNS is resolv.conf and resolvd's (omarchy-dns); the timezone is a link
 # from /etc/localtime (omarchy-menu-timezone); the last update is that of
-# the packages or base patches (omarchy-version-pkgs).
-OMARCHY_BIN_FILES =	omarchy-audio-output-volume omarchy-audio-session \
-			omarchy-battery-present omarchy-battery-status \
+# the packages or base patches (omarchy-version-pkgs); the network's state
+# is route(8)'s and ifconfig(8)'s, and Wi-Fi is joined through
+# /etc/hostname.if (omarchy-network-*, omarchy-restart-wifi).
+OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
+			omarchy-audio-session omarchy-battery-present \
+			omarchy-battery-status \
 			omarchy-capture-screenshot omarchy-dns \
-			omarchy-hw-display \
-			omarchy-hw-laptop omarchy-hw-laptop-closed \
-			omarchy-hw-webcam omarchy-menu-timezone \
-			omarchy-privileged \
-			omarchy-restart-audio omarchy-setup-keyboard \
-			omarchy-update omarchy-update-available \
-			omarchy-version-pkgs
+			omarchy-hw-display omarchy-hw-laptop \
+			omarchy-hw-laptop-closed omarchy-hw-webcam \
+			omarchy-menu-timezone omarchy-network-status \
+			omarchy-network-wifi-connected \
+			omarchy-network-wifi-join omarchy-privileged \
+			omarchy-restart-audio omarchy-restart-wifi \
+			omarchy-setup-keyboard omarchy-update \
+			omarchy-update-available omarchy-version-pkgs
 
 GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \

@@ -1,0 +1,58 @@
+Index: shell/plugins/panels/network/Panel.qml
+--- shell/plugins/panels/network/Panel.qml.orig
++++ shell/plugins/panels/network/Panel.qml
+@@ -67,6 +67,33 @@ Panel {
+   ]
+   readonly property string connectionPhrase: connectionPhrases[connectionPhraseIndex % connectionPhrases.length]
+   readonly property bool networkManagerAvailable: Networking.backend === NetworkBackendType.NetworkManager
++  // OpenBSD has no NetworkManager. There the connection's kind and Wi-Fi
++  // signal come from omarchy-network-status, read every few seconds:
++  // "wifi<TAB>ssid<TAB>signal<TAB>MHz", "ethernet<TAB>iface" or
++  // "disconnected".
++  property var statusLine: ({ kind: "disconnected", signal: -1 })
++  Process {
++    id: statusLineProc
++    command: ["omarchy-network-status"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: {
++        var fields = String(text || "").replace(/\n+$/, "").split("\t")
++        var signal = parseInt(fields[2], 10)
++        root.statusLine = {
++          kind: fields[0] === "wifi" || fields[0] === "ethernet" ? fields[0] : "disconnected",
++          signal: isNaN(signal) ? -1 : signal
++        }
++      }
++    }
++  }
++  Timer {
++    interval: root.opened ? 2000 : 10000
++    repeat: true
++    triggeredOnStart: true
++    running: !root.networkManagerAvailable
++    onTriggered: if (!statusLineProc.running) statusLineProc.running = true
++  }
+   readonly property var networkDevices: Networking.devices ? Networking.devices.values : []
+   readonly property var wifiDevice: findDevice(DeviceType.Wifi)
+   readonly property var wifiNetworkObjects: wifiDevice && wifiDevice.networks ? wifiDevice.networks.values : []
+@@ -486,6 +513,7 @@ Panel {
+   // when both are up, matching the default-route device.
+   readonly property var wiredDevice: findDevice(DeviceType.Wired)
+   readonly property string kind: {
++    if (!networkManagerAvailable) return statusLine.kind
+     if (wiredDevice && wiredDevice.connected) return "ethernet"
+     if (connectedWifiNetwork) return "wifi"
+     // NetworkManager can leave the active profile out of the device's
+@@ -497,9 +525,9 @@ Panel {
+     if (wifiDevice && wifiDevice.connected) return "wifi"
+     return "disconnected"
+   }
+-  readonly property int signalStrength: kind === "wifi"
+-    ? Model.connectedSignalStrength(connectedWifiNetwork ? connectedWifiNetwork.signalStrength : 0, activeApSignal)
+-    : -1
++  readonly property int signalStrength: kind !== "wifi" ? -1
++    : !networkManagerAvailable ? statusLine.signal
++    : Model.connectedSignalStrength(connectedWifiNetwork ? connectedWifiNetwork.signalStrength : 0, activeApSignal)
+   // Filled by activeApSignalPoll from nmcli while the connected network has no
+   // strength of its own to report.
+   property int activeApSignal: -1

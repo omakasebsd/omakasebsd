@@ -1,0 +1,148 @@
+#!${LOCALBASE}/bin/bash
+
+# omarchy:summary=Pick a Wi-Fi network, join it and remember it
+# omarchy:group=network
+# omarchy:args=[interface]
+#
+# OpenBSD's Wi-Fi, in a terminal: the interface scans (ifconfig scan), a
+# network is picked with fzf, and its name and key go into the interface's
+# /etc/hostname.if as a join line, which keeps a list of known networks
+# the interface joins by itself, then netstart(8) brings it up. Scanning
+# and writing the file are root's, through doas.
+
+set -uo pipefail
+
+fail() {
+  echo "$*" >&2
+  echo
+  read -r -p "Press Enter to close..." _ </dev/tty
+  exit 1
+}
+
+# Wi-Fi interfaces are in the group wlan.
+mapfile -t interfaces < <(ifconfig wlan 2>/dev/null | awk -F: '/^[a-z]/ { print $1 }')
+if [[ -n ${1:-} ]]; then
+  iface=$1
+elif ((${#interfaces[@]} == 0)); then
+  fail "No Wi-Fi interface. If the machine has one, its firmware may be missing: run doas fw_update with a cable connected."
+elif ((${#interfaces[@]} == 1)); then
+  iface=${interfaces[0]}
+else
+  iface=$(printf '%s\n' "${interfaces[@]}" | fzf --prompt "Interface> " --height 10) || exit 1
+fi
+[[ $iface =~ ^[a-z]+[0-9]+$ ]] || fail "No such interface: $iface"
+
+echo "Scanning for networks on $iface..."
+doas ifconfig "$iface" up || fail "Could not bring $iface up."
+scan=$(doas ifconfig "$iface" scan) || fail "Could not scan on $iface."
+
+# "nwid MyNet chan 6 bssid 00:11:22:33:44:55 -52dBm HT-MCS15 privacy,...,wpa2"
+# with the name quoted when it has spaces; one line per access point, so the
+# strongest of each name is kept.
+networks=$(awk '
+  $1 == "nwid" {
+    line = $0
+    sub(/^[[:space:]]*nwid /, "", line)
+    if (substr(line, 1, 1) == "\"") {
+      name = substr(line, 2)
+      name = substr(name, 1, index(name, "\"") - 1)
+    } else {
+      name = line
+      sub(/ .*/, "", name)
+    }
+    if (name == "") next
+    signal = ""
+    if (match($0, / -[0-9]+dBm/)) {
+      dbm = substr($0, RSTART + 1, RLENGTH - 4) + 0
+      signal = 2 * (dbm + 100)
+      if (signal > 100) signal = 100
+      if (signal < 0) signal = 0
+    } else if (match($0, / [0-9]+% /)) {
+      signal = substr($0, RSTART + 1, RLENGTH - 3) + 0
+    }
+    security = "open"
+    if ($NF ~ /wpa/) security = "WPA"
+    else if ($NF ~ /privacy/) security = "WEP"
+    if (!(name in best) || signal > best[name]) {
+      best[name] = signal
+      kind[name] = security
+    }
+  }
+  END {
+    for (name in best) printf "%3s%%  %-4s  %s\n", best[name], kind[name], name
+  }' <<<"$scan" | sort -rn)
+
+[[ -n $networks ]] || fail "No networks found."
+
+choice=$(fzf --prompt "Wi-Fi> " --header "Signal Security Network" --no-sort <<<"$networks") || exit 1
+security=$(awk '{ print $2 }' <<<"$choice")
+ssid=$(sed -E 's/^ *[0-9]+% +[A-Za-z]+ +//' <<<"$choice")
+[[ -n $ssid ]] || exit 1
+
+[[ $security == WEP ]] && fail "$ssid uses WEP, which OmakaseBSD does not join."
+
+# netstart(8) splits a line into words and joins them again with one space:
+# two spaces in a row would not survive.
+[[ $ssid =~ [[:space:]]{2} ]] && fail "The name $ssid has spaces in a row, which /etc/hostname.$iface cannot hold."
+
+key=""
+if [[ $security == WPA ]]; then
+  while :; do
+    read -r -s -p "Password for $ssid: " key </dev/tty
+    echo
+    ((${#key} >= 8 && ${#key} <= 63)) && break
+    echo "A WPA password has 8 to 63 characters."
+  done
+  [[ $key =~ [[:space:]]{2} ]] && fail "The password has spaces in a row, which /etc/hostname.$iface cannot hold."
+fi
+
+# In single quotes, for netstart's eval.
+quote() {
+  printf "'%s'" "${1//\'/\'\\\'\'}"
+}
+line="join $(quote "$ssid")"
+[[ -n $key ]] && line+=" wpakey $(quote "$key")"
+
+# As root: the line replaces one for the same network, or goes before the
+# address lines, and the interface gets addresses by autoconf if it had no
+# configuration. The line comes on stdin, so the key is not on a command
+# line.
+echo "Joining $ssid..."
+printf '%s\n%s\n' "$(quote "$ssid")" "$line" | doas sh -c '
+  file=/etc/hostname.$1
+  read -r quoted
+  read -r line
+  umask 077
+  tmp=$(mktemp "$file.XXXXXX") || exit 1
+  {
+    if [ -f "$file" ]; then
+      awk -v q="$quoted" "
+        \$1 == \"join\" && substr(\$0, 6, length(q)) == q { next }
+        { print }" "$file"
+    fi
+  } >"$tmp.old"
+  {
+    grep -E "^(join|nwid) " "$tmp.old"
+    echo "$line"
+    grep -v -E "^(join|nwid) " "$tmp.old"
+    grep -q -E "^(inet|dhcp)" "$tmp.old" || echo "inet autoconf"
+    grep -q "^inet6" "$tmp.old" || echo "inet6 autoconf"
+  } >"$tmp"
+  rm -f "$tmp.old"
+  chmod 640 "$tmp"
+  mv "$tmp" "$file"
+  sh /etc/netstart "$1"
+' sh "$iface" || fail "Could not configure $iface."
+
+echo
+echo "Waiting for $iface to connect..."
+for _ in {1..20}; do
+  if ifconfig "$iface" | grep -q 'status: active' &&
+    ifconfig "$iface" | grep -q '^[[:space:]]*inet '; then
+    echo "Connected to $ssid."
+    sleep 1
+    exit 0
+  fi
+  sleep 1
+done
+fail "$iface has not connected yet. Check the password, or see ifconfig $iface."

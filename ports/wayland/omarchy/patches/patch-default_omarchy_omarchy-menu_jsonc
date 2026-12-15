@@ -27,7 +27,24 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
-@@ -517,7 +520,7 @@
+@@ -265,6 +268,7 @@
+   "setup.region.edition.global": {"icon":"","label":"Global","checked":"[[ \"$(omarchy-region)\" == \"global\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set global'"},
+   "setup.region.edition.cn": {"icon":"🇨🇳","label":"China","checked":"[[ \"$(omarchy-region)\" == \"cn\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set cn'"},
+   "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
++  "setup.network.wifi": {"icon":"󰖩","label":"Wi-Fi","description":"Join a network","aliases":["wifi","wi-fi"],"when":"ifconfig wlan 2>/dev/null | grep -q .","action":"omarchy-launch-floating-terminal-with-presentation omarchy-network-wifi-join"},
+   "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
+   "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
+   "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
+@@ -272,7 +276,7 @@
+   "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
+   "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
+   "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
+-  "setup.network.qr": {"icon":"󰐲","label":"QR Code","aliases":["wifi-qr"],"when":"omarchy-network-wifi-connected","action":"omarchy-shell shell summon omarchy.wifiqr"},
++  "setup.network.qr": {"icon":"󰐲","label":"QR Code","aliases":["wifi-qr"],"when":"omarchy-network-wifi-connected && omarchy-cmd-present nmcli","action":"omarchy-shell shell summon omarchy.wifiqr"},
+ 
+   // Install
+   "install.package": {"icon":"󰣇","label":"Package","action":"xdg-terminal-exec --app-id=org.omarchy.terminal omarchy-pkg-install"},
+@@ -517,7 +521,7 @@
    "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
  
    // Update

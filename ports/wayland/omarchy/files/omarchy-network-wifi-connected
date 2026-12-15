@@ -1,0 +1,12 @@
+#!/bin/sh
+# omarchy:summary=Check whether the default route runs over connected Wi-Fi
+# omarchy:group=network
+# omarchy:hidden=true
+#
+# OpenBSD's: the default route's interface is a Wi-Fi one (ifconfig shows
+# an ieee80211 line) and its link is active.
+iface=$(route -n get -inet default 2>/dev/null | awk '$1 == "interface:" { print $2; exit }')
+[ -n "$iface" ] || exit 1
+config=$(ifconfig "$iface" 2>/dev/null) || exit 1
+echo "$config" | grep -q '^[[:space:]]*ieee80211:' &&
+    echo "$config" | grep -q 'status: active'
