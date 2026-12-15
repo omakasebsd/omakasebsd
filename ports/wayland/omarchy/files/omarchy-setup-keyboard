@@ -1,12 +1,26 @@
 #!${LOCALBASE}/bin/bash
 #
-# omarchy:summary=Select the keyboard layout
+# omarchy:summary=Select keyboard layouts, the key that switches them, the compose key and Caps Lock
+# omarchy:args=[switch|compose|caps <option|none>] [--get switch|compose|caps] [--count]
 #
 # Omarchy's own picker goes through fcitx5 and Arch's keymap tables, which
-# OpenBSD has not. This one lists XKB's layouts and their variants, writes
-# the choice where Hyprland reads it (~/.config/omarchy/keyboard-layouts)
-# and reloads Hyprland. A layout that cannot type Latin letters gets US
-# English beside it, with Alt + Alt to switch (default/hypr/input.lua).
+# OpenBSD has not. This one lists XKB's layouts and their variants, and
+# writes the choice where Hyprland reads it (~/.config/omarchy/keyboard-layouts,
+# read by default/hypr/keyboard.lua and input.lua), then reloads Hyprland.
+#
+# With no arguments it picks one or more layouts. The first is the one the
+# desktop starts with; more are reached with the switch key, and the bar shows
+# the one in use. A layout that cannot type Latin letters gets US English
+# beside it (default/hypr/input.lua).
+#
+# switch, compose and caps set one XKB option each, written as XKBOPTIONS:
+#   switch   grp:alt_shift_toggle, grp:ctrl_shift_toggle, grp:alts_toggle,
+#            grp:caps_toggle: the keys that move to the next layout
+#   compose  compose:ralt, compose:menu, compose:caps: the compose key;
+#            "none" keeps Omarchy's Shift + Caps Lock
+#   caps     ctrl:nocaps, caps:escape: what Caps Lock is; "none" leaves it
+# Options that take Caps Lock replace each other. --get prints the option in
+# force for one of them, or "none"; --count prints how many layouts there are.
 
 set -euo pipefail
 
@@ -14,39 +28,163 @@ rules=${LOCALBASE}/share/X11/xkb/rules/evdev.lst
 [[ -r $rules ]] || rules=/usr/X11R6/share/X11/xkb/rules/evdev.lst
 file=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/keyboard-layouts
 
-current=""
+layouts=us
+variants=""
+options=""
 if [[ -r $file ]]; then
-  layout=$(sed -n 's/^XKBLAYOUT=//p' "$file" | head -n 1)
-  variant=$(sed -n 's/^XKBVARIANT=//p' "$file" | head -n 1)
-  [[ -n ${variant%%,*} ]] && current=${layout%%,*}:${variant%%,*} || current=${layout%%,*}
+  layouts=$(sed -n 's/^XKBLAYOUT=//p' "$file" | head -n 1)
+  variants=$(sed -n 's/^XKBVARIANT=//p' "$file" | head -n 1)
+  options=$(sed -n 's/^XKBOPTIONS=//p' "$file" | head -n 1)
+  [[ -n $layouts ]] || layouts=us
 fi
 
+# The option of one kind in force: grp: for switch, compose: for compose,
+# ctrl:nocaps or caps:escape for caps.
+pattern_for() {
+  case $1 in
+  switch) echo '^grp:' ;;
+  compose) echo '^compose:' ;;
+  caps) echo '^(ctrl:nocaps|caps:escape)$' ;;
+  *) echo "omarchy-setup-keyboard: unknown kind '$1'" >&2; exit 2 ;;
+  esac
+}
+
+current_option() {
+  local pattern found
+  pattern=$(pattern_for "$1")
+  found=$(tr ',' '\n' <<<"$options" | grep -E "$pattern" | head -n 1 || true)
+  echo "${found:-none}"
+}
+
+save() {
+  mkdir -p "${file%/*}"
+  printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\nXKBOPTIONS=%s\n' "$layouts" "$variants" "$options" >"$file"
+  hyprctl reload >/dev/null
+}
+
+set_option() {
+  local kind=$1 value=$2 pattern kept=() option
+  pattern=$(pattern_for "$kind")
+  case $kind:$value in
+  switch:grp:alt_shift_toggle | switch:grp:ctrl_shift_toggle | switch:grp:alts_toggle | switch:grp:caps_toggle) ;;
+  compose:compose:ralt | compose:compose:menu | compose:compose:caps | compose:none) ;;
+  caps:ctrl:nocaps | caps:caps:escape | caps:none) ;;
+  *) echo "omarchy-setup-keyboard: '$value' is not a $kind option here" >&2; exit 2 ;;
+  esac
+
+  IFS=, read -ra all <<<"$options"
+  for option in "${all[@]}"; do
+    [[ -z $option ]] && continue
+    [[ $option =~ $pattern ]] && continue
+    # One use of Caps Lock at a time.
+    if [[ $value =~ caps ]] && [[ $option =~ ^(grp:caps_toggle|compose:caps|ctrl:nocaps|caps:escape)$ ]]; then
+      continue
+    fi
+    kept+=("$option")
+  done
+  [[ $value != none ]] && kept+=("$value")
+  options=$(IFS=,; echo "${kept[*]}")
+  save
+}
+
+layout_count() {
+  tr ',' '\n' <<<"$layouts" | grep -c .
+}
+
+case ${1:-} in
+--get)
+  current_option "${2:?Usage: omarchy-setup-keyboard --get switch|compose|caps}"
+  exit 0
+  ;;
+--count)
+  layout_count
+  exit 0
+  ;;
+switch | compose | caps)
+  set_option "$1" "${2:?Usage: omarchy-setup-keyboard $1 <option|none>}"
+  exit 0
+  ;;
+"") ;;
+*)
+  echo "Usage: omarchy-setup-keyboard [switch|compose|caps <option|none>] [--get switch|compose|caps] [--count]" >&2
+  exit 2
+  ;;
+esac
+
 # "! layout" lines are "  us  English (US)"; "! variant" lines are
-# "  dvorak  us: English (Dvorak)". Each row is "description<TAB>key".
-options=$(awk -v OFS='\t' '
+# "  dvorak  us: English (Dvorak)". Each row is a keyboard glyph, the
+# description and the key ("us" or "us:dvorak"), which the menu shows under
+# the description and hands back with it.
+glyph=$'\xef\x84\x9c' # nf-fa-keyboard, as UTF-8 bytes whatever the locale
+rows=$(awk -v OFS='\t' -v g="$glyph" '
   /^! / { section = $2; next }
   section == "layout" && NF >= 2 {
-    d = $0; sub(/^[ \t]*[^ \t]+[ \t]+/, "", d); print d, $1
+    d = $0; sub(/^[ \t]*[^ \t]+[ \t]+/, "", d); print g, d, $1
   }
   section == "variant" && NF >= 3 {
     d = $0; sub(/^[ \t]*[^ \t]+[ \t]+[^ \t]+[ \t]+/, "", d)
-    l = $2; sub(/:$/, "", l); print d, l ":" $1
-  }' "$rules" | sort -f)
+    l = $2; sub(/:$/, "", l); print g, d, l ":" $1
+  }' "$rules" | sort -f -t "$(printf '\t')" -k 2)
+
+# The layouts in force, as keys, in their order.
+IFS=, read -ra current_layouts <<<"$layouts"
+IFS=, read -ra current_variants <<<"$variants"
+current_keys=()
+for i in "${!current_layouts[@]}"; do
+  key=${current_layouts[$i]}
+  [[ -n ${current_variants[$i]:-} ]] && key+=":${current_variants[$i]}"
+  current_keys+=("$key")
+done
 
 selected=()
-if [[ -n $current ]]; then
-  row=$(awk -F '\t' -v k="$current" '$2 == k { print; exit }' <<<"$options")
-  [[ -n $row ]] && selected=(--selected "$row")
+for key in "${current_keys[@]}"; do
+  row=$(awk -F '\t' -v k="$key" '$3 == k { print $2 "\t" $3; exit }' <<<"$rows")
+  [[ -n $row ]] && selected+=(--selected "$row")
+done
+
+chosen=$(omarchy-menu-select "Keyboard layouts" -- --multiple --width 560 --maxheight 560 \
+  "${selected[@]}" <<<"$rows") || exit 1
+mapfile -t picked < <(jq -r '.[] | split("\t") | .[-1]' <<<"$chosen")
+(( ${#picked[@]} > 0 )) || exit 1
+
+# Layouts kept stay in their order, and new ones follow, so that the one the
+# desktop starts with does not change because another was added.
+keys=()
+for key in "${current_keys[@]}"; do
+  for p in "${picked[@]}"; do
+    [[ $p == "$key" ]] && { keys+=("$key"); break; }
+  done
+done
+for p in "${picked[@]}"; do
+  found=0
+  for key in "${keys[@]}"; do
+    [[ $key == "$p" ]] && { found=1; break; }
+  done
+  (( found )) || keys+=("$p")
+done
+
+new_layouts=()
+new_variants=()
+for key in "${keys[@]}"; do
+  new_layouts+=("${key%%:*}")
+  if [[ $key == *:* ]]; then new_variants+=("${key#*:}"); else new_variants+=(""); fi
+done
+layouts=$(IFS=,; echo "${new_layouts[*]}")
+variants=$(IFS=,; echo "${new_variants[*]}")
+
+names=()
+for key in "${keys[@]}"; do
+  names+=("$(awk -F '\t' -v k="$key" '$3 == k { print $2; exit }' <<<"$rows")")
+done
+message=$(IFS=,; echo "${names[*]}")
+message=${message//,/, }
+
+# More than one layout needs a key to switch between them: Alt + Shift,
+# unless one was chosen.
+if (( ${#keys[@]} > 1 )) && [[ $(current_option switch) == none ]]; then
+  options=${options:+$options,}grp:alt_shift_toggle
+  message+=". Alt + Shift switches between them."
 fi
 
-choice=$(omarchy-menu-select "Keyboard layout" -- --width 560 --maxheight 560 \
-  "${selected[@]}" <<<"$options") || exit 1
-key=${choice##*$'\t'}
-layout=${key%%:*}
-variant=""
-[[ $key == *:* ]] && variant=${key#*:}
-
-mkdir -p "${file%/*}"
-printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$layout" "$variant" >"$file"
-hyprctl reload >/dev/null
-omarchy-notification-send "Keyboard layout" "${choice%%$'\t'*}"
+save
+omarchy-notification-send "Keyboard layouts" "$message"

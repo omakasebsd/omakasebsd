@@ -101,7 +101,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
-@@ -235,20 +207,10 @@
+@@ -235,36 +207,37 @@
    "setup.git": {"icon":"","label":"Git","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-git"},
    "setup.config": {"icon":"","label":"Config"},
    "setup.security.ssh": {"icon":"󰢩","label":"SSH"},
@@ -122,8 +122,28 @@ Index: default/omarchy/omarchy-menu.jsonc
 -  "setup.security.tpm": {"icon":"󰍛","label":"TPM","when":"omarchy-hw-tpm2","action":"omarchy-launch-floating-terminal-with-presentation omarchy-security-tpm"},
    "setup.config.hyprland": {"icon":"","label":"Hyprland","action":"omarchy-launch-editor \"$HOME/.config/hypr/hyprland.lua\""},
    "setup.config.hyprsunset": {"icon":"","label":"Hyprsunset","action":"omarchy-launch-editor ~/.config/hypr/hyprsunset.conf && omarchy-restart-hyprsunset"},
-   "setup.config.xcompose": {"icon":"󰞅","label":"XCompose","action":"omarchy-launch-editor ~/.XCompose && omarchy-restart-xcompose"},
-@@ -259,12 +221,9 @@
+-  "setup.config.xcompose": {"icon":"󰞅","label":"XCompose","action":"omarchy-launch-editor ~/.XCompose && omarchy-restart-xcompose"},
++  "setup.config.xcompose": {"icon":"󰞅","label":"XCompose","description":"Read by apps as they start","action":"omarchy-launch-editor ~/.XCompose"},
+   "setup.keyboard": {"icon":"","label":"Keyboard"},
+   "setup.keyboard.keybindings": {"icon":"","label":"Keybindings","when":"[[ -f ~/.config/hypr/bindings.lua ]]","action":"omarchy-launch-editor \"$HOME/.config/hypr/bindings.lua\""},
+-  "setup.keyboard.inputs": {"icon":"","label":"Keyboard Inputs","action":"omarchy-setup-keyboard"},
+-  "setup.keyboard.input-methods": {"icon":"","label":"Input Methods","action":"omarchy-setup-input"},
++  "setup.keyboard.layouts": {"icon":"󰌌","label":"Layouts","description":"One or more, switched with a key","action":"omarchy-setup-keyboard"},
++  "setup.keyboard.switch": {"icon":"󰌌","label":"Switch Layouts With","when":"(( $(omarchy-setup-keyboard --count) > 1 ))"},
++  "setup.keyboard.switch.alt-shift": {"icon":"󰌌","label":"Alt + Shift","checked":"[[ $(omarchy-setup-keyboard --get switch) == grp:alt_shift_toggle ]]","action":"omarchy-setup-keyboard switch grp:alt_shift_toggle"},
++  "setup.keyboard.switch.ctrl-shift": {"icon":"󰌌","label":"Ctrl + Shift","checked":"[[ $(omarchy-setup-keyboard --get switch) == grp:ctrl_shift_toggle ]]","action":"omarchy-setup-keyboard switch grp:ctrl_shift_toggle"},
++  "setup.keyboard.switch.alts": {"icon":"󰌌","label":"Both Alt Keys","checked":"[[ $(omarchy-setup-keyboard --get switch) == grp:alts_toggle ]]","action":"omarchy-setup-keyboard switch grp:alts_toggle"},
++  "setup.keyboard.switch.caps": {"icon":"󰌌","label":"Caps Lock","checked":"[[ $(omarchy-setup-keyboard --get switch) == grp:caps_toggle ]]","action":"omarchy-setup-keyboard switch grp:caps_toggle"},
++  "setup.keyboard.compose": {"icon":"󰞅","label":"Compose Key"},
++  "setup.keyboard.compose.default": {"icon":"󰞅","label":"Shift + Caps Lock","checked":"[[ $(omarchy-setup-keyboard --get compose) == none ]]","action":"omarchy-setup-keyboard compose none"},
++  "setup.keyboard.compose.ralt": {"icon":"󰞅","label":"Right Alt","checked":"[[ $(omarchy-setup-keyboard --get compose) == compose:ralt ]]","action":"omarchy-setup-keyboard compose compose:ralt"},
++  "setup.keyboard.compose.menu": {"icon":"󰞅","label":"Menu","checked":"[[ $(omarchy-setup-keyboard --get compose) == compose:menu ]]","action":"omarchy-setup-keyboard compose compose:menu"},
++  "setup.keyboard.compose.caps": {"icon":"󰞅","label":"Caps Lock","checked":"[[ $(omarchy-setup-keyboard --get compose) == compose:caps ]]","action":"omarchy-setup-keyboard compose compose:caps"},
++  "setup.keyboard.capslock": {"icon":"󰘲","label":"Caps Lock"},
++  "setup.keyboard.capslock.normal": {"icon":"󰘲","label":"Caps Lock","checked":"[[ $(omarchy-setup-keyboard --get caps) == none ]]","action":"omarchy-setup-keyboard caps none"},
++  "setup.keyboard.capslock.ctrl": {"icon":"󰘲","label":"Ctrl","checked":"[[ $(omarchy-setup-keyboard --get caps) == ctrl:nocaps ]]","action":"omarchy-setup-keyboard caps ctrl:nocaps"},
++  "setup.keyboard.capslock.escape": {"icon":"󰘲","label":"Escape","checked":"[[ $(omarchy-setup-keyboard --get caps) == caps:escape ]]","action":"omarchy-setup-keyboard caps caps:escape"},
++  "setup.keyboard.input-methods": {"icon":"","label":"Input Methods","when":"omarchy-cmd-present fcitx5","action":"omarchy-setup-input"},
    "setup.input": {"icon":"","label":"Input","when":"[[ -f ~/.config/hypr/input.lua ]]","action":"omarchy-launch-editor \"$HOME/.config/hypr/input.lua\""},
    "setup.region": {"icon":"󰇧","label":"Region"},
    "setup.region.language": {"icon":"","label":"Language","provider":"languages"},
@@ -137,7 +157,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,7 +231,7 @@
+@@ -272,7 +245,7 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -146,7 +166,7 @@ Index: default/omarchy/omarchy-menu.jsonc
  
    // Install
    "install.package": {"icon":"󰣇","label":"Package","action":"xdg-terminal-exec --app-id=org.omarchy.terminal omarchy-pkg-install"},
-@@ -414,7 +373,6 @@
+@@ -414,7 +387,6 @@
    "remove.cli": {"icon":"","label":"CLI","title":"Remove"},
    "remove.ai.desktop": {"icon":"󰍹","label":"Desktop","title":"Remove"},
    "remove.ai.cli": {"icon":"","label":"CLI","title":"Remove"},
@@ -154,7 +174,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "remove.service": {"icon":"","label":"Services","title":"Remove"},
    "remove.development": {"icon":"󰵮","label":"Development","title":"Remove"},
    "remove.theme": {"icon":"󰸌","label":"Theme","action":"omarchy-theme-remove"},
-@@ -425,11 +383,7 @@
+@@ -425,11 +397,7 @@
    "remove.tui": {"icon":"","label":"TUI","when":"grep -qE '^Exec=.*(\\$TERMINAL|xdg-terminal-exec).*-e' $HOME/.local/share/applications/*.desktop","action":"omarchy-tui-remove"},
    "remove.windows": {"icon":"󰍲","label":"Windows","when":"[[ -f $HOME/.local/share/applications/windows-vm.desktop ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-windows-vm remove'"},
    "remove.preinstalls": {"icon":"󰏓","label":"Preinstalls","when":"[[ ! -f $HOME/.local/state/omarchy/preinstalls-removed ]]","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-preinstalls"},
@@ -166,7 +186,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "remove.ai.desktop.hermes": {"icon":"","iconFont":"omarchy","label":"Hermes Desktop","when":"omarchy-pkg-present hermes-desktop","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-hermes"},
    "remove.browser.chromium": {"icon":"","label":"Chromium","when":"omarchy-pkg-present chromium","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-browser chromium'"},
    "remove.browser.chrome": {"icon":"","label":"Chrome","when":"omarchy-pkg-present google-chrome","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-browser chrome'"},
-@@ -447,9 +401,6 @@
+@@ -447,9 +415,6 @@
    "remove.ai.desktop.antigravity": {"icon":"","iconFont":"omarchy","label":"Antigravity Desktop","when":"omarchy-pkg-present antigravity","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-antigravity"},
    "remove.ai.desktop.chatgpt": {"icon":"","iconFont":"omarchy","label":"ChatGPT Desktop","when":"omarchy-pkg-present openai-codex-desktop","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-chatgpt"},
    "remove.ai.desktop.claude": {"icon":"","iconFont":"omarchy","label":"Claude Desktop","when":"omarchy-pkg-present claude-desktop","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-claude"},
@@ -176,7 +196,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "remove.ai.desktop.grok-bot": {"icon":"","iconFont":"omarchy","label":"Grok Bot","when":"omarchy-pkg-present grok-bot","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-grok-bot"},
    "remove.ai.desktop.lm-studio": {"icon":"","iconFont":"omarchy","label":"LM Studio","when":"omarchy-pkg-present lmstudio-bin","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-lm-studio"},
    "remove.ai.cli.claude": {"icon":"","iconFont":"omarchy","label":"Claude Code","when":"omarchy-pkg-present claude-code","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-ai-cli claude'"},
-@@ -517,9 +468,7 @@
+@@ -517,9 +482,7 @@
    "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
  
    // Update
@@ -187,7 +207,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.config": {"icon":"","label":"Config","title":"Reset to default"},
    "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"omarchy-theme-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-theme-update"},
    "update.icons": {"icon":"󰠱","label":"Extra Icons","when":"omarchy-icons-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-icons-update"},
-@@ -529,10 +478,6 @@
+@@ -529,10 +492,6 @@
    "update.firmware": {"icon":"","label":"Firmware","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-firmware"},
    "update.password": {"icon":"","label":"Password","action":"omarchy-launch-floating-terminal-with-presentation omarchy-security-password"},
    "update.time": {"icon":"","label":"Time","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-time"},
@@ -198,7 +218,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.process.browser": {"icon":"󰖟","label":"Browser","action":"omarchy-restart-browser"},
    "update.process.hyprsunset": {"icon":"","label":"Hyprsunset","action":"omarchy-restart-hyprsunset"},
    "update.process.shell": {"icon":"󰍜","label":"Shell","action":"omarchy-restart-shell"},
-@@ -543,6 +488,4 @@
+@@ -543,6 +502,4 @@
    "update.config.dock": {"icon":"󱂩","label":"Dock","action":"omarchy-launch-floating-terminal-with-presentation omarchy-refresh-dock"},
    "update.hardware.audio": {"icon":"","label":"Audio","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-audio"},
    "update.hardware.wifi": {"icon":"󱚾","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},
