@@ -1,7 +1,18 @@
 Index: default/omarchy/omarchy-menu.jsonc
 --- default/omarchy/omarchy-menu.jsonc.orig
 +++ default/omarchy/omarchy-menu.jsonc
-@@ -51,10 +51,12 @@
+@@ -41,20 +41,17 @@
+   "system.suspend": {"icon":"󰒲","label":"Suspend","when":"! omarchy-toggle-enabled suspend-off && ! omarchy-sleep-disabled","action":"omarchy-system suspend"},
+   "system.hibernate": {"icon":"󰤁","label":"Hibernate","when":"omarchy-hibernation-available && ! omarchy-sleep-disabled","action":"omarchy-system hibernate"},
+   "system.logout": {"icon":"󰍃","label":"Logout","action":"omarchy-system logout"},
+-  "system.snapshots": {"icon":"󰁯","label":"Snapshots","when":"[[ $(omarchy-boot-backend) == systemd-boot ]] && [[ -n $(omarchy-snapshot list) ]]","provider":"snapshots"},
+-  "system.snapshots.restore": {"icon":"󰦛","label":"Restore This Snapshot","when":"grep -q '/[.]snapshots/[0-9]*/snapshot' /proc/cmdline && [[ $(omarchy-boot-backend) == systemd-boot ]]","action":"omarchy-launch-floating-terminal-with-presentation omarchy-snapshot restore"},
+-  "system.reboot": {"icon":"󰜉","label":"Reboot","alt":"system.firmware","ctrl":"system.tiny","action":"omarchy-system reboot"},
+-  // Stand in for Reboot while Alt or Ctrl is held.
+-  "system.firmware": {"icon":"󰘚","label":"Reboot to BIOS","description":"Restart into the UEFI firmware setup","when":"[[ -d /sys/firmware/efi ]]","action":"omarchy-system firmware"},
+-  "system.tiny": {"icon":"󰍛","label":"Reboot into Tiny","description":"Hyprland alone, for little memory or as a way back in. Nothing locks on sleep. Until omarchy system tiny off","action":"omarchy-system-tiny on"},
++  "system.reboot": {"icon":"󰜉","label":"Reboot","action":"omarchy-system reboot"},
+   "system.shutdown": {"icon":"󰐥","label":"Shutdown","action":"omarchy-system shutdown"},
  
    // Learn
    "learn.keybindings": {"icon":"","label":"Keybindings","action":"omarchy-shell shell summon omarchy.menu '{\"mode\":\"keybindings\"}'"},
@@ -15,7 +26,7 @@ Index: default/omarchy/omarchy-menu.jsonc
  
    // Appearance
    "appearance.theme": {"icon":"󰸌","label":"Theme","aliases":["theme","themes"],"action":"omarchy-shell shell summon omarchy.image-picker '{\"source\":\"themes\"}'"},
-@@ -122,7 +124,7 @@
+@@ -122,7 +119,7 @@
    "appearance.voice-effect": {"icon":"󰍬","label":"Voice Effect"},
    "appearance.voice-effect.halo": {"icon":"󰍬","label":"Eclipse Halo","checked":"[[ \"$(omarchy-voice effect --current)\" == \"halo\" ]]","action":"omarchy-voice effect halo"},
    "appearance.voice-effect.ribbons": {"icon":"󰍬","label":"Harmonic Ribbons","checked":"[[ \"$(omarchy-voice effect --current)\" == \"ribbons\" ]]","action":"omarchy-voice effect ribbons"},
@@ -24,7 +35,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "appearance.branding.screensaver": {"icon":"󱄄","label":"Screensaver"},
    "appearance.branding.about": {"icon":"","label":"About"},
    "appearance.branding.about.text": {"icon":"","label":"Edit Text","action":"omarchy-branding-about text"},
-@@ -210,6 +212,8 @@
+@@ -210,6 +207,8 @@
    "setup.default.voice": {"icon":"󰍬","label":"Voice","title":"Default Voice"},
    "setup.default.voice.woman": {"icon":"󰍬","label":"Woman","checked":"[[ \"$(omarchy-voice voice --current)\" == \"woman\" ]]","action":"omarchy-voice voice woman"},
    "setup.default.voice.man": {"icon":"󰍬","label":"Man","checked":"[[ \"$(omarchy-voice voice --current)\" == \"man\" ]]","action":"omarchy-voice voice man"},
@@ -33,7 +44,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.terminal": {"icon":"","label":"Terminal","title":"Default Terminal"},
    "setup.default.terminal.alacritty": {"icon":"","label":"Alacritty","checked":"[[ \"$(omarchy-default-terminal)\" == \"alacritty\" ]]","action":"omarchy-default-terminal alacritty"},
    "setup.default.terminal.foot": {"icon":"","label":"Foot","checked":"[[ \"$(omarchy-default-terminal)\" == \"foot\" ]]","action":"omarchy-default-terminal foot"},
-@@ -265,6 +269,7 @@
+@@ -265,6 +264,7 @@
    "setup.region.edition.global": {"icon":"","label":"Global","checked":"[[ \"$(omarchy-region)\" == \"global\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set global'"},
    "setup.region.edition.cn": {"icon":"🇨🇳","label":"China","checked":"[[ \"$(omarchy-region)\" == \"cn\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-region-set cn'"},
    "setup.network": {"icon":"󰛳","label":"Network","aliases":["network"]},
@@ -41,7 +52,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,7 +277,7 @@
+@@ -272,7 +272,7 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -50,7 +61,7 @@ Index: default/omarchy/omarchy-menu.jsonc
  
    // Install
    "install.package": {"icon":"󰣇","label":"Package","action":"xdg-terminal-exec --app-id=org.omarchy.terminal omarchy-pkg-install"},
-@@ -517,7 +522,7 @@
+@@ -517,7 +517,7 @@
    "remove.development.elixir.phoenix": {"icon":"","label":"Phoenix","when":"[[ -d $HOME/.local/share/mise/installs/elixir ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-remove-dev-env phoenix'"},
  
    // Update
@@ -59,7 +70,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.channel": {"icon":"󰔫","label":"Channel"},
    "update.kernel": {"icon":"","label":"Kernel","when":"(( $(omarchy-kernel list | wc -l) > 1 ))","provider":"kernels"},
    "update.config": {"icon":"","label":"Config","title":"Reset to default"},
-@@ -543,6 +548,5 @@
+@@ -543,6 +543,5 @@
    "update.config.dock": {"icon":"󱂩","label":"Dock","action":"omarchy-launch-floating-terminal-with-presentation omarchy-refresh-dock"},
    "update.hardware.audio": {"icon":"","label":"Audio","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-audio"},
    "update.hardware.wifi": {"icon":"󱚾","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},
