@@ -1,0 +1,28 @@
+#!/bin/ksh
+#
+# Ends the desktop sessions in order before the machine shuts down. rc(8)
+# stops the package daemons, seatd(8) among them, before anything else and
+# in the reverse order of pkg_scripts: list this one after seatd. Without
+# it Hyprland loses its seat, then everything is killed at once, and the
+# desktop leaves core files in the user's home. "Running" means a desktop
+# session runs; stopping it ends them all until the next boot.
+
+daemon="${TRUEPREFIX}/libexec/omarchy/end-sessions"
+
+. /etc/rc.d/rc.subr
+
+rc_reload=NO
+
+rc_check() {
+	pgrep -qx Hyprland
+}
+
+rc_start() {
+	:
+}
+
+rc_stop() {
+	${daemon}
+}
+
+rc_cmd $1

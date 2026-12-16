@@ -2,6 +2,7 @@ bin/omarchy-setup-user
 bin/start-omarchy
 libexec/omarchy/
 libexec/omarchy/autologin
+libexec/omarchy/end-sessions
 libexec/omarchy/compat/
 libexec/omarchy/compat/awk
 libexec/omarchy/compat/base64
@@ -2640,3 +2641,4 @@ share/omarchy/themes/white/
 share/omarchy/themes/white/colors.toml
 share/omarchy/themes/white/preview.png
 share/omarchy/version
+@rcscript ${RCDIR}/omarchy_sessions

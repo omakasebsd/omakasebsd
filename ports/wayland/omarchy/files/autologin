@@ -8,6 +8,8 @@
 
 user=$1 tty=$2
 [ -n "$user" ] && [ -c "/dev/$tty" ] || { sleep 30; exit 1; }
+# The machine is shutting down (end-sessions): no new session.
+[ -e /var/run/omarchy-shutdown ] && exec sleep 600
 exec </dev/$tty >/dev/$tty 2>&1
 
 # Give the user the console's devices, the DRM devices among them, as

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Ends the desktop sessions in order when the machine shuts down. halt(8),
+# reboot(8) and init(8), on the power button, stop the package daemons,
+# seatd(8) among them, and then send every process SIGTERM at once.
+# Hyprland, its watchdog start-hyprland and the shell then die together
+# and leave core files in the user's home. Here the sessions end as at a
+# logout: the shell's supervisor first, so it does not start the shell
+# again, then Hyprland by its own exit, after which start-omarchy stops the
+# sound.
+#
+# reboot(8) stops init(8) only after the package daemons, and init would
+# start the autologin anew in the meantime: the mark tells the autologin
+# not to. rc(8) empties /var/run at boot.
+#
+# From the rc.d(8) script omarchy_sessions, as root.
+
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:${TRUEPREFIX}/bin
+
+: >/var/run/omarchy-shutdown
+pids=$(pgrep -x Hyprland) || exit 0
+
+for uid in $(for pid in $pids; do ps -o uid= -p "$pid"; done | sort -u); do
+	user=$(id -un "$uid") || continue
+	pkill -TERM -U "$uid" -f '/omarchy-launch-shell( |$)'
+	run=/tmp/run-$uid
+	for i in $(XDG_RUNTIME_DIR=$run su -s /bin/sh "$user" -c \
+	    'hyprctl instances -j' 2>/dev/null |
+	    sed -n 's/.*"instance": *"\([^"]*\)".*/\1/p'); do
+		XDG_RUNTIME_DIR=$run su -s /bin/sh "$user" -c \
+		    "hyprctl -q -i '$i' dispatch 'hl.dsp.exit()'" 2>/dev/null
+	done
+done
+
+# The watchdogs go once Hyprland has; give them a few seconds.
+n=0
+while pgrep -qx 'Hyprland|start-hyprland' && [ $n -lt 10 ]; do
+	sleep 0.5
+	n=$((n + 1))
+done
+exit 0

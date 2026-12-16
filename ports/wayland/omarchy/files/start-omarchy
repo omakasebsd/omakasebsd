@@ -39,6 +39,11 @@ export XKB_CONFIG_EXTRA_PATH
 # each.
 ulimit -n "$(ulimit -Hn)"
 
+# No core files in the home. start-hyprland aborts when SIGTERM finds its
+# watchdog thread (it joins that thread from the handler), and the desktop
+# leaves several large cores when something kills it all at once.
+ulimit -c 0
+
 # The name of Omarchy's font, for users set up before this file came.
 if [ ! -e "$HOME/.config/fontconfig/conf.d/50-omarchy.conf" ]; then
 	mkdir -p "$HOME/.config/fontconfig/conf.d"
