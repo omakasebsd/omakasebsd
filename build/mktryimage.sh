@@ -16,8 +16,10 @@
 #                      package key, try/setup.sh as "try-setup",
 #                      try/mount_growfs, and try-displaywatch (built
 #                      from try/displaywatch.c), try-follow-display,
-#                      try_display, try-display-on.lua, try-kernel-check
-#                      and omakase-update, which try/setup.sh installs
+#                      try_display, try-display-on.lua, try-kernel-check,
+#                      try-growfs, omakase-update, the first-use packages
+#                      (firstuse/) and the public key they are signed
+#                      with, which try/setup.sh installs
 #
 # The disk: a GPT with an EFI system partition holding OpenBSD's boot
 # loader as \EFI\BOOT\BOOTAA64.EFI, and an OpenBSD partition with a
@@ -158,7 +160,7 @@ printf '/\t1M-*\t100%%\n' | disklabel -wAT- "$PVND"
 newfs -q "/dev/r${PVND}a"
 mount "/dev/${PVND}a" "$PKGMNT"
 mkdir "$PKGMNT/packages"
-cp "$DIR"/packages/* "$PKGMNT/packages/"
+cp -R "$DIR"/packages/* "$PKGMNT/packages/"
 chroot "$MNT" /bin/ksh -c 'ldconfig /usr/X11R6/lib /usr/local/lib
 	PKG_PATH=/mnt/packages/ \
 	pkg_add -D unsigned -I -x $(</mnt/packages/install)'

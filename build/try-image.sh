@@ -90,6 +90,27 @@ for _s in $BUNDLED_PACKAGES_DESKTOP; do
 done
 [ -z "$_missing" ] || die "not in $PKGS:$_missing; run build/packages.sh"
 
+# Packages that the desktop installs the first time a feature is used
+# (omarchy-require-pkg), from ours. The image carries them, not
+# installed, in a package directory of its own, so that first use works
+# without our package repository, which has no arm64 packages yet, and
+# offline. What they depend on must be installed already.
+TRY_FIRST_USE="hyprpicker hyprsunset localsend-cli localsend-gui"
+_first=
+for _s in $TRY_FIRST_USE; do
+	_f=$(ls "$PKGS"/ours | grep "^$_s-[0-9][^-]*\.tgz\$") ||
+		die "no $_s in $PKGS/ours (first-use package)"
+	_first="$_first $_f"
+	_plist=$(pkg_info -D unsigned -f "$PKGS/ours/$_f") ||
+		die "cannot read the packing list of $_f"
+	for _d in $(echo "$_plist" | sed -n 's/^@depend [^:]*:\([^:]*\)-\*:.*/\1/p'); do
+		echo " $TRY_FIRST_USE " | grep -q " $_d " &&
+			die "$_s depends on $_d, another first-use package"
+		ls "$PKGS"/ours "$PKGS"/deps | grep -q "^$_d-[0-9][^-]*\.tgz\$" ||
+			die "$_s depends on $_d, which the image does not have"
+	done
+done
+
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sets" "$STAGE/packages"
 for _s in $SETS; do
@@ -125,6 +146,29 @@ cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
 cp "$ROOT/try/kernel-check" "$STAGE/packages/try-kernel-check"
 cp "$ROOT/site/usr/local/sbin/omakase-update" "$STAGE/packages/omakase-update"
+# The first-use packages, signed, since pkg_add(1) takes no unsigned
+# package without -D unsigned: with a key made for this image alone (see
+# try/README.md, "First use"). Its secret key, which has no passphrase,
+# lives in a private directory outside work/ only while pkg_sign runs and
+# is overwritten and removed right after; the public key goes into the
+# image's /etc/signify (try/setup.sh).
+_key=omakasebsd-try-$OSREV-pkg
+_kd=$(mktemp -d /tmp/try-firstuse.XXXXXXXXXX) || die "mktemp failed"
+chmod 700 "$_kd"
+mkdir "$_kd/src" "$STAGE/packages/firstuse"
+for _f in $_first; do
+	ln -s "$PKGS/ours/$_f" "$_kd/src/$_f"
+done
+_status=1
+if signify -G -n -p "$STAGE/packages/$_key.pub" -s "$_kd/$_key.sec"; then
+	pkg_sign -s signify2 -s "$_kd/$_key.sec" -o "$STAGE/packages/firstuse" \
+	    -S "$_kd/src" $_first >"$_kd/sign.log" 2>&1
+	_status=$?
+	[ $_status = 0 ] || cat "$_kd/sign.log" >&2
+fi
+rm -P -f "$_kd/$_key.sec"
+rm -rf "$_kd"
+[ $_status = 0 ] || die "cannot sign the first-use packages"
 
 mkdir -p "$OUTDIR"
 rm -f "$OUT.tmp"

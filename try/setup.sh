@@ -54,12 +54,19 @@ echo '/usr/local/libexec/try-kernel-check' >>/etc/rc.local
 
 # Updates: syspatch(8), then packages (site/usr/local/sbin). Our package
 # repository has no arm64 packages yet, so PKG_PATH, which pkg-setup.sh
-# set for the shells and for doas(1), names OpenBSD's mirror alone;
-# omakase-update looks for ours by itself.
+# set for the shells and for doas(1), names the image's first-use
+# packages and OpenBSD's mirror; omakase-update looks for ours by itself.
 install -m 555 -o root -g bin "$DIR/omakase-update" \
     /usr/local/sbin/omakase-update
-sed -i 's|http://pkg.omakasebsd.org/%v/packages/%a/:installpath|installpath|' \
+sed -i 's|http://pkg.omakasebsd.org/%v/packages/%a/:installpath|/usr/local/share/try-packages/:installpath|' \
     /etc/profile /etc/doas.conf
+
+# The packages the desktop installs on first use of a feature, signed
+# with the image's own key (build/try-image.sh, README.md "First use").
+install -d -m 755 -o root -g wheel /usr/local/share/try-packages
+install -m 644 -o root -g wheel "$DIR"/firstuse/*.tgz \
+    /usr/local/share/try-packages/
+install -m 644 -o root -g wheel "$DIR"/omakasebsd-try-*-pkg.pub /etc/signify/
 
 # No password for root: the user has doas(1).
 usermod -p '*' root

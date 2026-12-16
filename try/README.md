@@ -39,6 +39,9 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
   window (see "The display size").
 - `kernel-check`, run at every boot, and `omakase-update`, see
   "OpenBSD's updates".
+- The packages the desktop installs the first time a feature is used
+  (hyprpicker, hyprsunset, localsend-cli, localsend-gui), not installed,
+  in `/usr/local/share/try-packages`; see "First use".
 - `display-on.lua`, in the user's `~/.local/state/omarchy/toggles/hypr`,
   whose files Omarchy's Hyprland configuration loads: it turns every
   request to switch the display off (Hyprland's DPMS) into one to switch
@@ -161,8 +164,33 @@ it.
 
 `omakase-update` (from `site/`) runs syspatch and `pkg_add -u`. Our
 package repository has no arm64 packages yet: it then updates from
-OpenBSD's mirror alone, and `PKG_PATH` in `/etc/profile` and
-`/etc/doas.conf` names only that.
+OpenBSD's mirror alone. `PKG_PATH` in `/etc/profile` and
+`/etc/doas.conf` names the image's first-use packages and OpenBSD's
+mirror (see "First use").
+
+## First use
+
+The desktop keeps its default packages few: what only one feature needs
+is installed the first time that feature is used (`omarchy-require-pkg`
+in the omarchy port), with `doas pkg_add`. OmakaseBSD's package
+repository has no arm64 packages yet, so the image carries those
+packages itself, in `/usr/local/share/try-packages`, and `PKG_PATH`
+names that directory before OpenBSD's mirror. They are not installed:
+first use still shows the install step, and works offline. What they
+depend on is installed already; `build/try-image.sh` checks that, and
+`TRY_FIRST_USE` there lists them.
+
+pkg_add(1) takes no unsigned package without `-D unsigned`, and our own
+packages are not signed until they are published. So `try-image.sh`
+signs them with a key made for each image, `omakasebsd-try-80-pkg`:
+signify(1) makes it without a passphrase in a private directory outside
+`work/`, pkg_sign(1) signs the first-use packages with it, and the secret
+key is overwritten and removed right after; it is never in `work/`, in
+the image or in anything published. The image gets only the public key,
+in `/etc/signify`. Since nobody has the secret key any more, the only
+packages that key will ever vouch for are those in that image's
+`try-packages` directory; every other package still needs OpenBSD's or
+OmakaseBSD's signature.
 
 ## The display size
 
@@ -228,8 +256,9 @@ problems of OpenBSD's tools with this are worked around:
   which has no display driver for the VM (see "OpenBSD's updates"). The
   previous kernel is not kept as `/obsd`, and the app gives no way to
   the boot prompt to pick another kernel.
-- Our own arm64 packages (Hyprland and the rest) are not updated:
-  OmakaseBSD's package repository has none for arm64 yet.
+- Our own arm64 packages (Hyprland and the rest, and the first-use
+  packages) are not updated: OmakaseBSD's package repository has none for
+  arm64 yet.
 - vio(4) under a long inbound stream (2000 MB over ssh from the host)
   stopped with "vio0: device needs reset", QEMU logging that the guest
   moved the used index backwards, and the network was gone until a
