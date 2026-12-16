@@ -1,0 +1,19 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+Start the service and complete setup from the same machine:
+
+	# rcctl enable forgejo
+	# rcctl start forgejo
+
+Open http://127.0.0.1:3000/ and create an administrator account during
+setup. Registration and Git over SSH are disabled by default. For a
+remote server, forward port 3000 through SSH for initial setup. Do not
+expose the installer to untrusted users.
+
+Forgejo runs as _forgejo and writes its configuration and secrets to
+${SYSCONFDIR}/forgejo/app.ini. Back up this file and the work directory,
+${LOCALSTATEDIR}/forgejo, which holds repositories and the default SQLite
+database. If using a TLS reverse proxy, set ROOT_URL in [server] to the
+public URL and restart Forgejo with rcctl restart forgejo.

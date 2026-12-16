@@ -1,0 +1,3 @@
+Forgejo hosts Git repositories with a web interface for code review,
+issue tracking, pull requests, releases and project wikis. This package
+includes the web assets and SQLite support.

@@ -1,0 +1,19 @@
+@newgroup _forgejo:988
+@newuser _forgejo:988:988::Forgejo Account:${LOCALSTATEDIR}/forgejo:/sbin/nologin
+@rcscript ${RCDIR}/forgejo
+@bin sbin/forgejo
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/forgejo/
+@owner _forgejo
+@group _forgejo
+@mode 0700
+@sample ${LOCALSTATEDIR}/forgejo/
+@sample ${SYSCONFDIR}/forgejo/
+@owner
+@group
+@mode
+share/examples/forgejo/app.ini
+@owner _forgejo
+@group _forgejo
+@mode 0600
+@sample ${SYSCONFDIR}/forgejo/app.ini

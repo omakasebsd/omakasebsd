@@ -56,14 +56,14 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprpicker wayland/hyprsunset
     net/localsend-cli net/localsend-gui
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
-    net/zakura net/zingod devel/hermes-agent"
+    net/zakura net/zingod devel/hermes-agent www/forgejo"
 
 # Packages the ports above need to build or to run. What is missing here is
 # built from the ports tree instead, which works but takes longer. unzip--
 # is unzip without a flavor, the one the framework uses for .zip distfiles
 # (devel/crush); plain "unzip" is ambiguous with the iconv flavor.
 DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
-    glslang go hwdata iniparser jpeg lcms2 libcanberra libdisplay-info libei
+    git glslang go hwdata iniparser jpeg lcms2 libcanberra libdisplay-info libei
     libffi libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland

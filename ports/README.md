@@ -3,7 +3,7 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets and Hermes Agent.
+node, the Zingod indexer for light wallets, Hermes Agent and Forgejo.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
+| `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
 install image or the Try image: the desktop installs them with `pkg_add` on
@@ -366,6 +367,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   truststore falls back to OpenSSL's trust paths, which are the system's
   on OpenBSD. 8.0 has urllib3 1.26 and pydantic 2.12, where Hermes pins
   newer ones.
+- `www/forgejo` builds the Forgejo 15 LTS release with SQLite and embedded
+  web assets. The source archive includes the Go dependencies and compiled
+  frontend, so the build needs neither network access nor Node.js after
+  extraction. The service runs as `_forgejo` (ID 988), listens on loopback
+  port 3000 and stores its data in `/var/forgejo`. See the package readme
+  for initial setup.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the
