@@ -45,8 +45,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   pkg-config; hyprsunset also does not install its systemd unit, links
   epoll-shim (for `timerfd`), drops an unused `<sys/ucontext.h>` and replaces
   `std::chrono::zoned_time`, which OpenBSD's libc++ lacks, by
-  `localtime_r(3)` and `mktime(3)`. Not yet run against a Hyprland that
-  draws: whether they change the colours or pick one is untested.
+  `localtime_r(3)` and `mktime(3)`. In a live Try OmakaseBSD desktop
+  (arm64) hyprsunset changes the colour temperature and hyprpicker draws
+  its overlay.
 - `net/localsend-cli` is the CLI of the official LocalSend project (Rust,
   Apache-2.0, 511 crates). It has one patch, a `cfg(target_os = "openbsd")`
   gate on the TCP keepalive interval that socket2 does not have there; the
