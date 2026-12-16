@@ -81,11 +81,6 @@ AUTOLOGIN=/usr/local/libexec/omarchy/autologin
 
 rcctl enable seatd
 
-# Ends the desktop sessions in order at shutdown. rc(8) stops the package
-# daemons in the reverse order of pkg_scripts, so it has to come after
-# seatd, which Hyprland must not lose first.
-[ -x /etc/rc.d/omarchy_sessions ] && rcctl enable omarchy_sessions
-
 # The user is in the login class staff, whose soft data size limit is 1536M:
 # a browser with a few tabs goes over it and its tabs crash. 4G still keeps
 # a runaway process in check.
