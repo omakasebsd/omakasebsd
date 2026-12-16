@@ -241,10 +241,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   OpenBSD: OmakaseBSD's release and Omarchy's package version, the
   uptime from `kern.boottime`, and the last update from the packages and
   base patches. The logo is ours (Setup > Branding can change it).
-- Setup > Git (`omarchy setup git`) asks for a commit name and email,
-  then offers to sign in to GitHub. If accepted, it installs `github-cli`
-  through doas if missing and opens GitHub's token page (or prints the
-  link without a browser). Review the permissions and expiry before
+- Desktop and server installs include Git and the GitHub CLI (`gh`).
+  On the desktop, Setup > Git (`omarchy setup git`) asks for a commit
+  name and email, then offers to sign in to GitHub. If `github-cli` is
+  missing, setup offers to install it through doas. It opens GitHub's token
+  page or prints the link without a browser. Review the permissions and expiry before
   generating the token. Paste it at the hidden prompt to sign in with
   `gh` and use it for Git over HTTPS.
 - Install > Package and Remove > Package pick with fzf from `pkg_info -Q`
