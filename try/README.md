@@ -49,6 +49,11 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
   after the last input, which in the app's window is an almost black
   picture that looks like a hung VM until the pointer moves. The Mac puts
   the display to sleep itself. Locking after five idle minutes stays.
+- `firstboot`, run once from `/etc/rc.local`, which applies the answers
+  of the app's first-run form; see "The first-run answers".
+- `clipboard.c` (`try-clipboard`), `clipboard-start` and
+  `clipboard.lua`, the guest's half of the clipboard shared with the Mac,
+  over a network interface of its own; see "The shared clipboard".
 
 The disk: GPT, an EFI system partition with OpenBSD's boot loader as
 `\EFI\BOOT\BOOTAA64.EFI`, 2G of swap and one filesystem, `/`. The swap
@@ -58,11 +63,13 @@ the VM lost dhcpleased(8) and other daemons while it booted. The network
 is configured by DHCP and SLAAC on `vio0` and on `em0`, so either NIC
 works. 16G by default (`TRY_DISK_GIB`).
 
-**The user is fixed: `omakase`, password `omakase`.** The desktop starts
-on the console without a login prompt and comes up locked; the password
-unlocks it and is the one `doas` asks for. Everybody who has the image
-knows it. A form that asks for a name and password on first boot is still
-to be written.
+**The image's user is `omakase`, password `omakase`.** The desktop
+starts on the console without a login prompt and comes up locked; the
+password unlocks it and is the one `doas` asks for. The app asks for a
+user, a password and a few settings before a new VM boots for the first
+time, and `firstboot` puts them in place of these (see "The first-run
+answers"); a VM started without the answers keeps `omakase`, whose
+password everybody who has the image knows.
 
 Nothing that has to differ between machines is in the image: ssh host
 keys, random seeds and the other keys are made on first boot.
@@ -249,9 +256,71 @@ problems of OpenBSD's tools with this are worked around:
   partition over the same sectors instead, so the next boot finds it
   clean (also in `upstream-bugs.md`).
 
+## The first-run answers
+
+Before a new VM boots for the first time, the app asks for a user name,
+full name, password, host name, keyboard layout and time zone (the
+latter two default to the Mac's). It writes them to a 64K raw disk, the
+seed, which its launcher attaches as a second virtio disk only to a VM
+it creates in that launch: the first line `OMAKASEBSD-SEED 1`, then
+`key=value` lines (`user`, `name`, `password`, `hostname`, `layout`,
+`variant`, `timezone`) and `END`, then zeros.
+
+`firstboot` runs from `/etc/rc.local` at the first boot after the root
+has grown, before init(8) starts the autologin. It finds the seed by its
+first line among the disks other than the root disk, reads it into
+memory (not through a here-document, which ksh keeps in `/tmp`) and
+overwrites it with zeros at once; the app's copy is a file in its run
+directory, which goes when QEMU stops. Then:
+
+- the user `omakase`, its group and home become the new name (`usermod
+  -l -m`, `groupmod -n`); its memberships in other groups (`wheel`,
+  `_seatd`, `_shutdown`), the autologin in `ttys(5)` and paths
+  in its own files follow;
+- the full name with `usermod -c`, and the password hashed by
+  `encrypt(1)` from its standard input, so it is in no command's
+  arguments, with `usermod -p`;
+- `/etc/myname`, `/etc/localtime`, and the desktop's keyboard in
+  `~/.config/omarchy/keyboard-layouts` (`XKBLAYOUT`, `XKBVARIANT`), which
+  Setup > Keyboard changes later.
+
+An answer that does not pass the same checks as the app's form is left
+out and logged by name to syslog, never with its value. The marker
+`/var/db/try-firstboot` keeps it from running again. Without a seed it
+only writes the marker.
+
+## The shared clipboard
+
+Text copied on the Mac can be pasted in the desktop and the other way
+round, up to 1 MiB, UTF-8 text only. The app can turn it off.
+
+The VM has a second network interface for it alone, a QEMU user network
+`10.254.254.0/24` with `restrict=on`, which reaches neither the Mac nor
+the outside. QEMU hands a connection to `10.254.254.100` port 7277 to a
+socket of the app (a `guestfwd`). `setup.sh` gives the interface, found
+by its address `52:54:00:0c:1b:0a`, a fixed address in
+`/etc/hostname.52:54:00:0c:1b:0a`, which netstart(8) prefers over
+`hostname.vio0`: no DHCP and no route beyond that network. pf lets only
+the desktop's user, by user ID, connect to the app, and nothing else on
+that network.
+
+OpenBSD has no virtio console on arm64 (`viocon(4)` is not in its
+GENERIC), and QEMU's USB serial adapter, tried first, passed input from
+the Mac at a few kilobytes a second.
+
+`try-clipboard` runs in the desktop session (Hyprland starts
+`clipboard-start` through `clipboard.lua` in the toggles folder). It
+connects to the app, watches the clipboard with `wl-paste --watch` and
+sets it with `wl-copy`. Each message is `OCB1`, a type byte, a 32-bit
+big-endian length and the text: `T` for text, `H` for a hello, which
+either side sends when it connects and which the app answers with the
+Mac's text if it was copied since sharing started. Neither side sends
+back what it was just given. What was on either clipboard before
+sharing started stays there until it changes, and the app keeps text
+that password managers mark as concealed or transient on the Mac.
+
 ## Known gaps
 
-- Fixed user and password, see above.
 - `sysupgrade` to a new release replaces the Try kernel with OpenBSD's,
   which has no display driver for the VM (see "OpenBSD's updates"). The
   previous kernel is not kept as `/obsd`, and the app gives no way to

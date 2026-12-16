@@ -145,6 +145,13 @@ cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
 cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
 cp "$ROOT/try/kernel-check" "$STAGE/packages/try-kernel-check"
+# The clipboard shared with the Mac, and the user from the app's first-run
+# form (try/README.md).
+cc -O2 -Wall -o "$STAGE/packages/try-clipboard" "$ROOT/try/clipboard.c" ||
+	die "try/clipboard.c did not build"
+cp "$ROOT/try/clipboard-start" "$STAGE/packages/try-clipboard-start"
+cp "$ROOT/try/clipboard.lua" "$STAGE/packages/try-clipboard.lua"
+cp "$ROOT/try/firstboot" "$STAGE/packages/try-firstboot"
 cp "$ROOT/site/usr/local/sbin/omakase-update" "$STAGE/packages/omakase-update"
 # The first-use packages, signed, since pkg_add(1) takes no unsigned
 # package without -D unsigned: with a key made for this image alone (see

@@ -52,6 +52,26 @@ install -m 555 -o root -g bin "$DIR/try-kernel-check" \
     /usr/local/libexec/try-kernel-check
 echo '/usr/local/libexec/try-kernel-check' >>/etc/rc.local
 
+# The user, password, host name, keyboard and time zone from the app's
+# first-run form, once, from the seed disk the app attaches to a new VM
+# (firstboot). rc.local runs before init(8) starts the autologin.
+install -m 555 -o root -g bin "$DIR/try-firstboot" \
+    /usr/local/libexec/try-firstboot
+echo '/usr/local/libexec/try-firstboot' >>/etc/rc.local
+
+# The clipboard shared with the Mac (clipboard.c) goes over a second
+# network interface that reaches only the app: a QEMU user network of its
+# own, which hands a connection to 10.254.254.100 port 7277 to the app.
+# The file named by the interface's address (netstart(8)) wins over
+# hostname.vio0, which the interface may be: a fixed address, no DHCP,
+# no route beyond its own network.
+install -m 555 -o root -g bin "$DIR/try-clipboard" \
+    /usr/local/libexec/try-clipboard
+install -m 555 -o root -g bin "$DIR/try-clipboard-start" \
+    /usr/local/libexec/try-clipboard-start
+echo 'inet 10.254.254.15 255.255.255.0' >/etc/hostname.52:54:00:0c:1b:0a
+chmod 640 /etc/hostname.52:54:00:0c:1b:0a
+
 # Updates: syspatch(8), then packages (site/usr/local/sbin). Our package
 # repository has no arm64 packages yet, so PKG_PATH, which pkg-setup.sh
 # set for the shells and for doas(1), names the image's first-use
@@ -83,7 +103,18 @@ sed -i -e '/^ttyC0[[:space:]]/s/[[:space:]]off[[:space:]]/ on /' \
 grep -q "^ttyC0.*autologin $USER" /etc/ttys ||
 	echo "try-setup: no autologin for $USER on ttyC0" >&2
 
-# The guest never turns its display off (see display-on.lua). Omarchy's
+# Only the desktop's user may reach the app's clipboard, by user ID,
+# which stays when the first-run form renames the user (firstboot).
+cat >>/etc/pf.conf <<__EOT
+
+# The clipboard shared with the Mac (Try OmakaseBSD): only the desktop's
+# user reaches the app; nothing else on that network.
+pass out quick proto tcp to 10.254.254.100 port 7277 user $(id -u "$USER")
+block return out quick to 10.254.254.0/24
+__EOT
+
+# The guest never turns its display off (see display-on.lua), and starts
+# the clipboard's daemon with the desktop (clipboard.lua). Omarchy's
 # Hyprland configuration loads the files in the user's toggles folder.
 _home=$(getent passwd "$USER" | cut -d: -f6)
 _group=$(id -gn "$USER")
@@ -94,6 +125,8 @@ if [ -d "$_home" ]; then
 	done
 	install -m 644 -o "$USER" -g "$_group" "$DIR/try-display-on.lua" \
 	    "$_home/.local/state/omarchy/toggles/hypr/try-display-on.lua"
+	install -m 644 -o "$USER" -g "$_group" "$DIR/try-clipboard.lua" \
+	    "$_home/.local/state/omarchy/toggles/hypr/try-clipboard.lua"
 else
 	echo "try-setup: no home for $USER" >&2
 fi

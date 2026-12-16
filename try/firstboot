@@ -1,0 +1,185 @@
+#!/bin/ksh
+#
+# The answers of the Try OmakaseBSD app's first-run form, applied on the
+# first boot of a new VM, from /etc/rc.local, before the desktop starts.
+#
+# The app attaches a small disk on that first boot only, with no label and
+# no filesystem: its first bytes are the line "OMAKASEBSD-SEED 1", then
+# "key=value" lines and the line "END". The keys:
+#
+#   user      the user's login name, in place of omakase
+#   name      the user's full name
+#   password  the user's password, in place of omakase
+#   hostname  the VM's host name
+#   layout    the XKB keyboard layout, and variant, its variant
+#   timezone  a zoneinfo name such as Europe/Bratislava
+#
+# A key that is missing keeps the image's default. The password is turned
+# into a hash with encrypt(1) and goes only into the password database;
+# nothing here logs a value. The disk is overwritten with zeros once it has
+# been read, and the app deletes its file when the VM stops.
+#
+# Runs once: /var/db/try-firstboot marks that it has.
+
+set -u
+PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+DONE=/var/db/try-firstboot
+OLD=omakase
+MAGIC='OMAKASEBSD-SEED 1'
+SIZE=65536
+
+[ -e $DONE ] && exit 0
+
+log() {
+	logger -t try-firstboot "$*"
+}
+
+# The seed disk is the one, other than the root disk, that starts with
+# the magic line.
+seed=
+for _d in $(sysctl -n hw.disknames | tr , ' '); do
+	_d=${_d%%:*}
+	[ "$_d" = "$(df / | sed -n '2s|^/dev/\([a-z]*[0-9]*\).*|\1|p')" ] && continue
+	case $_d in sd*|vio*) ;; *) continue ;; esac
+	if dd if=/dev/r${_d}c bs=512 count=1 2>/dev/null |
+	    head -1 | grep -qx "$MAGIC"; then
+		seed=$_d
+		break
+	fi
+done
+
+if [ -z "$seed" ]; then
+	: >$DONE
+	exit 0
+fi
+
+# Read the lines into variables in memory: no value goes into a
+# command's arguments, and no here-document, which ksh keeps in /tmp.
+user= name= password= hostname= layout= variant= timezone=
+_seed=$(dd if=/dev/r${seed}c bs=512 count=$((SIZE / 512)) 2>/dev/null | tr -d '\000')
+set -f
+_ifs=$IFS
+IFS='
+'
+for _line in $_seed; do
+	[ "$_line" = END ] && break
+	_k=${_line%%=*}
+	_v=${_line#*=}
+	case $_k in
+	user) user=$_v ;;
+	name) name=$_v ;;
+	password) password=$_v ;;
+	hostname) hostname=$_v ;;
+	layout) layout=$_v ;;
+	variant) variant=$_v ;;
+	timezone) timezone=$_v ;;
+	esac
+done
+IFS=$_ifs
+set +f
+_seed=
+
+# The seed has been read: overwrite it, so the password is nowhere but in
+# the password database's hash.
+dd if=/dev/zero of=/dev/r${seed}c bs=512 count=$((SIZE / 512)) 2>/dev/null ||
+	log "could not clear the seed disk $seed"
+
+_user=$OLD
+_home=$(getent passwd $OLD | cut -d: -f6)
+
+# A new login name: the account, its group and its home move to it.
+if [ -n "$user" ] && [ "$user" != $OLD ]; then
+	if ! echo "$user" | grep -Eq '^[a-z_][a-z0-9_-]{0,30}$'; then
+		log "the login name is not valid; keeping $OLD"
+	elif getent passwd "$user" >/dev/null || getent group "$user" >/dev/null; then
+		log "the login name $user is taken; keeping $OLD"
+	elif ! pgrep -u $OLD >/dev/null; then
+		groupmod -n "$user" $OLD &&
+		usermod -l "$user" -d "/home/$user" -m $OLD && {
+			_user=$user
+			_home=/home/$user
+			# The groups the user is a member of (wheel for doas,
+			# _seatd for the desktop) list it by name, which
+			# usermod -l leaves as it was.
+			awk -F: -v OFS=: -v old=$OLD -v new="$user" '{
+				n = split($4, m, ",")
+				for (i = 1; i <= n; i++)
+					if (m[i] == old)
+						m[i] = new
+				s = m[1]
+				for (i = 2; i <= n; i++)
+					s = s "," m[i]
+				if (n > 0)
+					$4 = s
+				print
+			}' /etc/group >/etc/group.new &&
+			    chmod 644 /etc/group.new && mv /etc/group.new /etc/group
+			# The autologin on the first console (pkg-setup.sh).
+			sed -i "/^ttyC0[[:space:]]/s|autologin $OLD\"|autologin $user\"|" /etc/ttys
+			# Files of the user's own configuration that name the home.
+			grep -rlF "/home/$OLD" "$_home" 2>/dev/null |
+			while IFS= read -r _f; do
+				sed -i "s|/home/$OLD|/home/$user|g" "$_f"
+			done
+			log "the user is now $user"
+		} || log "could not rename $OLD to $user"
+	else
+		log "$OLD is logged in; keeping the name"
+	fi
+fi
+
+if [ -n "$name" ]; then
+	# usermod -c takes the name as an argument; ':' would end the field.
+	case $name in
+	*:*) log "the full name has a colon; not set" ;;
+	*) usermod -c "$name" "$_user" ;;
+	esac
+fi
+
+if [ -n "$password" ]; then
+	_hash=$(printf '%s\n' "$password" | encrypt -b a) &&
+	[ -n "$_hash" ] && usermod -p "$_hash" "$_user" ||
+		log "could not set the password"
+fi
+password=
+
+if [ -n "$hostname" ]; then
+	if echo "$hostname" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$'; then
+		echo "$hostname" >/etc/myname
+		hostname "$hostname"
+	else
+		log "the host name is not valid; not set"
+	fi
+fi
+
+if [ -n "$timezone" ]; then
+	case $timezone in
+	*..*|/*) log "the time zone is not valid; not set" ;;
+	*)
+		if [ -f "/usr/share/zoneinfo/$timezone" ]; then
+			ln -sf "/usr/share/zoneinfo/$timezone" /etc/localtime
+		else
+			log "no time zone $timezone; not set"
+		fi ;;
+	esac
+fi
+
+# The desktop's keyboard (start-omarchy reads it; Setup > Keyboard
+# changes it later).
+if [ -n "$layout" ] && [ -d "$_home" ]; then
+	if echo "$layout$variant" | grep -Eq '^[A-Za-z0-9_()-]+$'; then
+		_cfg=$_home/.config/omarchy
+		_group=$(id -gn "$_user")
+		for _d in "$_home/.config" "$_cfg"; do
+			[ -d "$_d" ] || install -d -o "$_user" -g "$_group" -m 755 "$_d"
+		done
+		printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$layout" "$variant" \
+		    >"$_cfg/keyboard-layouts"
+		chown "$_user:$_group" "$_cfg/keyboard-layouts"
+	else
+		log "the keyboard layout is not valid; not set"
+	fi
+fi
+
+: >$DONE
+log "applied the first-run answers"

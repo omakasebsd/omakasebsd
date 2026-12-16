@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# Run try-clipboard (clipboard.c), the clipboard shared with the Mac, for
+# as long as the desktop runs. Hyprland starts this once (clipboard.lua).
+#
+# try-clipboard talks to the app over the VM's second network interface,
+# which try/setup.sh sets up. It exits when its connection ends, and
+# right away in a VM that the app did not start; this starts it again a
+# few seconds later.
+
+while [ -S "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-1}" ]; do
+	/usr/local/libexec/try-clipboard
+	[ $? = 75 ] && exit 0	# another one runs
+	sleep 3
+done
