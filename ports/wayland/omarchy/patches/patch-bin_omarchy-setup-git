@@ -1,0 +1,11 @@
+--- bin/omarchy-setup-git.orig
++++ bin/omarchy-setup-git
+@@ -96,7 +96,7 @@
+   local url="https://github.com/settings/tokens/new?description=$(uname -n)&scopes=repo,workflow,write:packages,read:org&default_expires_at=none"
+   local token
+ 
+-  omarchy-pkg-add-curated github-cli
++  omarchy-require-pkg github-cli "GitHub sign-in"
+ 
+   echo
+   omarchy-i18n gitSetup.ghTokenIntro
