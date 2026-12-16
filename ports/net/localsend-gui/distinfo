@@ -137,7 +137,6 @@ SHA256 (cargo/hyper-1.13.1.tar.gz) = C0ED4kAjWYFvcSyNlOIljWoa82Aw5nvewnRIsiUm6ww
 SHA256 (cargo/hyper-rustls-0.27.11.tar.gz) = nAU06s6y77rNkM/B6SY9a1ipQ0DK+k8MPwkxgf9YJqE=
 SHA256 (cargo/hyper-util-0.1.22.tar.gz) = lK9k8EmGAPtoqsMevpoUhInz8SuYn8Igcr4rgjaOJoo=
 SHA256 (cargo/iced-0.14.0.tar.gz) = AA4BAmyTumQ/g1ej2zraDmVVJlo3f2+SkcRy9t1wH7M=
-SHA256 (cargo/iced_core-0.14.0.tar.gz) = kasZN9aZQD5+aSUq50OpArzun0qyBSzEyaRvzzRynYU=
 SHA256 (cargo/iced_debug-0.14.0.tar.gz) = JQNasCFaYg5T9BA+NvxOWaH7KBfkv8OKMK0ntCAuoL4=
 SHA256 (cargo/iced_futures-0.14.0.tar.gz) = jAyFzK1C377HKTw2wBivDqDbzFLRN6SpoLD2gio/3wo=
 SHA256 (cargo/iced_graphics-0.14.0.tar.gz) = I0yhws7EFVBV9o+l+tG1JCxJasgjjYCiWbyjgvtEoQI=
@@ -147,7 +146,6 @@ SHA256 (cargo/iced_runtime-0.14.0.tar.gz) = 0YibgZzkwGZ0GDJC4zbI1JRlZlRBOWkU3AfM
 SHA256 (cargo/iced_tiny_skia-0.14.1.tar.gz) = wmdZbXQnFLGFPMEMOYOjZ3YoFvxINr07efds52eH1vg=
 SHA256 (cargo/iced_wgpu-0.14.0.tar.gz) = /xRKmZsMoPihAleTRQAGAkCCXELpUOwOvunIrjBWHBM=
 SHA256 (cargo/iced_widget-0.14.2.tar.gz) = sVlq+g0xCcJhjovBK65sEdMGTfj5XELfzlcDl9vpV6s=
-SHA256 (cargo/iced_winit-0.14.1.tar.gz) = dYmIjI6VGJnMaIJHppkzu3oFEfC0suEirD/NXayzf3I=
 SHA256 (cargo/icu_collections-2.4.0.tar.gz) = /gkKQqDTFA/tjGMmPtH+zAJCLLL0v+Vc2N4t4bjhBd0=
 SHA256 (cargo/icu_locale_core-2.4.0.tar.gz) = JdKbV8F8ZSjQ3EwhQc+i0IIARlrLU3o5Cci5uKSphMA=
 SHA256 (cargo/icu_normalizer-2.4.0.tar.gz) = QEo7jEhvIFyH/n8jq2iU2EpK121uRnGuGYG6fe+HxZk=
@@ -477,7 +475,7 @@ SHA256 (cargo/zerovec-0.11.9.tar.gz) = 9Yonmc/poWcMfqjtvVLvjtuTyzen+DvzG6njXZ2ua
 SHA256 (cargo/zerovec-derive-0.11.7.tar.gz) = w3Q92/R3ONkpzRri4ZnUDQFil53+Ma74rmRtK/AL+Xo=
 SHA256 (cargo/zlib-rs-0.6.10.tar.gz) = fk7Qv3Q2AZ7vVqLI9KentCC2OFLvlAQLk6god2gv6xQ=
 SHA256 (cargo/zmij-1.0.23.tar.gz) = KWZtCrv60ePcTc9hRHMN06OrIlu72sgzGTRbG0TM/Bs=
-SHA256 (jooray-localsend-rs-gui-v0.1.0.tar.gz) = 4ip+LpfJcctbXFomtC2nv36CBEhPHVaPfPsJGOyq2ms=
+SHA256 (jooray-localsend-rs-gui-v0.1.1.tar.gz) = FJWHx5dvkzmmYxRHsymWcZK2IetaBVpYpK/43XtErww=
 SHA256 (localsend-localsend-v1.19.1.tar.gz) = z8r7bXXyK/IE7NkcJQNK3bP4k2Q2AMm+H4c2ok3EHK0=
 SIZE (cargo/ab_glyph-0.2.33.tar.gz) = 20998
 SIZE (cargo/ab_glyph_rasterizer-0.1.10.tar.gz) = 11206
@@ -618,7 +616,6 @@ SIZE (cargo/hyper-1.13.1.tar.gz) = 177145
 SIZE (cargo/hyper-rustls-0.27.11.tar.gz) = 23030
 SIZE (cargo/hyper-util-0.1.22.tar.gz) = 129314
 SIZE (cargo/iced-0.14.0.tar.gz) = 506178
-SIZE (cargo/iced_core-0.14.0.tar.gz) = 96064
 SIZE (cargo/iced_debug-0.14.0.tar.gz) = 9576
 SIZE (cargo/iced_futures-0.14.0.tar.gz) = 17066
 SIZE (cargo/iced_graphics-0.14.0.tar.gz) = 244620
@@ -628,7 +625,6 @@ SIZE (cargo/iced_runtime-0.14.0.tar.gz) = 20243
 SIZE (cargo/iced_tiny_skia-0.14.1.tar.gz) = 32172
 SIZE (cargo/iced_wgpu-0.14.0.tar.gz) = 70263
 SIZE (cargo/iced_widget-0.14.2.tar.gz) = 177759
-SIZE (cargo/iced_winit-0.14.1.tar.gz) = 52352
 SIZE (cargo/icu_collections-2.4.0.tar.gz) = 102334
 SIZE (cargo/icu_locale_core-2.4.0.tar.gz) = 80269
 SIZE (cargo/icu_normalizer-2.4.0.tar.gz) = 536741
@@ -958,5 +954,5 @@ SIZE (cargo/zerovec-0.11.9.tar.gz) = 132005
 SIZE (cargo/zerovec-derive-0.11.7.tar.gz) = 23232
 SIZE (cargo/zlib-rs-0.6.10.tar.gz) = 220691
 SIZE (cargo/zmij-1.0.23.tar.gz) = 28612
-SIZE (jooray-localsend-rs-gui-v0.1.0.tar.gz) = 1000742
+SIZE (jooray-localsend-rs-gui-v0.1.1.tar.gz) = 1126377
 SIZE (localsend-localsend-v1.19.1.tar.gz) = 7431306

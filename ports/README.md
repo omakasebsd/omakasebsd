@@ -22,7 +22,7 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `wayland/hyprpicker` | 0.4.8 | color picker (Omarchy's Capture > Color), not bundled |
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
-| `net/localsend-gui` | 0.1.0 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
+| `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
