@@ -1,0 +1,11 @@
+Index: Cargo.lock
+--- Cargo.lock.orig
++++ Cargo.lock
+@@ -1813,7 +1813,6 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d
+ [[package]]
+ name = "localsend"
+ version = "0.1.0"
+-source = "git+https://github.com/localsend/localsend?tag=v1.19.1#e81861cbb444a423a86262b2731c917ba7ed2eaf"
+ dependencies = [
+  "anyhow",
+  "base64",

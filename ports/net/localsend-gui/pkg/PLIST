@@ -1,0 +1,10 @@
+@bin bin/localsend-gui
+share/applications/
+share/applications/localsend-gui.desktop
+share/icons/
+share/icons/hicolor/
+share/icons/hicolor/256x256/
+share/icons/hicolor/256x256/apps/
+share/icons/hicolor/256x256/apps/localsend-gui.png
+@tag gtk-update-icon-cache %D/share/icons/hicolor
+@tag update-desktop-database

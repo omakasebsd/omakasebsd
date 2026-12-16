@@ -22,6 +22,7 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `wayland/hyprpicker` | 0.4.8 | color picker (Omarchy's Capture > Color), not bundled |
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
+| `net/localsend-gui` | 0.1.0 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
@@ -30,7 +31,7 @@ node, the Zingod indexer for light wallets and Hermes Agent.
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 
-`hyprpicker`, `hyprsunset` and `localsend-cli` are not bundled with the
+`hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
 install image or the Try image: the desktop installs them with `pkg_add` on
 first use.
 
@@ -57,6 +58,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   program replaces the app: there is no `--headless` and no
   `receive` subcommand, so Omarchy's Share and Receive entries need
   commands of their own.
+- `net/localsend-gui` is jooray's small LocalSend app (Rust, iced with the
+  tiny-skia software renderer, MIT or Apache-2.0) on the same LocalSend
+  core as `localsend-cli`. Its Cargo.toml takes the core from git at
+  v1.19.1; the port unpacks the core from its own distfile in
+  `modcargo-git/`, points Cargo.toml and Cargo.lock at it, and carries the
+  same keepalive patch as `localsend-cli`. It installs the binary, the
+  `.desktop` file and the icon. The pf and multicast notes for
+  `localsend-cli` apply to it too.
 - The ten Hyprland ports build, package and install on OpenBSD 8.0/arm64 with the base
   compiler, from unmodified upstream sources: there are no `patches/`.
   `portcheck` is clean. `port-lib-depends-check` is clean except for one

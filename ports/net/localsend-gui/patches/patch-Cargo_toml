@@ -1,0 +1,12 @@
+Index: Cargo.toml
+--- Cargo.toml.orig
++++ Cargo.toml
+@@ -10,7 +10,7 @@ rust-version = "1.88"
+ # The engine: the official LocalSend Rust core (Apache-2.0), pinned to a
+ # release tag. Only discovery (multicast + HTTP scan) and the v2 HTTP
+ # server/client are used: no WebRTC.
+-localsend = { git = "https://github.com/localsend/localsend", tag = "v1.19.1", default-features = false, features = ["discovery"] }
++localsend = { path = "modcargo-git/localsend/packages/core", default-features = false, features = ["discovery"] }
+ 
+ # The GUI. tiny-skia is the software renderer: no GPU, no OpenGL, no Vulkan.
+ iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wayland", "x11", "thread-pool", "crisp", "canvas"] }

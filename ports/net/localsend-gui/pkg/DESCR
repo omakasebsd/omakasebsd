@@ -1,0 +1,6 @@
+LocalSend GUI is a small desktop program for LocalSend, which shares
+files and text between devices on a local network without an account or
+a server. It is written in Rust on the LocalSend core and draws its
+window on the CPU, so it needs no GPU, OpenGL or Vulkan. It finds
+other devices by multicast and by scanning the network, asks before it
+accepts what is sent to it, and sends files, folders and text.
