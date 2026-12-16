@@ -87,9 +87,12 @@ fi
 # GTK's light or dark mode follows the theme. Changing the theme sets it,
 # but the first theme was set before there was a session bus to set it on.
 # Sound, PipeWire on sndiod, runs as long as Hyprland does.
+# Hyprland's stdin is /dev/null, not the console the autologin started on:
+# what it starts from a key would inherit the console and ask for a
+# password there, behind the desktop, where nobody sees it.
 exec dbus-run-session -- sh -c 'omarchy-audio-session & audio=$!
 omarchy-theme-set-gnome
-start-hyprland "$@"
+start-hyprland "$@" </dev/null
 status=$?
 kill $audio
 exit $status' start-omarchy "$@"

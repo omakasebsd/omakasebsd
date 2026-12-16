@@ -36,8 +36,10 @@ missing() {
 [ -z "$(missing)" ] && exit 0
 
 # From a key or the menu there is no terminal to ask in: open one, and wait
-# for it to close.
-if [ $inline = 0 ] && ! [ -t 0 ]; then
+# for it to close. Both ends must be a terminal: a program the compositor
+# started may still have the console as its stdin, where a password prompt
+# would never be seen.
+if [ $inline = 0 ] && ! { [ -t 0 ] && [ -t 1 ]; }; then
 	xdg-terminal-exec --app-id=org.omarchy.terminal --title="Install $pkgs" -- \
 	    omarchy-require-pkg --inline "$list" "$reason"
 	[ -z "$(missing)" ]
