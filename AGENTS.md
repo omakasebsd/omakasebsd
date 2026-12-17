@@ -55,6 +55,12 @@ install tests.
 - `work/` is not tracked and is disposable; `patches/` is the source of
   truth.
 
+### Desktop keybindings
+
+Keep default keybindings as close to upstream Omarchy as possible. When
+adapting a command for OpenBSD, keep its original shortcut. Avoid adding
+alternate shortcuts for existing actions.
+
 ### Git and GitHub
 
 - No merge commits. The GitHub repository only allows squash and rebase
