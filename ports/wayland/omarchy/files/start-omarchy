@@ -103,6 +103,9 @@ fi
 # password there, behind the desktop, where nobody sees it.
 exec dbus-run-session -- sh -c 'omarchy-audio-session & audio=$!
 omarchy-theme-set-gnome
+if grep -q "^inteldrm0: .*, GM45, gen 4$" /var/run/dmesg.boot 2>/dev/null; then
+	export OMARCHY_GM45=1 MESA_GLES_VERSION_OVERRIDE=3.0 AQ_NO_MODIFIERS=1
+fi
 start-hyprland "$@" </dev/null
 status=$?
 kill $audio

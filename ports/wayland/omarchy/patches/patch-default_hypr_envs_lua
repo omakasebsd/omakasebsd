@@ -7,9 +7,9 @@ Index: default/hypr/envs.lua
  
 --- Hardware-specific environment.
 -require("default.hypr.nvidia")
-+-- Hardware-specific environment: none on OpenBSD. Its NVIDIA detectors read
-+-- Linux sysfs, and each is a shell started while the config loads, which
-+-- counts against Hyprland's 1.5s budget for it.
++if os.getenv("OMARCHY_GM45") == "1" then
++  hl.config({ cursor = { no_hardware_cursors = 1 } })
++end
  
  hl.config({
    xwayland = {
