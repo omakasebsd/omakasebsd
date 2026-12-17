@@ -1,0 +1,11 @@
+Index: default/hypr/bindings/applications.lua
+--- default/hypr/bindings/applications.lua.orig
++++ default/hypr/bindings/applications.lua
+@@ -5,6 +5,7 @@
+ o.bind("SUPER + SHIFT + RETURN", "Browser", { omarchy = "browser" })
+ o.bind("SUPER + SHIFT + F", "File manager", { omarchy = "files" })
+ o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { omarchy = "files-cwd" })
++o.bind("SUPER + B", "Browser", { omarchy = "browser" })
+ o.bind("SUPER + SHIFT + B", "Browser", { omarchy = "browser" })
+ o.bind("SUPER + SHIFT + ALT + B", "Browser (private)", { omarchy = "browser --private" })
+ o.bind("SUPER + SHIFT + N", "Editor", { omarchy = "editor" })
