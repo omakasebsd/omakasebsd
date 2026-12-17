@@ -6,6 +6,7 @@ export T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 p=$T/helper
 sed -e 's|^store=.*|store=$T/store|' \
+    -e 's|^installed=.*|installed=$T/installed|' \
     -e 's|^export LC_ALL=C PATH=|export LC_ALL=C PATH=$T:|' \
     -e 's|"0 \$2"|"$(/usr/bin/id -u) $2"|' \
     site/usr/local/libexec/devvm-pf >"$p"
@@ -21,7 +22,11 @@ cat >"$T/doas" <<'EOF'
 #!/bin/sh
 set -eu
 case $1 in
-pfctl) shift; echo "$*" >>"$T/log"; exec "$T/pfctl" "$@";;
+"$T/installed")
+	[ "$2" = verify ] && [ "$#" = 3 ] || exit 1
+	echo "$2 $3" >>"$T/log"
+	export ROOT=0
+	exec "$@";;
 vmctl)
 	if ROOT=0 "$T/helper" install direct 2>/dev/null; then exit 1; fi
 	touch "$T/start";;
@@ -71,8 +76,15 @@ done
 for bad in 0 0443 65536 '443 pass'; do reject provision gateway 10.1.1.1 "$bad"; done
 reject provision direct extra
 provision gateway 10.1.2.3 8443
+reject "$p" check gateway
+cp "$p" "$T/installed"
+chmod 777 "$T/installed"
+reject "$p" check gateway
+chmod 755 "$T/installed"
+reject "$p" verify gateway
+reject env ROOT=0 "$T/installed" verify gateway extra
 [ "$("$p" check gateway)" = '10.1.2.3 8443' ]
-grep -Fxq -- '-a devvm -sr' "$T/log"
+[ "$(cat "$T/log")" = 'verify gateway' ]
 grep -Fq 'to 10.1.2.3 port 8443' "$T/active"
 [ "$(grep -c '^pass in' "$T/active")" = 1 ]
 reject "$p" check direct
@@ -80,6 +92,7 @@ reject "$p" start direct doas vmctl start -L
 [ ! -e "$T/start" ]
 "$p" start gateway doas vmctl start -L
 [ -e "$T/start" ]
+[ "$(grep -c '^verify gateway$' "$T/log")" = 2 ]
 touch "$T/running"
 reject provision direct
 rm "$T/running"

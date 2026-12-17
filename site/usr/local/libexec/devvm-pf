@@ -3,6 +3,7 @@ set -eu
 umask 077
 export LC_ALL=C PATH=/bin:/sbin:/usr/bin:/usr/sbin
 store=/etc/devvm-pf
+installed=/usr/local/libexec/devvm-pf
 
 die() {
 	echo "devvm-pf: $*" >&2
@@ -13,21 +14,13 @@ usage() {
 	die 'usage: devvm pf install gateway ADDRESS PORT | install direct | check gateway|direct | start gateway|direct doas vmctl start ...'
 }
 
-pf() {
-	if [ "$action" = install ]; then
-		pfctl "$@"
-	else
-		doas pfctl "$@"
-	fi
-}
-
 check_host() {
-	status=$(pf -si) || die 'cannot read PF status'
+	status=$(pfctl -si) || die 'cannot read PF status'
 	case $status in
 	'Status: Enabled '*) ;;
 	*) die 'PF is not enabled';;
 	esac
-	main=$(pf -sr) || die 'cannot read main ruleset'
+	main=$(pfctl -sr) || die 'cannot read main ruleset'
 	prefix='anchor "devvm" quick on tap all
 block drop quick on tap all'
 	case $main in
@@ -35,7 +28,7 @@ block drop quick on tap all'
 "*) ;;
 	*) die 'missing first devvm quick anchor and fallback block (see DEVVM-PF.md)';;
 	esac
-	interfaces=$(pf -v -s Interfaces) || die 'cannot inspect PF skip flags'
+	interfaces=$(pfctl -v -s Interfaces) || die 'cannot inspect PF skip flags'
 	printf '%s\n' "$interfaces" | awk '
 		$1 == "tap" { tap = 1 }
 		NF == 2 && ($1 == "lo" || $1 == "lo0") && $2 == "(skip)" { next }
@@ -111,6 +104,9 @@ install)
 	validate "$@"
 	if [ ! -e "$store" ]; then mkdir -m 755 "$store"; fi
 	lock=LOCK_EX;;
+verify)
+	[ "$(id -u)" = 0 ] && [ $# = 0 ] || usage
+	lock=LOCK_SH;;
 check|start)
 	[ "$(id -u)" != 0 ] || die 'check and start as a normal user'
 	if [ "$action" = check ]; then
@@ -138,18 +134,30 @@ if [ "$action" = install ]; then
 	else
 		[ "$?" = 1 ] || die 'cannot establish whether vmd is stopped'
 	fi
-	states=$(pf -ss) || die 'cannot check stale PF states'
+	states=$(pfctl -ss) || die 'cannot check stale PF states'
 	printf '%s\n' "$states" | awk '/^tap|100[.]64[.]/ { exit 1 }' ||
 	    die 'wait for old tap and VM states to expire before provisioning'
 else
 	read_policy
 fi
+case $action in
+check|start)
+	trusted "$installed" 755
+	cmp -s "$0" "$installed" || die 'update the installed devvm-pf helper first'
+	doas "$installed" verify "$mode"
+	if [ "$action" = start ]; then
+		"$@"
+	elif [ "$mode" = gateway ]; then
+		printf '%s %s\n' "$address" "$port"
+	fi
+	exit 0;;
+esac
 check_host
 source=$(rules)
 expected=$(render "$source") || die 'cannot parse policy'
 [ -n "$expected" ] || die 'empty parsed policy'
 if [ "$action" = install ]; then
-	old=$(pf -a devvm -sr) || die 'cannot read devvm anchor'
+	old=$(pfctl -a devvm -sr) || die 'cannot read devvm anchor'
 	if [ -e "$policy" ]; then trusted "$policy" 644; fi
 	if [ -n "$old" ]; then
 		[ -f "$policy" ] || die 'refusing to replace unmanaged devvm anchor'
@@ -164,12 +172,8 @@ if [ "$action" = install ]; then
 	trap 'rm -f "$tmp"' EXIT
 	printf '%s\n' "$descriptor" >"$tmp"
 	chmod 644 "$tmp"
-	printf '%s\n' "$source" | pf -a devvm -o none -f - || die 'anchor load failed'
+	printf '%s\n' "$source" | pfctl -a devvm -o none -f - || die 'anchor load failed'
 fi
-actual=$(pf -a devvm -sr) || die 'cannot inspect devvm anchor'
+actual=$(pfctl -a devvm -sr) || die 'cannot inspect devvm anchor'
 [ "$actual" = "$expected" ] || die 'live devvm anchor differs from required policy'
-case $action in
-install) mv -f "$tmp" "$policy";;
-start) "$@";;
-check) if [ "$mode" = gateway ]; then printf '%s %s\n' "$address" "$port"; fi;;
-esac
+if [ "$action" = install ]; then mv -f "$tmp" "$policy"; fi

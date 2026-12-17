@@ -79,9 +79,12 @@ install after reboot or loss of the anchor, with vmd stopped. Do not autostart
 sandboxes. Changing modes or endpoints also requires stopping all guests and
 vmd; never race that maintenance with another administrator or daemon start.
 
-`check` runs as the normal user and needs `doas pfctl` for `-si`, `-sr`,
-`-v -s Interfaces` and `-a devvm -sr`. Restrict permissions to those exact
-read-only arguments, not arbitrary `pfctl` or `devvm` commands. The helper
+`check` runs as the normal user. One `doas` call to the root-owned
+`/usr/local/libexec/devvm-pf verify gateway` (or `verify direct`) performs
+all four read-only PF queries. The installed helper must match the checkout.
+VM control still requires separate authorization. To reuse authentication
+briefly, an administrator can use `permit persist` for those exact commands
+in doas.conf. No passwordless rule or stored credential is needed. The helper
 compares the entire live anchor with freshly rendered rules using the local
 non-loading parser. The internal `devvm-pf start MODE doas vmctl start ...`
 performs the same checks under a shared lock held through VM start; install
