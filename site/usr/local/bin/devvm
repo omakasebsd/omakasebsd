@@ -1,0 +1,132 @@
+#!/bin/sh
+
+set -eu
+umask 077
+export LC_ALL=C
+
+die() {
+	echo "devvm: $*" >&2
+	exit 1
+}
+
+usage() {
+	die 'usage: devvm create name [base.qcow2] | devvm {start|stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
+}
+
+[ $# -ge 2 ] && [ $# -le 3 ] || usage
+action=$1
+name=$2
+case $name in
+[!a-zA-Z]*|*[!a-zA-Z0-9_.-]*|'') die 'invalid VM name';;
+esac
+[ ${#name} -le 32 ] || die 'name exceeds 32 characters'
+case $action in
+create) ;;
+reset|destroy) [ "${3-}" = --discard ] || usage;;
+start|stop|console|shell|crush|diff|export) [ $# -eq 2 ] || usage;;
+*) usage;;
+esac
+
+uid=$(id -u)
+[ "$uid" != 0 ] || die 'run as your normal user, not root'
+root=$HOME/.devvm
+vm=devvm-$uid-$name
+dir=$root/$name
+disk=$dir/disk.qcow2
+mkdir -p "$root"
+
+remote() {
+	ssh -F /dev/null -a -x -e none -o ClearAllForwardings=yes \
+	    -o PreferredAuthentications=publickey -o IdentityAgent=none \
+	    -o IdentitiesOnly=yes -i "$root/id_ed25519" \
+	    -o "HostKeyAlias=$vm" -o "UserKnownHostsFile=$dir/known_hosts" \
+	    -o StrictHostKeyChecking=ask "$1" "dev@$address" "$2"
+}
+
+cleanup() {
+	rm -f "$lock/source.bundle" "$lock/new.qcow2"
+	rmdir "$lock"
+}
+
+case $action in
+create|reset|destroy|start|stop)
+	lock=$root/.lock-$name
+	mkdir "$lock" || die "busy: $lock"
+	trap cleanup EXIT
+	trap 'exit 1' HUP INT TERM;;
+esac
+
+if [ "$action" = create ]; then
+	[ ! -e "$dir" ] || die 'name already in use'
+	base=$(readlink -f "${3:-/var/vmm/openbsd-base.qcow2}")
+	[ -f "$base" ] && [ -r "$base" ] || die 'cannot read base image'
+	[ -f "$root/id_ed25519" ] || die "create an SSH key at $root/id_ed25519 first"
+	git bundle create "$lock/source.bundle" HEAD
+	revision=$(git bundle list-heads "$lock/source.bundle" HEAD | awk '{print $1}')
+	[ -n "$revision" ] || die 'missing HEAD'
+	vmctl create -b "$base" "$lock/new.qcow2"
+	mkdir "$dir"
+	printf '%s\n' "$base" >"$dir/base"
+	printf '%s\n' "$revision" >"$dir/revision"
+	mv "$lock/source.bundle" "$dir/source.bundle"
+	mv "$lock/new.qcow2" "$disk"
+	echo "Saved $revision (committed files only). Run devvm start $name."
+	exit 0
+fi
+
+[ -f "$disk" ] || die "unknown sandbox: $name"
+status=$(doas vmctl status) || die 'cannot query vmd'
+number=$(printf '%s\n' "$status" | awk -v vm="$vm" '$NF == vm {print $1}')
+case $action in
+start|reset|destroy)
+	[ -z "$number" ] || die 'stop the VM first';;
+*)
+	case $number in
+	''|*[!0-9]*) die 'VM is not running';;
+	esac;;
+esac
+
+case $action in
+start) doas vmctl start -L -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm";;
+stop) doas vmctl stop -w "$vm";;
+console) exec doas vmctl console "$vm";;
+reset)
+	vmctl create -b "$(cat "$dir/base")" "$lock/new.qcow2"
+	mv "$lock/new.qcow2" "$disk"
+	rm -f "$dir/known_hosts";;
+destroy)
+	rm -f "$disk" "$dir/source.bundle" "$dir/revision" "$dir/base" "$dir/known_hosts" "$dir/known_hosts.old"
+	rmdir "$dir";;
+*)
+	[ "$number" -lt 256 ] || die 'unsupported local VM address'
+	address=100.64.$number.3
+	case $action in
+	shell|crush)
+		if remote -T 'test -d project/.git' </dev/null; then
+			:
+		else
+			[ "$?" = 1 ] || die 'cannot reach guest over SSH'
+			remote -T 'set -e; tmp=$(mktemp -d)
+				trap '\''rm -rf "$tmp"'\'' EXIT
+				cat >"$tmp/source.bundle"
+				git clone "$tmp/source.bundle" project >&2
+				git -C project remote remove origin' <"$dir/source.bundle"
+		fi
+		if [ "$action" = crush ]; then
+			remote -t 'cd project && exec crush'
+		else
+			remote -t 'cd project && exec "$SHELL" -l'
+		fi;;
+	diff|export)
+		revision=$(cat "$dir/revision")
+		case $revision in ''|*[!0-9a-f]*) die 'invalid revision';; esac
+		flags=--stat
+		if [ "$action" = export ]; then
+			[ ! -t 1 ] || die 'redirect export to a patch file'
+			flags=--binary
+		fi
+		remote -T "set -e; cd project; tmp=\$(mktemp -d); trap 'rm -rf \"\$tmp\"' EXIT
+			export GIT_INDEX_FILE=\$tmp/index
+			git read-tree HEAD && git add -A && git diff --cached --no-ext-diff --no-textconv $flags $revision --" </dev/null;;
+	esac;;
+esac

@@ -52,6 +52,10 @@ if [ -r /etc/installurl ]; then
 fi
 __EOT
 
+if [ -f "$DIR/devvm" ]; then
+	install -m 755 -o root -g wheel "$DIR/devvm" /usr/local/bin/devvm || exit 1
+fi
+
 USER=${1-}
 KIND=${2:-desktop}
 
