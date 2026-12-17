@@ -45,6 +45,8 @@ for _key in "$DIR"/omakasebsd-*-pkg.pub; do
 done
 cat >>/etc/profile <<__EOT
 
+export LC_CTYPE=\${LC_CTYPE:-en_US.UTF-8}
+
 # Packages: OmakaseBSD's repository, then OpenBSD's.
 if [ -r /etc/installurl ]; then
 	PKG_PATH=$PKG_PATH
