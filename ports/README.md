@@ -3,8 +3,8 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets, Hermes Agent, Forgejo, Biome and
-signal-cli.
+node, the Zingod indexer for light wallets, Hermes Agent, Forgejo, Biome,
+signal-cli and Herdr.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ signal-cli.
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
 | `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
+| `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
 install image or the Try image: the desktop installs them with `pkg_add` on
@@ -402,6 +403,36 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   BoringSSL revision to the submodule in Signal's fork of `boring`.
   `scripts/ports.sh make net/signal-cli test` lists accounts in an isolated
   configuration directory without linking a phone.
+- `sysutils/herdr` is Herdr 0.9.5, the terminal workspace manager for
+  coding agents (Rust, Apache-2.0, 294 crates), which OpenBSD 8.0 has
+  neither a package nor a port of. Herdr builds its terminal emulation,
+  libghostty-vt, from the Ghostty source it carries, with Zig 0.16.0,
+  the version OpenBSD 8.0 has. The seven Zig packages that this build
+  takes from the network are distfiles, staged for `zig build --system`.
+  Two patches, with the reasoning for upstream in the port's Makefile:
+  the build script of the library learns the OpenBSD targets, and
+  Herdr's platform module for systems other than Linux, macOS and
+  Windows gets the ten items it lacked on Unix, without which the build
+  stops. With that module Herdr does not look at the processes of a
+  pane, so it does not recognise an agent from its process and does
+  not know the working directory of a pane, does not use the clipboard
+  and does not open URLs. An OpenBSD module with sysctl(2) for the
+  processes is more than a patch and is not written. **The package is
+  not built yet.** What was run, in QEMU without hardware
+  virtualisation on a Linux host, not on a native OmakaseBSD machine:
+  in an OpenBSD 8.0/amd64 VM with rust 1.98.1 and zig 0.16.0 installed,
+  `make fetch`, `checksum`, `extract`, `patch` and `configure` of the
+  port pass. On the Linux host, `cargo check` for
+  `x86_64-unknown-openbsd` passes with rustc 1.98.1, the version of
+  OpenBSD 8.0, and Zig 0.16.0 builds libghostty-vt for
+  `x86_64-openbsd`. Open: the package build, `pkg_add`, a run of
+  `herdr`, `portcheck` and `port-lib-depends-check`. The build did not
+  fit that host: it has 8 GiB of memory for all its VMs and no hardware
+  virtualisation. `wayland/omarchy`
+  is unchanged and still removes Omarchy's Herdr launcher, Learn >
+  Herdr and its key binding, which need only this program; Omarchy's
+  Herdr Desktop entry needs Herdr's separate app, which has Linux
+  binaries only.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

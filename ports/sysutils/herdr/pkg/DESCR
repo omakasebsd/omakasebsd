@@ -1,0 +1,11 @@
+Herdr is a workspace manager for coding agents that runs in a terminal.
+A server keeps workspaces, tabs and split panes alive, each pane a
+terminal of its own, and clients attach to it and detach again, as with
+tmux. The same server is driven from scripts through `herdr` commands
+and a socket API, so an agent can open panes, run commands in them and
+read their output.
+
+On OpenBSD Herdr uses its platform code for other systems: it does not
+look at the processes that run in a pane, so the agent in a pane is not
+recognised from its process, and it does not use the clipboard or open
+URLs.
