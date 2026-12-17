@@ -61,7 +61,7 @@ mirror=https://cdn.openbsd.org/pub/OpenBSD/8.0
 sets=$work/cd/8.0/amd64
 (
 	cd "$sets"
-	set -- bsd bsd.mp bsd.rd base80.tgz comp80.tgz man80.tgz
+	set -- INSTALL.amd64 bsd bsd.mp bsd.rd base80.tgz comp80.tgz man80.tgz
 	for file in SHA256.sig "$@"; do
 		echo "Fetching $file"
 		ftp -V -o "$file" "$mirror/amd64/$file"
@@ -203,5 +203,5 @@ for i in $(jot 30); do
 done
 [ "$active" = no ] || die 'installer did not power off'
 chmod 400 base.qcow2
-ln -h base.qcow2 "$dest"
+/bin/ln -h base.qcow2 "$dest"
 echo "Built $dest"

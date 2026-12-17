@@ -24,8 +24,8 @@ password or provider credential is supplied to the guest.
 
 ## What runs
 
-The host fetches `bsd`, `bsd.mp`, `bsd.rd`, base, comp and man from the
-OpenBSD 8.0 amd64 release on `cdn.openbsd.org`. It checks `SHA256.sig` and
+The host fetches `INSTALL.amd64`, `bsd`, `bsd.mp`, `bsd.rd`, base, comp
+and man from OpenBSD 8.0 on `cdn.openbsd.org`. It checks `SHA256.sig` and
 every file with `signify -C`. Git, quirks and their recursive dependencies
 come from the matching `packages/amd64` directory. Crush 1.0.0 comes from
 [the OmakaseBSD package repository](https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64/crush-1.0.0.tgz).

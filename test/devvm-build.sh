@@ -23,7 +23,9 @@ cat >"$t/signify" <<'EOF'
 #!/bin/sh
 set -eu
 case $1 in
--C) [ "$3 $5" = '/etc/signify/openbsd-80-base.pub SHA256.sig' ]; [ "${fail-}" != release ];;
+-C) [ "$3 $5" = '/etc/signify/openbsd-80-base.pub SHA256.sig' ]
+	case " $* " in *' INSTALL.amd64 '*) ;; *) exit 1;; esac
+	[ "${fail-}" != release ];;
 -Vz)
 	case $6 in
 	*/crush-*) cmp "$4" "$trust";;
@@ -52,6 +54,7 @@ start)
 	[ -s "$6" ] && [ -s "$8" ] && [ -s "${10}" ] || exit 1
 	sh -n cd/build
 	sh -n cd/setup
+	[ -s cd/8.0/amd64/INSTALL.amd64 ]
 	[ -s cd/packages/libtest-1.0.tgz ]
 	[ ! -e cd/id_ed25519 ]
 	awk 'NF != 2 || $1 != "ssh-ed25519" {exit 1}' cd/authorized_keys
