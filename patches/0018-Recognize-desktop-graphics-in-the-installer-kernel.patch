@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Thu, 17 Dec 2026 15:05:00 +0000
+Subject: [PATCH] Recognize desktop graphics in the installer kernel
+
+The amd64 ramdisk has VGA and EFI framebuffer support but no DRM drivers. Looking only for DRM attachments suggested a server even on a ThinkPad X230 with Intel HD Graphics 4000.
+
+Recognize Intel and Radeon graphics from PCI boot messages, including devices left unconfigured when using the EFI framebuffer. Keep the server default on serial consoles.
+---
+ distrib/miniroot/omakase.sh | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index c852f16..5813021 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -558,7 +558,10 @@ ask_profile() {
+ 	local _def=desktop
+ 
+ 	serial_console && _def=server
+-	dmesg | egrep -q '^(inteldrm|amdgpu|radeondrm)[0-9]+ at ' ||
++	dmesg | egrep -q \
++	    -e '^(inteldrm|amdgpu|radeondrm)[0-9]+ at ' \
++	    -e '^vga[0-9]+ at pci[0-9]+ dev [0-9]+ function [0-9]+ "(Intel|ATI|AMD) ' \
++	    -e '^"(Intel [^"]*Graphics|(ATI|AMD) Radeon)[^"]*" rev .* at pci[0-9]+ dev [0-9]+ function 0 not configured$' ||
+ 		_def=server
+ 
+ 	while :; do
