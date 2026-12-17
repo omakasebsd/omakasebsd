@@ -56,9 +56,9 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprpicker wayland/hyprsunset
     net/localsend-cli net/localsend-gui
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
-    net/zakura net/zingod devel/hermes-agent www/forgejo devel/biome sysutils/herdr"
+    net/zakura net/zingod devel/hermes-agent www/forgejo devel/biome"
 if [ "$OPENBSD_ARCH" = amd64 ]; then
-	PORTS="$PORTS net/signal-cli"
+	PORTS="$PORTS net/signal-cli sysutils/herdr"
 fi
 
 # Packages the ports above need to build or to run. What is missing here is
@@ -73,7 +73,7 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
     qt6-qtwayland vulkan-headers xdg-utils firefox rust cargo-generate-vendor
-    protobuf zstd zig
+    protobuf zstd
     py3-Pillow py3-aiohttp py3-certifi py3-croniter py3-cryptography
     py3-defusedxml py3-dotenv py3-fastapi py3-httptools py3-httpx py3-jinja2
     py3-jsonschema py3-jwt py3-markdown py3-mutagen py3-openai py3-packaging
@@ -166,7 +166,9 @@ build() {
 
 	step "dependencies"
 	for _p; do
-		if [ "$_p" = net/signal-cli ]; then
+		if [ "$_p" = sysutils/herdr ]; then
+			DEPS="$DEPS zig"
+		elif [ "$_p" = net/signal-cli ]; then
 			DEPS="$DEPS jdk%25 sqlite-jdbc llvm%22 zip"
 		fi
 	done

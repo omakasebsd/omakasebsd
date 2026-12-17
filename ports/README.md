@@ -34,7 +34,7 @@ signal-cli and Herdr.
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
 | `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
-| `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, not bundled |
+| `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
 install image or the Try image: the desktop installs them with `pkg_add` on
@@ -416,20 +416,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   stops. With that module Herdr does not look at the processes of a
   pane, so it does not recognise an agent from its process and does
   not know the working directory of a pane, does not use the clipboard
-  and does not open URLs. An OpenBSD module with sysctl(2) for the
-  processes is more than a patch and is not written. **The package is
-  not built yet.** What was run, in QEMU without hardware
-  virtualisation on a Linux host, not on a native OmakaseBSD machine:
-  in an OpenBSD 8.0/amd64 VM with rust 1.98.1 and zig 0.16.0 installed,
-  `make fetch`, `checksum`, `extract`, `patch` and `configure` of the
-  port pass. On the Linux host, `cargo check` for
-  `x86_64-unknown-openbsd` passes with rustc 1.98.1, the version of
-  OpenBSD 8.0, and Zig 0.16.0 builds libghostty-vt for
-  `x86_64-openbsd`. Open: the package build, `pkg_add`, a run of
-  `herdr`, `portcheck` and `port-lib-depends-check`. The build did not
-  fit that host: it has 8 GiB of memory for all its VMs and no hardware
-  virtualisation. `wayland/omarchy`
-  is unchanged and still removes Omarchy's Herdr launcher, Learn >
+  and does not open URLs. The port builds offline after fetching the
+  distfiles and packages on OpenBSD 8.0/amd64 with Rust 1.98.1 and
+  Zig 0.16.0. `portcheck` and `port-lib-depends-check` are clean, and
+  `make update-plist` leaves the packing list unchanged. After installation
+  with `pkg_add`, Herdr starts a server, creates a workspace and pane,
+  runs a shell command, reads its output and stops cleanly with a
+  temporary home and private sockets. `wayland/omarchy` still removes
+  the launcher, Learn >
   Herdr and its key binding, which need only this program; Omarchy's
   Herdr Desktop entry needs Herdr's separate app, which has Linux
   binaries only.

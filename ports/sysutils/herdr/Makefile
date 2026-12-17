@@ -1,6 +1,4 @@
-# Zig is a build dependency, and the build script of the bundled terminal
-# library knows these two OpenBSD targets (see the patches below)
-ONLY_FOR_ARCHS =	amd64 arm64
+ONLY_FOR_ARCHS =	amd64
 
 COMMENT =		terminal workspace manager for AI coding agents
 
@@ -23,23 +21,27 @@ DIST_TUPLE +=		github vancluever arocc \
 
 UUCODE_ID =		2826a37a4562284fdacd8fa029d49509cc9bffcd
 HIGHWAY_ID =		66486a10623fa0d72fe91260f96c892e41aceb06
+PIXELS_ID =		\
+	12207ff340169c7d40c570b4b6a97db614fe47e0d83b5801a932dcd44917424c8806
 
 SITES.ghostty =		https://deps.files.ghostty.org/
 DISTFILES.ghostty =	uucode-${UUCODE_ID}.tar.gz \
 			highway-${HIGHWAY_ID}.tar.gz \
 			wuffs-7411f488fe2e2c205c3d3b3d28638b7356522930.tar.gz \
-			pixels-12207ff340169c7d40c570b4b6a97db614fe47e0d83b5801a932dcd44917424c8806.tar.gz \
+			pixels-${PIXELS_ID}.tar.gz \
 			ghostty-themes-release-20260831-151010-752a9c0.tgz
 
 # The directory of each package under ZIG_PKGDIR is its hash in
 # build.zig.zon. Change them together with the distfiles above when the
 # vendored libghostty-vt changes.
-UUCODE_HASH =		uucode-0.2.0-ZZjBPlK5VADj7fdoq7G8LIHzD5o6FSkcBXXrRWr4jnrA
+UUCODE_HASH =		\
+	uucode-0.2.0-ZZjBPlK5VADj7fdoq7G8LIHzD5o6FSkcBXXrRWr4jnrA
 HIGHWAY_HASH =		N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE
 WUFFS_HASH =		N-V-__8AAP5JWgCGP_AD0teWpa4krRvE9VPZzvviGdbmN4jI
 PIXELS_HASH =		N-V-__8AADYiAAB_80AWnH1AxXC0tql9thT-R-DYO1gBqTLc
 THEMES_HASH =		N-V-__8AAEFmBABuDGOKxAI6VMg41b9euMZ-z7HS9EcUdaor
-TRANSLATE_C_HASH =	translate_c-0.0.0-Q_BUWhVNBwDOEcIqub4VFPJPB6D9dgwzUMHTX5KWr8Xr
+TRANSLATE_C_HASH =	\
+	translate_c-0.0.0-Q_BUWhVNBwDOEcIqub4VFPJPB6D9dgwzUMHTX5KWr8Xr
 ARO_HASH =		aro-0.0.0-JSD1Qk6lNgDdcDV4Vh7Sfy-34m2TluIVOdPzMmj_0BjX
 
 CATEGORIES =		sysutils
@@ -49,7 +51,7 @@ HOMEPAGE =		https://herdr.dev/
 # Apache 2.0
 PERMIT_PACKAGE =	Yes
 
-WANTLIB += ${MODCARGO_WANTLIB} m
+WANTLIB += ${MODCARGO_WANTLIB} m util
 
 MODULES =		devel/cargo
 
