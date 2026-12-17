@@ -46,10 +46,10 @@ ifconfig() {
 }
 get_ifs() { [[ $1 = dhcp ]] || fail group; }
 dhcp_request() { [[ $1 = vio0 ]] || fail interface; requested=yes; }
-dmesg() { :; }
+dmesg() { print -r -- "$bootlog"; }
 route() { fail "unexpected route"; }
 ping() { fail "unexpected ping"; }
-sysctl() { echo 1073741824; }
+sysctl() { :; }
 add_hostent() { :; }
 err_exit() { fail "unmatched answer"; }
 ask() { resp=$2; }
@@ -92,8 +92,14 @@ V4ADDR= NETIF=
 check_net offline 'Network interface to configure = done
 Default IPv4 route = none'
 PROFILE=desktop NETIF=vio0
+bootlog='real mem = 2130681856 (2031MB)'
 check_net desktop 'Network interface to configure = vio0
 Default IPv4 route = none'
+grep -Eq '^swap[[:space:]]+80M-2287M[[:space:]]' layout || fail swap
+grep -Eq '^/var[[:space:]]+80M-8158M[[:space:]]' layout || fail var
+bootlog=
+write_respfile || fail 'missing memory report'
+grep -Eq '^swap[[:space:]]+80M-4352M[[:space:]]' layout || fail 'swap fallback'
 echo 'PASS autoconf handoff, wifi, dual stack, offline and desktop'
 KSH
 /bin/ksh -n fixture

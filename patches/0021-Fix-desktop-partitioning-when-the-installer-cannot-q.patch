@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Thu, 17 Dec 2026 23:39:41 +0100
+Subject: [PATCH] Fix desktop partitioning when the installer cannot query RAM
+
+The ramdisk sysctl returns no value for hw.physmem, aborting the
+desktop install after disk confirmation. Read the memory size in MB
+from the kernel boot log, using 4 GiB if that line is unavailable.
+---
+ distrib/miniroot/omakase.sh | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 827824a..f0f37d9 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -946,7 +946,8 @@ New passphrase = $PASSWORD${MIRROR:+
+ Which disk mirrors the encrypted root disk = $MIRROR
+ or (E)dit = $_pt}"
+ 	if [[ $PROFILE == desktop ]]; then
+-		local _ram=$(($(sysctl -n hw.physmem) / 1048576))
++		local _ram=$(dmesg | sed -n '/^real mem = /h;${g;s/^real mem = [0-9]* (\([0-9][0-9]*\)MB)$/\1/p;}')
++		: ${_ram:=4096}
+ 		(umask 022 && cat >/tmp/i/layout <<__EOT
+ /		150M-1G	5%
+ swap		80M-$((_ram + 256))M	10%
