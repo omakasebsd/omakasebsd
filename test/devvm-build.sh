@@ -13,7 +13,7 @@ cat >"$t/ftp" <<'EOF'
 set -eu
 [ "$1 $2" = '-V -o' ]
 case $4 in
-https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64/crush-1.0.0.tgz) ;;
+https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64/crush-1.1.0.tgz) ;;
 https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/*|https://cdn.openbsd.org/pub/OpenBSD/8.0/packages/amd64/*) ;;
 *) exit 1;;
 esac

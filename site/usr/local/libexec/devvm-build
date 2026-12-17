@@ -79,7 +79,7 @@ package() (
 	[ ! -f "$file" ] || exit 0
 	url=$mirror/packages/amd64
 	pub=/etc/signify/openbsd-80-pkg.pub
-	if [ "$1" = crush-1.0.0 ]; then
+	if [ "$1" = crush-1.1.0 ]; then
 		url=https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64
 		pub=$work/cd/omakasebsd-80-pkg.pub
 	fi
@@ -93,7 +93,7 @@ package() (
 )
 package quirks-7.227
 package git-2.55.0p0
-package crush-1.0.0
+package crush-1.1.0
 
 cat >cd/install.conf <<'EOF'
 System hostname = devvm
