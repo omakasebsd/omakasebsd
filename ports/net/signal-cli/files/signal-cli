@@ -1,0 +1,6 @@
+#!/bin/sh
+
+exec ${JAVA_HOME}/bin/java --enable-native-access=ALL-UNNAMED \
+    -Djava.library.path=${TRUEPREFIX}/lib/signal-cli \
+    -cp '${TRUEPREFIX}/lib/signal-cli/*:${LOCALBASE}/share/java/classes/sqlite-jdbc.jar' \
+    org.asamk.signal.Main "$@"

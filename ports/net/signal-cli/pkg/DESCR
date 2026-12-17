@@ -1,0 +1,3 @@
+signal-cli is an unofficial command line client for Signal. It can link
+an existing account, register a new account, and send and receive messages.
+Its daemon exposes JSON-RPC and D-Bus interfaces.

@@ -57,6 +57,9 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     net/localsend-cli net/localsend-gui
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent www/forgejo"
+if [ "$OPENBSD_ARCH" = amd64 ]; then
+	PORTS="$PORTS net/signal-cli"
+fi
 
 # Packages the ports above need to build or to run. What is missing here is
 # built from the ports tree instead, which works but takes longer. unzip--
@@ -161,6 +164,11 @@ build() {
 	users
 
 	step "dependencies"
+	for _p; do
+		if [ "$_p" = net/signal-cli ]; then
+			DEPS="$DEPS jdk%25 sqlite-jdbc llvm%22 zip cargo-generate-vendor"
+		fi
+	done
 	if try_build; then
 		# The Try build (try/README.md) installs only those not
 		# installed yet: pkg_add(1) fails on one that a port of ours

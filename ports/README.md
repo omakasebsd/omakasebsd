@@ -3,7 +3,8 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets, Hermes Agent and Forgejo.
+node, the Zingod indexer for light wallets, Hermes Agent, Forgejo and
+signal-cli.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -31,6 +32,7 @@ node, the Zingod indexer for light wallets, Hermes Agent and Forgejo.
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
+| `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
 install image or the Try image: the desktop installs them with `pkg_add` on
@@ -380,6 +382,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   extraction. The service runs as `_forgejo` (ID 988), listens on loopback
   port 3000 and stores its data in `/var/forgejo`. See the package readme
   for initial setup.
+- `net/signal-cli` uses the upstream Java distribution with OpenJDK 25 and
+  OpenBSD's `sqlite-jdbc`. The port removes the bundled native libraries
+  and builds the matching libsignal 0.108.8 JNI library from Rust sources.
+  When updating, match the libsignal version to the client JAR and the
+  BoringSSL revision to the submodule in Signal's fork of `boring`.
+  `scripts/ports.sh make net/signal-cli test` lists accounts in an isolated
+  configuration directory without linking a phone.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build server, the only place they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

@@ -1,0 +1,14 @@
+--- Cargo.toml
++++ Cargo.toml
+@@ -112,3 +112,3 @@ signal-neon-futures = { path = "rust/bridge/node/futures" }
+-boring-signal = { git = "https://github.com/signalapp/boring", tag = "signal-v5.4.0", package = "boring", default-features = false }
+-spqr = { git = "https://github.com/signalapp/SparsePostQuantumRatchet.git", tag = "v1.7.0" }
+-tokio-boring-signal = { git = "https://github.com/signalapp/boring", tag = "signal-v5.4.0", package = "tokio-boring" }
++boring-signal = { path = "../boring/boring", package = "boring", default-features = false }
++spqr = { path = "../spqr" }
++tokio-boring-signal = { path = "../boring/tokio-boring", package = "tokio-boring" }
+@@ -265,2 +265,2 @@ zeroize = "1.8.2"
+-boring = { git = 'https://github.com/signalapp/boring', tag = "signal-v5.4.0" }
+-boring-sys = { git = 'https://github.com/signalapp/boring', tag = "signal-v5.4.0" }
++boring = { path = "../boring/boring" }
++boring-sys = { path = "../boring/boring-sys" }
