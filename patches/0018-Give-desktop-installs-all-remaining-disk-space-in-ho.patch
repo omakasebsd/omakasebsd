@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Thu, 17 Dec 2026 15:17:28 +0000
+Subject: [PATCH] Give desktop installs all remaining disk space in /home
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Keep OpenBSD's system partition sizes and memory-based limits for
+swap and /var, but remove the 300 GiB cap on /home so large disks
+and encrypted mirrors no longer leave most of their space unused.
+
+💘 Generated with Crush
+
+Assisted-by: Crush:gpt-6.3-astra
+---
+ distrib/miniroot/omakase.sh | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index c852f16..7c142dc 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -937,7 +937,24 @@ Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+ New passphrase = $PASSWORD${MIRROR:+
+ Which disk mirrors the encrypted root disk = $MIRROR
+ or (E)dit = $_pt}"
+-	if [[ $UNLOCK == ssh ]]; then
++	if [[ $PROFILE == desktop ]]; then
++		local _ram=$(($(sysctl -n hw.physmem) / 1048576))
++		(umask 022 && cat >/tmp/i/layout <<__EOT
++/		150M-1G	5%
++swap		80M-$((_ram + 256))M	10%
++/tmp		120M-4G	8%
++/var		80M-$((_ram * 2 + 4096))M	13%
++/usr		1500M-30G	10%
++/usr/X11R6	384M-1G	3%
++/usr/local	1G-20G	15%
++/usr/src	2G-5G	2%
++/usr/obj	8G-10G	4%
++/home		1G-*	30%
++__EOT
++)
++		_crypt="$_crypt
++URL to autopartitioning template for disklabel = file:/tmp/i/layout"
++	elif [[ $UNLOCK == ssh ]]; then
+ 		_crypt="${SYSMIRROR:+
+ Which disk mirrors the unencrypted root disk = $SYSMIRROR
+ or (E)dit = $_pt}
