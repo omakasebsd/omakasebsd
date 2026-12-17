@@ -3,7 +3,7 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets, Hermes Agent, Forgejo and
+node, the Zingod indexer for light wallets, Hermes Agent, Forgejo, Biome and
 signal-cli.
 
 | Port | Version | What it is |
@@ -32,6 +32,7 @@ signal-cli.
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
+| `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
@@ -382,6 +383,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   extraction. The service runs as `_forgejo` (ID 988), listens on loopback
   port 3000 and stores its data in `/var/forgejo`. See the package readme
   for initial setup.
+- `devel/biome` builds the `biome` command from the upstream CLI release.
+  The React compiler comes from a separate distfile pinned to the revision
+  in `Cargo.lock`, so Cargo can build offline. Install with `pkg_add biome`.
 - `net/signal-cli` uses the upstream Java distribution with OpenJDK 25 and
   OpenBSD's `sqlite-jdbc`. The port removes the bundled native libraries
   and builds the matching libsignal 0.108.8 JNI library from Rust sources.

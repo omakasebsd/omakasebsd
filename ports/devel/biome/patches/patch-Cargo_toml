@@ -1,0 +1,22 @@
+Index: Cargo.toml
+--- Cargo.toml.orig
++++ Cargo.toml
+@@ -8,4 +8,5 @@
+   "xtask/publish_crates",
+   "xtask/rules_check"
+ ]
++exclude = ["modcargo-git"]
+ default-members = ["crates/*"]
+@@ -190,9 +191,9 @@
+ rand                         = "=0.8.5"
+ ratelimit                    = "2.0.0"
+ rayon                        = "1.12.0"
+-react_compiler               = { git = "https://github.com/react/react", rev = "78c2d377d79a7284339fc24b560dd503daf314cc" }
+-react_compiler_ast           = { git = "https://github.com/react/react", rev = "78c2d377d79a7284339fc24b560dd503daf314cc" }
+-react_compiler_hir           = { git = "https://github.com/react/react", rev = "78c2d377d79a7284339fc24b560dd503daf314cc" }
++react_compiler               = { path = "modcargo-git/react/compiler/crates/react_compiler" }
++react_compiler_ast           = { path = "modcargo-git/react/compiler/crates/react_compiler_ast" }
++react_compiler_hir           = { path = "modcargo-git/react/compiler/crates/react_compiler_hir" }
+ regex                        = "1.13.2"
+ regex-syntax                 = { version = "0.8.12", default-features = false, features = ["std", "unicode-case"] }
+ roaring                      = "0.12.0"

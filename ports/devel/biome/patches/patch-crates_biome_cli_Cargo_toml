@@ -1,0 +1,7 @@
+Index: crates/biome_cli/Cargo.toml
+--- crates/biome_cli/Cargo.toml.orig
++++ crates/biome_cli/Cargo.toml
+@@ -112,2 +112,2 @@
+-[target.'cfg(all(target_family="unix", not(all(target_arch = "aarch64", target_env = "musl"))))'.dependencies]
++[target.'cfg(all(any(target_os = "macos", target_os = "linux"), not(all(target_arch = "aarch64", target_env = "musl"))))'.dependencies]
+ tikv-jemallocator = { workspace = true }
