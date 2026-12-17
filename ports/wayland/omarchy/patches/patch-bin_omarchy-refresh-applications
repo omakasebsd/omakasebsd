@@ -1,0 +1,10 @@
+Index: bin/omarchy-refresh-applications
+--- bin/omarchy-refresh-applications.orig
++++ bin/omarchy-refresh-applications
+@@ -6,5 +6,6 @@
+ mkdir -p ~/.local/share/applications
+ launchers=()
+ while read -r name; do
++  [[ $name == Herdr && $(machine -a) != amd64 ]] && continue
+   launchers+=("$OMARCHY_PATH/applications/$name.desktop")
+ done < <(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$OMARCHY_PATH/default/regions/$(omarchy-region)/applications")

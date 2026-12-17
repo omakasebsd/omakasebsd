@@ -6,6 +6,12 @@ export OMARCHY_PATH=${TRUEPREFIX}/share/omarchy
 PATH=$HOME/.local/bin:${TRUEPREFIX}/libexec/omarchy/compat:$OMARCHY_PATH/bin:$PATH
 export PATH
 
+OMARCHY_ARCH=$(machine -a)
+export OMARCHY_ARCH
+if [ "$OMARCHY_ARCH" = amd64 ]; then
+	export XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$OMARCHY_PATH/amd64
+fi
+
 if [ -z "$XDG_RUNTIME_DIR" ]; then
 	XDG_RUNTIME_DIR=/tmp/run-$(id -u)
 	export XDG_RUNTIME_DIR

@@ -1,10 +1,10 @@
 Index: default/regions/global/applications
 --- default/regions/global/applications.orig
 +++ default/regions/global/applications
-@@ -1,24 +1,9 @@
+@@ -1,24 +1,10 @@
  # The launchers a fresh install gets, by file name in applications/ without
  # .desktop.
-+# OmakaseBSD: no launchers of proprietary web apps, Herdr or Game Vibes.
++# OmakaseBSD: no launchers of proprietary web apps or Game Vibes.
  Activity Monitor
 -Basecamp
 -ChatGPT
@@ -15,7 +15,7 @@ Index: default/regions/global/applications
 -Google Maps
 -Google Messages
 -Google Photos
--Herdr
+ Herdr
 -HEY
 -Netflix
  omarchy-agent

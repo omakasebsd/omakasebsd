@@ -1,7 +1,7 @@
 Index: default/omarchy/omarchy-menu.jsonc
 --- default/omarchy/omarchy-menu.jsonc.orig
 +++ default/omarchy/omarchy-menu.jsonc
-@@ -36,25 +36,20 @@
+@@ -36,25 +36,21 @@
  
    // System
    "system.about": {"icon":"","label":"About","aliases":["about"],"action":"omarchy-launch-about"},
@@ -25,13 +25,14 @@ Index: default/omarchy/omarchy-menu.jsonc
    "learn.omarchy": {"icon":"","label":"Omarchy","action":"omarchy-launch-manual"},
    "learn.hyprland": {"icon":"","label":"Hyprland","action":"omarchy-launch-webapp 'https://wiki.hypr.land/'"},
 -  "learn.herdr-keybindings": {"icon":"","label":"Herdr","action":"omarchy-menu-herdr-keybindings"},
++  "learn.herdr-keybindings": {"icon":"","label":"Herdr","when":"[[ $OMARCHY_ARCH == amd64 ]]","action":"omarchy-menu-herdr-keybindings"},
 -  "learn.community": {"icon":"󰙯","label":"Community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
 +  "learn.community-omakasebsd": {"icon":"","iconFont":"omakasebsd","label":"OmakaseBSD community","description":"Our Signal group","action":"omarchy-launch-webapp 'https://signal.group/#CjQKIBsFgo2kv_nkEC8IH77jOdLeRH1dCdjuZ-ImJ1U-Xxg1EhDcj79ARsxMLKX5raJj07Oc'"},
 +  "learn.community": {"icon":"󰙯","label":"Omarchy community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
  
    // Appearance
    "appearance.theme": {"icon":"󰸌","label":"Theme","aliases":["theme","themes"],"action":"omarchy-shell shell summon omarchy.image-picker '{\"source\":\"themes\"}'"},
-@@ -119,18 +114,11 @@
+@@ -119,18 +115,11 @@
    "appearance.windows.transparency.glassy": {"icon":"󰂵","label":"Glassy Windows","checked":"[[ $(omarchy-hyprland-window-transparency) == \"glassy\" ]]","action":"omarchy-hyprland-window-transparency glassy"},
    "appearance.windows.one-window-ratio-on": {"icon":"","label":"1-Window Ratio On","when":"! omarchy-hyprland-toggle-enabled single-window-aspect-ratio","action":"omarchy-hyprland-window-single-square-aspect-toggle"},
    "appearance.windows.one-window-ratio-off": {"icon":"","label":"1-Window Ratio Off","when":"omarchy-hyprland-toggle-enabled single-window-aspect-ratio","action":"omarchy-hyprland-window-single-square-aspect-toggle"},
@@ -51,7 +52,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "appearance.workspace-layout": {"icon":"󱂬","label":"Workspace Layout","title":"Default Workspace Layout"},
    "appearance.workspace-layout.dwindle": {"icon":"󱓻","label":"Tiling","checked":"[[ $(omarchy-hyprland-workspace-layout-default) == \"dwindle\" ]]","action":"omarchy-hyprland-workspace-layout-default dwindle"},
    "appearance.workspace-layout.floating": {"icon":"󰔶","label":"Floating","checked":"[[ $(omarchy-hyprland-workspace-layout-default) == \"floating\" ]]","action":"omarchy-hyprland-workspace-layout-default floating"},
-@@ -146,10 +134,6 @@
+@@ -146,10 +135,6 @@
    "trigger.toggle.notifications-off": {"icon":"󰂛","label":"Silence Notifications","when":"[[ $(omarchy-shell notifications isDnd) != on ]]","action":"omarchy-toggle-notification-silencing"},
    "trigger.toggle.nightlight-on": {"icon":"󰔎","label":"Nightlight On","when":"[[ $(omarchy-toggle-nightlight --status) != *'\"enabled\":true'* ]]","action":"omarchy-toggle-nightlight"},
    "trigger.toggle.nightlight-off": {"icon":"󰔎","label":"Nightlight Off","when":"[[ $(omarchy-toggle-nightlight --status) == *'\"enabled\":true'* ]]","action":"omarchy-toggle-nightlight"},
@@ -62,7 +63,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "trigger.emoji": {"icon":"","label":"Emoji","aliases":["emoji","emojis"],"action":"omarchy-menu-emoji"},
    "trigger.clipboard-history": {"icon":"󰅇","label":"Clipboard History","action":"omarchy-shell shell summon omarchy.clipboard"},
    "trigger.reminder": {"icon":"󰢌","label":"Reminder","aliases":["reminder"]},
-@@ -163,7 +147,6 @@
+@@ -163,7 +148,6 @@
    "trigger.capture.screenrecord.no-audio": {"icon":"","label":"With no audio","action":"omarchy-capture-screenrecording"},
    "trigger.capture.screenrecord.desktop-audio": {"icon":"","label":"With desktop audio","action":"omarchy-capture-screenrecording --with-desktop-audio"},
    "trigger.capture.screenrecord.microphone": {"icon":"","label":"With desktop + microphone audio","action":"omarchy-capture-screenrecording --with-desktop-audio --with-microphone-audio"},
@@ -70,7 +71,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "trigger.transcode": {"icon":"󰧸","label":"Transcode","action":"omarchy-transcode"},
    "trigger.share": {"icon":"","label":"Share","aliases":["share"]},
    "trigger.hardware": {"icon":"","label":"Hardware","aliases":["hardware","hw"]},
-@@ -172,23 +155,17 @@
+@@ -172,23 +156,17 @@
    "trigger.hardware.laptop-display-off": {"icon":"󰛧","label":"Laptop Display Off","when":"omarchy-hw-laptop && ! omarchy-hyprland-toggle-enabled internal-monitor-disable","action":"omarchy-hyprland-monitor-internal toggle"},
    "trigger.hardware.mirror-display-on": {"icon":"󰍹","label":"Mirror Display On","when":"omarchy-hw-laptop && ! omarchy-hyprland-toggle-enabled internal-monitor-mirror","action":"omarchy-hyprland-monitor-internal-mirror toggle"},
    "trigger.hardware.mirror-display-off": {"icon":"󰍹","label":"Mirror Display Off","when":"omarchy-hw-laptop && omarchy-hyprland-toggle-enabled internal-monitor-mirror","action":"omarchy-hyprland-monitor-internal-mirror toggle"},
@@ -96,7 +97,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "trigger.tests.network-speedtest": {"icon":"󰓅","label":"Network Speed Test","action":"omarchy-shell shell summon omarchy.speedtest"},
    "trigger.tests.disk-speedtest": {"icon":"󰋊","label":"Disk Speed Test","action":"omarchy-shell shell summon omarchy.disk-speedtest"},
  
-@@ -196,32 +173,16 @@
+@@ -196,32 +174,16 @@
    "setup.default": {"icon":"","label":"Defaults","aliases":["default","defaults"]},
    "setup.default.browser": {"icon":"","label":"Browser","title":"Default Browser"},
    "setup.default.browser.chromium": {"icon":"","label":"Chromium","checked":"[[ \"$(omarchy-default-browser)\" == \"chromium\" ]]","action":"omarchy-default-browser chromium"},
@@ -131,7 +132,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.editor.helix": {"icon":"","label":"Helix","checked":"[[ \"$(omarchy-default-editor)\" == \"helix\" ]]","action":"omarchy-default-editor helix"},
    "setup.default.editor.vim": {"icon":"","label":"Vim","checked":"[[ \"$(omarchy-default-editor)\" == \"vim\" ]]","action":"omarchy-default-editor vim"},
    "setup.default.editor.emacs": {"icon":" ","label":"Emacs","checked":"[[ \"$(omarchy-default-editor)\" == \"emacs\" ]]","action":"omarchy-default-editor emacs"},
-@@ -235,36 +196,37 @@
+@@ -235,36 +197,37 @@
    "setup.git": {"icon":"","label":"Git","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-git"},
    "setup.config": {"icon":"","label":"Config"},
    "setup.security.ssh": {"icon":"󰢩","label":"SSH"},
@@ -187,7 +188,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,16 +234,14 @@
+@@ -272,16 +235,14 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -206,7 +207,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "install.editor": {"icon":"","label":"Editor"},
    "install.style": {"icon":"","label":"Style"},
    "install.style.theme": {"icon":"󰸌","label":"Theme","action":"omarchy-launch-floating-terminal-with-presentation omarchy-theme-install"},
-@@ -295,231 +255,31 @@
+@@ -295,231 +256,31 @@
    "install.style.font.bitstream": {"icon":"","label":"Bitstream Vera Mono","action":"omarchy-install-font 'Bitstream Vera Code' ttf-bitstream-vera-mono-nerd 'BitstromWera Nerd Font'"},
    "install.style.font.iosevka": {"icon":"","label":"Iosevka","action":"omarchy-install-font Iosevka ttf-iosevka-nerd 'Iosevka Nerd Font Mono'"},
    "install.style.font.maple": {"icon":"","label":"Maple Mono CN","disabled":"omarchy-pkg-present maplemono-nf-cn-basic || omarchy-pkg-present maplemono-nf-cn","action":"omarchy-install-font 'Maple Mono CN' maplemono-nf-cn-basic 'Maple Mono NF CN'"},
@@ -444,7 +445,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.config": {"icon":"","label":"Config","title":"Reset to default"},
    "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"omarchy-theme-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-theme-update"},
    "update.icons": {"icon":"󰠱","label":"Extra Icons","when":"omarchy-icons-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-icons-update"},
-@@ -529,10 +289,6 @@
+@@ -529,10 +290,6 @@
    "update.firmware": {"icon":"","label":"Firmware","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-firmware"},
    "update.password": {"icon":"","label":"Password","action":"omarchy-launch-floating-terminal-with-presentation omarchy-security-password"},
    "update.time": {"icon":"","label":"Time","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-time"},
@@ -455,7 +456,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.process.browser": {"icon":"󰖟","label":"Browser","action":"omarchy-restart-browser"},
    "update.process.hyprsunset": {"icon":"","label":"Hyprsunset","action":"omarchy-restart-hyprsunset"},
    "update.process.shell": {"icon":"󰍜","label":"Shell","action":"omarchy-restart-shell"},
-@@ -543,6 +299,4 @@
+@@ -543,6 +300,4 @@
    "update.config.dock": {"icon":"󱂩","label":"Dock","action":"omarchy-launch-floating-terminal-with-presentation omarchy-refresh-dock"},
    "update.hardware.audio": {"icon":"","label":"Audio","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-audio"},
    "update.hardware.wifi": {"icon":"󱚾","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},

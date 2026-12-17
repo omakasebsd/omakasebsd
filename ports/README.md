@@ -36,8 +36,9 @@ signal-cli and Herdr.
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 
-`hyprpicker`, `hyprsunset`, `localsend-cli` and `localsend-gui` are not bundled with the
-install image or the Try image: the desktop installs them with `pkg_add` on
+`hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
+are not bundled with the install image or the Try image. The desktop
+installs hyprpicker, hyprsunset, localsend-gui and, on amd64, herdr on
 first use.
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
@@ -229,7 +230,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   says what is missing and for what, runs pkg_add through doas, and goes
   on with the action. That is fastfetch for About, hyprpicker for Capture
   > Color, hyprsunset for Nightlight, tesseract and tesseract-eng for
-  Capture > Text, and localsend-gui for Share and Receive. Without
+  Capture > Text, localsend-gui for Share and Receive, and herdr for
+  the Herdr launcher and keybindings on amd64. Without
   ffmpegthumbnailer, video backgrounds have no previews.
 - Share and Receive use localsend-gui, a LocalSend app of our own. Share
   opens it with the picked files or folder, and the user picks the device
@@ -277,7 +279,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   fingerprint, FIDO2 security keys, Secure Boot, TPM, passwordless login,
   sudoless Docker and the SSH agents (SSH logins can still be stopped and
   started, through rcctl); Region > Edition and Formats; dictation and
-  voice; Crash Capture; Learn > Herdr; screen recording with the webcam;
+  voice; Crash Capture; screen recording with the webcam;
   the screensaver, which is also off when idle (its ASCII art stays in
   the tree).
 - The package installs no launchers of proprietary web apps (ChatGPT,
@@ -426,11 +428,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `make update-plist` leaves the packing list unchanged. After installation
   with `pkg_add`, Herdr starts a server, creates a workspace and pane,
   runs a shell command, reads its output and stops cleanly with a
-  temporary home and private sockets. `wayland/omarchy` still removes
-  the launcher, Learn >
-  Herdr and its key binding, which need only this program; Omarchy's
-  Herdr Desktop entry needs Herdr's separate app, which has Linux
-  binaries only.
+  temporary home and private sockets. On amd64, the Omarchy session makes
+  the Herdr launcher visible in both regions through `XDG_DATA_DIRS`.
+  Learn > Herdr and Super+Ctrl+K show the terminal program's keybindings.
+  Opening Herdr or asking for its keybindings installs it on first use.
+  The separate Herdr Desktop app has Linux binaries only and stays out.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to
@@ -484,7 +486,7 @@ package in the first Try OmakaseBSD image, to 4.0.0alpha0p12:
   - Update channel and kernel.
   - Dictation and voice.
   - Crash Capture.
-  - Herdr.
+  - Herdr (the terminal program returns on amd64 in 4.0.0alpha0p17).
   - Webcam screen recording.
   - The screensaver.
   - The launchers of proprietary web apps.

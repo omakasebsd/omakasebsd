@@ -1,0 +1,13 @@
+Index: bin/omarchy-menu-herdr-keybindings
+--- bin/omarchy-menu-herdr-keybindings.orig
++++ bin/omarchy-menu-herdr-keybindings
+@@ -3,5 +3,8 @@
+ # omarchy:summary=Display annotated Herdr keybindings using an interactive search menu.
+ # omarchy:args=[--print|-p] [--config <path>]
+-
++
++[[ $(machine -a) == amd64 ]] || exit 1
++omarchy-require-pkg herdr "The Herdr keybindings menu" || exit 1
++
+ print_only=false
+ config_file="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"

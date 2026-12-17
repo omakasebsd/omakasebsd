@@ -71,6 +71,9 @@ share/fonts/omakasebsd/omakasebsd.ttf
 share/fonts/omarchy/omarchy.ttf
 share/omarchy/
 share/omarchy/LICENSE
+share/omarchy/amd64/
+share/omarchy/amd64/applications/
+share/omarchy/amd64/applications/Herdr.desktop
 share/omarchy/applications/
 share/omarchy/applications/Activity Monitor.desktop
 share/omarchy/applications/Game Vibes.desktop

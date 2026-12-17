@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	16
+REVISION =	17
 
 CATEGORIES =	wayland x11
 
@@ -189,6 +189,9 @@ do-install:
 	    for f in omarchy-agent-*.png; do \
 		[ "$$f" = omarchy-agent-crush.png ] || rm -f -- "$$f"; \
 	    done
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/amd64/applications
+	${INSTALL_DATA} ${OMARCHY_DIR}/applications/Herdr.desktop \
+	    ${OMARCHY_DIR}/amd64/applications
 	${INSTALL_DATA_DIR} ${PREFIX}/share/fonts/omarchy
 	${INSTALL_DATA} ${WRKSRC}/default/fonts/omarchy/omarchy.ttf \
 	    ${PREFIX}/share/fonts/omarchy

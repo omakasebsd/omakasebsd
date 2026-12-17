@@ -1,0 +1,13 @@
+Index: bin/omarchy-launch-terminal-herdr
+--- bin/omarchy-launch-terminal-herdr.orig
++++ bin/omarchy-launch-terminal-herdr
+@@ -3,5 +3,8 @@
+ # omarchy:summary=Focus the herdr terminal, or launch one attached to the persistent session
+-
++
++[[ $(machine -a) == amd64 ]] || exit 1
++omarchy-require-pkg herdr "The Herdr terminal" || exit 1
++
+ # Its own app id, so the dock matches the window to the Herdr launcher, and a
+ # second launch focuses that window instead of attaching another terminal.
+ exec omarchy-launch-or-focus org.omarchy.herdr "omarchy-launch-terminal --app-id=org.omarchy.herdr herdr"
