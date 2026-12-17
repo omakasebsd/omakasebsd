@@ -26,7 +26,7 @@ signal-cli and Herdr.
 | `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
-| `devel/crush` | 1.0.0 | coding agent for the terminal |
+| `devel/crush` | 1.1.0 | coding agent for the terminal |
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
 | `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
@@ -306,11 +306,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   panel's own list of networks, its Wi-Fi switch and band choice, and the
   QR code of the network's password still need NetworkManager.
 - Not working yet in Omarchy: everything that talks to systemd.
-- `devel/crush` updates OpenBSD 8.0's port from 0.96.1 to 1.0.0. Crush and
-  its Fantasy dependency both specify Go 1.27.4. The port lowers the minimum
-  to 1.27.1 in both `go.mod` files to use OpenBSD 8.0's compiler. It unpacks
-  Fantasy from the checksummed module archive and uses a local `replace`
-  directive so the shared module cache stays unchanged.
+- `devel/crush` updates OpenBSD 8.0's port from 0.96.1 to 1.1.0. The port
+  lowers the minimum Go version in Crush's `go.mod` from 1.27.5 to 1.27.1
+  to use OpenBSD 8.0's compiler.
 - OmakaseBSD is for amd64. The ports are also built for arm64
   (`OMAKASE_ARCH=arm64`), in an OpenBSD/arm64 VM on an Apple Silicon Mac,
   for the Try OmakaseBSD image, and those packages are published too, in
