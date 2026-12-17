@@ -12,19 +12,32 @@ cat >"$HOME/libexec/devvm-pf" <<'EOF'
 #!/bin/sh
 [ "$2" = "$(cat "$HOME/policy")" ] || exit 1
 case $1 in
-check) exit 0;;
+check) echo '192.0.2.10 8443';;
 start) shift 2; exec "$@";;
 *) exit 1;;
 esac
 EOF
 chmod +x "$HOME/libexec/devvm-pf"
 touch "$HOME/.devvm/id_ed25519"
+cat >"$HOME/vmctl" <<'EOF'
+#!/bin/sh
+set -eu
+case $1 in
+create) exec /usr/sbin/vmctl "$@";;
+status)
+	[ ! -e "$HOME/down" ] || exit 1
+	echo '  ID   PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME'
+	[ -s "$HOME/status" ] || exit 1
+	cat "$HOME/status";;
+*) exit 1;;
+esac
+EOF
+chmod +x "$HOME/vmctl"
 cat >"$HOME/doas" <<'EOF'
 #!/bin/sh
 set -eu
 [ "$1" = vmctl ]
 case $2 in
-status) [ ! -e "$HOME/down" ] || exit 1; cat "$HOME/status";;
 start) [ "$3" = -L ] && [ -f "$7" ] || exit 1; echo "7 123 running $8" >"$HOME/status";;
 stop) [ "$3" = -w ] || exit 1; : >"$HOME/status";;
 *) exit 1;;
@@ -73,6 +86,7 @@ reject destroy demo
 echo unconfigured >"$HOME/policy"
 reject start demo
 test ! -s "$HOME/status"
+test ! -e "$HOME/.devvm/demo/mode"
 echo direct >"$HOME/policy"
 reject start demo
 "$devvm" start demo --direct

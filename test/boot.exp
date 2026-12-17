@@ -98,6 +98,15 @@ if {$level ne "none"} {
 
 # The bundled packages, if the caller names them in OMAKASE_TEST_PACKAGES.
 if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
+	foreach tool {bin/devvm libexec/devvm-build libexec/devvm-pf} {
+		send "test -x /usr/local/$tool && stat -f '%u %Lp' /usr/local/$tool\r"
+		expect {
+			-re "\n0 755\r" {}
+			-re "# $" { fail "$tool missing or incorrectly installed" }
+			timeout { fail "could not verify $tool" }
+		}
+		expect -re "# $"
+	}
 	foreach pkg $env(OMAKASE_TEST_PACKAGES) {
 		send "pkg_info -q | grep -c '^$pkg-'\r"
 		expect {

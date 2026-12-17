@@ -87,7 +87,7 @@ if [ "$action" = create ]; then
 fi
 
 [ -f "$disk" ] || die "unknown sandbox: $name"
-status=$(doas vmctl status) || {
+status=$(vmctl status) || {
 	[ "$(printf '%s\n' "$status" | awk '{$1=$1; print}')" = \
 	    'ID PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME' ] || die 'cannot query vmd'
 }
@@ -106,10 +106,9 @@ start)
 	if [ -f "$dir/mode" ] && [ "$(cat "$dir/mode")" != "$mode" ]; then
 		die 'use a fresh sandbox or reset before changing provider mode'
 	fi
-	"$helpers/devvm-pf" check "$mode" >/dev/null
-	printf '%s\n' "$mode" >"$dir/mode"
 	"$helpers/devvm-pf" start "$mode" doas vmctl start -L \
-	    -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm";;
+	    -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm"
+	printf '%s\n' "$mode" >"$dir/mode";;
 stop) doas vmctl stop -w "$vm";;
 console) exec doas vmctl console "$vm";;
 reset)
@@ -123,7 +122,7 @@ destroy)
 	[ "$number" -lt 256 ] || die 'unsupported local VM address'
 	address=100.64.$number.3
 	mode=$(cat "$dir/mode")
-	"$helpers/devvm-pf" check "$mode" >&2
+	"$helpers/devvm-pf" check "$mode" >/dev/null
 	case $action in
 	shell|crush)
 		if remote -T 'test -d project/.git' </dev/null; then
