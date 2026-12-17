@@ -467,6 +467,7 @@ share/omarchy/bin/omarchy-launch-openclaw
 share/omarchy/bin/omarchy-launch-or-focus
 share/omarchy/bin/omarchy-launch-or-focus-tui
 share/omarchy/bin/omarchy-launch-or-focus-webapp
+share/omarchy/bin/omarchy-launch-passwords
 share/omarchy/bin/omarchy-launch-screensaver
 share/omarchy/bin/omarchy-launch-shell
 share/omarchy/bin/omarchy-launch-signal

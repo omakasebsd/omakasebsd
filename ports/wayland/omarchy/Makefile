@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	18
+REVISION =	19
 
 CATEGORIES =	wayland x11
 
@@ -112,6 +112,7 @@ OMARCHY_BIN_FILES =	omarchy-audio-output-volume \
 			omarchy-capture-screenshot omarchy-dns \
 			omarchy-hw-display omarchy-hw-laptop \
 			omarchy-hw-laptop-closed omarchy-hw-webcam \
+			omarchy-launch-passwords \
 			omarchy-menu-timezone omarchy-network-status \
 			omarchy-network-wifi-connected \
 			omarchy-network-wifi-join omarchy-pkg-add \

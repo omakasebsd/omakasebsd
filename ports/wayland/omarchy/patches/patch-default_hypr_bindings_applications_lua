@@ -1,0 +1,9 @@
+Index: default/hypr/bindings/applications.lua
+--- default/hypr/bindings/applications.lua.orig
++++ default/hypr/bindings/applications.lua
+@@ -21,4 +21,4 @@
+   end
+   o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian", focus = "^obsidian$" })
+   o.bind("SUPER + SHIFT + W", "Omawrite", { launch = "omawrite" })
+-  o.bind("SUPER + SHIFT + " .. keyboard.key("SLASH"), "Passwords", { omarchy = "1password" })
++  o.bind("SUPER + SHIFT + " .. keyboard.key("SLASH"), "Passwords", { omarchy = "passwords" })

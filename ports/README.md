@@ -233,6 +233,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Capture > Text, localsend-gui for Share and Receive, and herdr for
   the Herdr launcher and keybindings on amd64. Without
   ffmpegthumbnailer, video backgrounds have no previews.
+- Passwords (`Super+Shift+/`) installs rbw, Fuzzel,
+  pinentry and pinentry-gnome3 on first use. In a terminal, run
+  `rbw config set email YOUR_EMAIL`, `rbw register` and `rbw sync`. For
+  Vaultwarden, set `rbw config set base_url YOUR_SERVER_URL` before syncing
+  and skip registration. Search by name or username. Enter copies the
+  password, Shift+Enter the username and Ctrl+Enter the TOTP code. Escape
+  cancels. Copies bypass Omarchy's clipboard history and expire after 30
+  seconds without clearing anything copied since.
 - Share and Receive use localsend-gui, a LocalSend app of our own. Share
   opens it with the picked files or folder, and the user picks the device
   in its window. Share > Clipboard opens it to send the clipboard with its
