@@ -1,0 +1,207 @@
+#!/bin/sh
+set -eu
+umask 077
+export LC_ALL=C
+
+die() {
+	echo "devvm-build: $*" >&2
+	exit 1
+}
+
+[ $# -le 1 ] || die 'usage: devvm-build [destination]'
+[ "$(uname -srm)" = 'OpenBSD 8.0 amd64' ] || die 'requires OpenBSD 8.0 amd64'
+[ "$(id -u)" != 0 ] || die 'run as a normal user'
+root=$HOME/.devvm
+key=$root/id_ed25519
+dest=${1-"$root/openbsd-base.qcow2"}
+case $dest in
+''|*/) die 'expected a file name';;
+/*) ;;
+*) dest=$PWD/$dest;;
+esac
+[ ! -e "$dest" ] && [ ! -L "$dest" ] || die "already exists: $dest"
+mkdir -p "$root"
+lock=$root/.lock-build-base
+mkdir "$lock" || die "busy: $lock"
+work=
+active=no
+cleanup() {
+	if [ "$active" = yes ]; then
+		doas vmctl stop -fw "$vm" || {
+			echo "Check vmctl status for $vm before removing $work" >&2
+			return
+		}
+	fi
+	[ -z "$work" ] || rm -rf "$work"
+	rmdir "$lock"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+work=$(mktemp -d "$(dirname "$dest")/.devvm-build.XXXXXXXXXX")
+vm=devvm-build-${work##*.}
+cd "$work"
+mkdir cd cd/packages cd/8.0 cd/8.0/amd64
+if [ ! -f "$key" ]; then
+	[ ! -e "$key.pub" ] && [ ! -L "$key" ] && [ ! -L "$key.pub" ] ||
+	    die "incomplete key pair: $key"
+	ssh-keygen -q -t ed25519 -N '' -C devvm -f "$key"
+fi
+ssh-keygen -y -f "$key" >public
+if [ ! -f "$key.pub" ]; then
+	(set -C; cat public >"$key.pub")
+fi
+awk 'NR != 1 || $1 != "ssh-ed25519" || $2 !~ /^[A-Za-z0-9+\/]+$/ {exit 1}
+    {print $1, $2}' "$key.pub" >cd/authorized_keys || die 'expected one Ed25519 key'
+ssh-keygen -lf cd/authorized_keys >fingerprint
+ssh-keygen -lf public >private-fingerprint
+[ "$(awk '{print $2}' fingerprint)" = "$(awk '{print $2}' private-fingerprint)" ] ||
+    die 'SSH key pair does not match'
+
+mirror=https://cdn.openbsd.org/pub/OpenBSD/8.0
+sets=$work/cd/8.0/amd64
+(
+	cd "$sets"
+	set -- bsd bsd.mp bsd.rd base80.tgz comp80.tgz man80.tgz
+	for file in SHA256.sig "$@"; do
+		echo "Fetching $file"
+		ftp -V -o "$file" "$mirror/amd64/$file"
+	done
+	signify -C -p /etc/signify/openbsd-80-base.pub -x SHA256.sig "$@"
+)
+
+cat >cd/omakasebsd-80-pkg.pub <<'EOF'
+untrusted comment: OmakaseBSD 8.0 package key public key
+RWTLWCqKLtWOuE9yqCu/uUrBNmse31hnOey9LGGmBiWnsv5LL4+SJ4Uw
+EOF
+package() (
+	case $1 in ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9._+-]*) die "invalid package: $1";; esac
+	file=$work/cd/packages/$1.tgz
+	[ ! -f "$file" ] || exit 0
+	url=$mirror/packages/amd64
+	pub=/etc/signify/openbsd-80-pkg.pub
+	if [ "$1" = crush-1.0.0 ]; then
+		url=https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64
+		pub=$work/cd/omakasebsd-80-pkg.pub
+	fi
+	echo "Fetching $1"
+	ftp -V -o "$file" "$url/$1.tgz"
+	signify -Vz -q -p "$pub" -x "$file" -m /dev/null
+	pkg_info -f "$file" >"$1.list"
+	grep -Fxq "@name $1" "$1.list" || die "wrong package: $1"
+	sed -n 's/^@depend [^:]*:[^:]*:\(.*\)$/\1/p' "$1.list" >"$1.deps"
+	while IFS= read -r dep; do package "$dep" </dev/null; done <"$1.deps"
+)
+package quirks-7.227
+package git-2.55.0p0
+package crush-1.0.0
+
+cat >cd/install.conf <<'EOF'
+System hostname = devvm
+Network interface to configure = done
+Default IPv4 route = none
+Password for root account = *************
+Start sshd(8) by default = yes
+Allow root ssh login = no
+Do you expect to run the X Window System = no
+Change the default console to com0 = yes
+Which speed should com0 use = 115200
+Setup a user = no
+What timezone are you in = UTC
+Which disk is the root disk = sd0
+or (E)dit = whole
+Location of sets = cd0
+Pathname to the sets = 8.0/amd64
+EOF
+
+cat >cd/build <<'EOF'
+set -e
+cp /mnt2/install.conf /tmp/answers
+umount /mnt2
+/install -af /tmp/answers </dev/null
+[ -f /tmp/ai/ai.done ]
+mount -t cd9660 -o ro /dev/cd0c /mnt/mnt
+chroot /mnt /bin/sh -e /mnt/setup
+umount /mnt/mnt
+sync
+echo DEVVM-PROVISIONED
+EOF
+cat >cd/setup <<'EOF'
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+ldconfig /usr/local/lib
+install -m 644 /mnt/omakasebsd-80-pkg.pub /etc/signify/
+PKG_PATH=/mnt/packages/ pkg_add -Ix git crush
+git --version
+test -x /usr/local/bin/crush
+useradd -m -g =uid -s /bin/ksh -p '*************' dev
+install -d -o dev -g dev -m 700 /home/dev/.ssh
+install -o dev -g dev -m 600 /mnt/authorized_keys /home/dev/.ssh/authorized_keys
+test "$(id -Gn dev)" = dev
+echo 'inet autoconf' >/etc/hostname.vio0
+chmod 640 /etc/hostname.vio0
+echo 'interface vio0 { ignore dns }' >/etc/dhcpleased.conf
+echo 'nameserver 9.9.9.9' >/etc/resolv.conf
+cat >>/etc/ssh/sshd_config <<'END'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowUsers dev
+HostKeyAlgorithms ssh-ed25519
+END
+rm -f /etc/ssh/ssh_host_* /etc/random.seed /var/db/host.random
+cat >/etc/rc.local <<'END'
+/usr/bin/ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub >/dev/console
+END
+grep -q '^set tty com0' /etc/boot.conf
+EOF
+mkhybrid -quiet -r -o install.iso cd
+vmctl create -s 20G base.qcow2
+
+doas vmctl start -m 2G -b "$sets/bsd.rd" -r "$work/install.iso" \
+    -d "$work/base.qcow2" "$vm"
+active=yes
+perl - "$vm" <<'EOF'
+use strict;
+use warnings;
+use IPC::Open2;
+$| = 1;
+my $pid = open2(my $out, my $in, 'doas', 'vmctl', 'console', $ARGV[0]);
+my $buffer = '';
+sub expect {
+    my ($pattern, $seconds) = @_;
+    local $SIG{ALRM} = sub { die "timeout waiting for $pattern\n" };
+    alarm $seconds;
+    until ($buffer =~ s/.*?$pattern//s) {
+        sysread($out, my $chunk, 4096) or die "console closed before $pattern\n";
+        print $chunk;
+        $buffer .= $chunk;
+        $buffer = substr($buffer, -8192);
+        die "installation failed\n" if $buffer =~ /DEVVM-FAILED|Question has no answer/;
+    }
+    alarm 0;
+}
+expect(qr/\(A\)utoinstall or \(S\)hell\?/, 180);
+print $in "s\r";
+expect(qr/# /, 30);
+my $cmd = '(cd /dev && sh MAKEDEV cd0) && mount -t cd9660 -o ro /dev/cd0c /mnt2 && cp /mnt2/build /tmp/build && sh /tmp/build || echo DEVVM-""FAILED; halt -p';
+for (split //, "$cmd\r") { print $in $_; select undef, undef, undef, 0.01; }
+expect(qr/DEVVM-PROVISIONED/, 3600);
+expect(qr/syncing disks[^\n]* done/, 120);
+close $in;
+alarm 60;
+waitpid($pid, 0);
+alarm 0;
+EOF
+for i in $(jot 30); do
+	status=$(doas vmctl status -r) || {
+		[ "$(printf '%s\n' "$status" | awk '{$1=$1; print}')" = \
+		    'ID PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME' ] || die 'cannot query vmd'
+	}
+	if ! printf '%s\n' "$status" | awk -v vm="$vm" '$NF == vm {found=1} END {exit !found}'; then
+		active=no
+		break
+	fi
+	sleep 1
+done
+[ "$active" = no ] || die 'installer did not power off'
+chmod 400 base.qcow2
+ln -h base.qcow2 "$dest"
+echo "Built $dest"

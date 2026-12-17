@@ -1,0 +1,175 @@
+#!/bin/sh
+set -eu
+umask 077
+export LC_ALL=C PATH=/bin:/sbin:/usr/bin:/usr/sbin
+store=/etc/devvm-pf
+
+die() {
+	echo "devvm-pf: $*" >&2
+	exit 1
+}
+
+usage() {
+	die 'usage: devvm pf install gateway ADDRESS PORT | install direct | check gateway|direct | start gateway|direct doas vmctl start ...'
+}
+
+pf() {
+	if [ "$action" = install ]; then
+		pfctl "$@"
+	else
+		doas pfctl "$@"
+	fi
+}
+
+check_host() {
+	status=$(pf -si) || die 'cannot read PF status'
+	case $status in
+	'Status: Enabled '*) ;;
+	*) die 'PF is not enabled';;
+	esac
+	main=$(pf -sr) || die 'cannot read main ruleset'
+	prefix='anchor "devvm" quick on tap all
+block drop quick on tap all'
+	case $main in
+	"$prefix"|"$prefix
+"*) ;;
+	*) die 'missing first devvm quick anchor and fallback block (see DEVVM-PF.md)';;
+	esac
+	interfaces=$(pf -v -s Interfaces) || die 'cannot inspect PF skip flags'
+	printf '%s\n' "$interfaces" | awk '
+		$1 == "tap" { tap = 1 }
+		NF == 2 && ($1 == "lo" || $1 == "lo0") && $2 == "(skip)" { next }
+		NF != 1 { bad = 1 }
+		END { exit (!tap || bad) }
+	' || die 'expected tap group and no PF skip except loopback'
+}
+
+validate() {
+	case $mode in
+	gateway)
+		[ "$#" = 2 ] || usage
+		address=$1 port=$2
+		case $address in
+		*[!0-9.]*) die 'expected IPv4 address and numeric port';;
+		esac
+		printf '%s\n' "$address" | awk -F '[.]' '
+			NF != 4 || $1 == 0 || $1 == 127 || $1 >= 224 { exit 1 }
+			$1 == 100 && $2 >= 64 && $2 <= 127 { exit 1 }
+			{ for (i=1; i<=4; i++) if ($i !~ /^(0|[1-9][0-9]?[0-9]?)$/ || $i > 255) exit 1 }
+		' || die 'invalid gateway IPv4 address or reserved VM network'
+		case $port in
+		''|0*|*[!0-9]*|??????*) die 'invalid gateway port';;
+		esac
+		[ "$port" -le 65535 ] || die 'invalid gateway port'
+		descriptor="gateway $address $port";;
+	direct) [ "$#" = 0 ] || usage; descriptor=direct;;
+	*) usage;;
+	esac
+}
+
+rules() {
+	echo 'pass out quick inet proto tcp from (tap) to 100.64.0.0/16 port 22 flags S/SA keep state (if-bound)'
+	echo 'block drop in quick inet from urpf-failed'
+	echo 'block drop in quick inet from (self)'
+	pass='pass in quick inet proto tcp from 100.64.0.0/16'
+	state='flags S/SA keep state (if-bound)'
+	if [ "$mode" = gateway ]; then
+		echo "$pass to $address port $port $state"
+	else
+		for net in '(self)' '(self:network)' '(self:broadcast)' \
+		    0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 \
+		    172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.31.196.0/24 \
+		    192.52.193.0/24 192.88.99.0/24 192.168.0.0/16 192.175.48.0/24 \
+		    198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/3; do
+			echo "block drop in quick inet to $net"
+		done
+		echo 'pass in quick inet proto udp from 100.64.0.0/16 to 9.9.9.9 port 53 keep state (if-bound)'
+		echo "$pass to 9.9.9.9 port 53 $state"
+		echo "$pass to any port 443 $state"
+	fi
+	echo 'block drop quick all'
+}
+
+read_policy() {
+	trusted "$policy" 644
+	IFS=' ' read -r active ip number extra <"$policy" || die 'cannot read managed policy'
+	[ "$active" = "$mode" ] && [ -z "$extra" ] || die 'host policy mode mismatch'
+	if [ "$mode" = gateway ]; then validate "$ip" "$number"; else validate; fi
+	[ "$(cat "$policy")" = "$descriptor" ] || die 'malformed policy'
+}
+
+render() {
+	printf '%s\n' "$1" | pfctl -o none -nvf -
+}
+
+[ $# -ge 2 ] || usage
+action=$1 mode=$2
+shift 2
+case $action in
+install)
+	[ "$(id -u)" = 0 ] || die 'install as root from the trusted system copy'
+	validate "$@"
+	if [ ! -e "$store" ]; then mkdir -m 755 "$store"; fi
+	lock=LOCK_EX;;
+check|start)
+	[ "$(id -u)" != 0 ] || die 'check and start as a normal user'
+	if [ "$action" = check ]; then
+		[ $# = 0 ] || usage
+	else
+		[ "${1-} ${2-} ${3-}" = 'doas vmctl start' ] || usage
+	fi
+	lock=LOCK_SH;;
+*) usage;;
+esac
+
+trusted() {
+	[ ! -L "$1" ] && [ "$(stat -f '%u %Lp' "$1")" = "0 $2" ] ||
+	    die "expected root-owned $1 mode $2"
+}
+[ -d "$store" ] || die 'host policy not provisioned (see DEVVM-PF.md)'
+trusted "$store" 755
+exec 9<"$store"
+perl -MFcntl=:flock -e 'open my $d, "<&=9" or die $!;
+    flock $d, '$lock' | LOCK_NB or die "devvm-pf: policy busy\n";'
+policy=$store/policy
+if [ "$action" = install ]; then
+	if pgrep -x vmd >/dev/null; then
+		die 'stop all VMs and vmd before provisioning'
+	else
+		[ "$?" = 1 ] || die 'cannot establish whether vmd is stopped'
+	fi
+	states=$(pf -ss) || die 'cannot check stale PF states'
+	printf '%s\n' "$states" | awk '/^tap|100[.]64[.]/ { exit 1 }' ||
+	    die 'wait for old tap and VM states to expire before provisioning'
+else
+	read_policy
+fi
+check_host
+source=$(rules)
+expected=$(render "$source") || die 'cannot parse policy'
+[ -n "$expected" ] || die 'empty parsed policy'
+if [ "$action" = install ]; then
+	old=$(pf -a devvm -sr) || die 'cannot read devvm anchor'
+	if [ -e "$policy" ]; then trusted "$policy" 644; fi
+	if [ -n "$old" ]; then
+		[ -f "$policy" ] || die 'refusing to replace unmanaged devvm anchor'
+		previous=$(
+			read -r mode rest <"$policy" || die 'missing previous mode'
+			read_policy
+			render "$(rules)"
+		) || die 'cannot verify previous policy'
+		[ "$old" = "$previous" ] || die 'refusing to replace modified devvm anchor'
+	fi
+	tmp=$(mktemp "$store/policy.XXXXXXXXXX")
+	trap 'rm -f "$tmp"' EXIT
+	printf '%s\n' "$descriptor" >"$tmp"
+	chmod 644 "$tmp"
+	printf '%s\n' "$source" | pf -a devvm -o none -f - || die 'anchor load failed'
+fi
+actual=$(pf -a devvm -sr) || die 'cannot inspect devvm anchor'
+[ "$actual" = "$expected" ] || die 'live devvm anchor differs from required policy'
+case $action in
+install) mv -f "$tmp" "$policy";;
+start) "$@";;
+check) if [ "$mode" = gateway ]; then printf '%s %s\n' "$address" "$port"; fi;;
+esac

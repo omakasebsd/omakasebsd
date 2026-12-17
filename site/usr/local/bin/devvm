@@ -10,8 +10,14 @@ die() {
 }
 
 usage() {
-	die 'usage: devvm create name [base.qcow2] | devvm {start|stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
+	die 'usage: devvm build [base.qcow2] | devvm pf ... | devvm create name [base.qcow2] | devvm start name [--direct] | devvm {stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
 }
+
+helpers=$(dirname "$(readlink -f "$0")")/../libexec
+case ${1-} in
+build) shift; exec "$helpers/devvm-build" "$@";;
+pf) shift; exec "$helpers/devvm-pf" "$@";;
+esac
 
 [ $# -ge 2 ] && [ $# -le 3 ] || usage
 action=$1
@@ -23,7 +29,13 @@ esac
 case $action in
 create) ;;
 reset|destroy) [ "${3-}" = --discard ] || usage;;
-start|stop|console|shell|crush|diff|export) [ $# -eq 2 ] || usage;;
+start)
+	mode=gateway
+	if [ $# = 3 ]; then
+		[ "$3" = --direct ] || usage
+		mode=direct
+	fi;;
+stop|console|shell|crush|diff|export) [ $# -eq 2 ] || usage;;
 *) usage;;
 esac
 
@@ -58,7 +70,7 @@ esac
 
 if [ "$action" = create ]; then
 	[ ! -e "$dir" ] || die 'name already in use'
-	base=$(readlink -f "${3:-/var/vmm/openbsd-base.qcow2}")
+	base=$(readlink -f "${3:-$root/openbsd-base.qcow2}")
 	[ -f "$base" ] && [ -r "$base" ] || die 'cannot read base image'
 	[ -f "$root/id_ed25519" ] || die "create an SSH key at $root/id_ed25519 first"
 	git bundle create "$lock/source.bundle" HEAD
@@ -75,7 +87,10 @@ if [ "$action" = create ]; then
 fi
 
 [ -f "$disk" ] || die "unknown sandbox: $name"
-status=$(doas vmctl status) || die 'cannot query vmd'
+status=$(doas vmctl status) || {
+	[ "$(printf '%s\n' "$status" | awk '{$1=$1; print}')" = \
+	    'ID PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME' ] || die 'cannot query vmd'
+}
 number=$(printf '%s\n' "$status" | awk -v vm="$vm" '$NF == vm {print $1}')
 case $action in
 start|reset|destroy)
@@ -87,19 +102,28 @@ start|reset|destroy)
 esac
 
 case $action in
-start) doas vmctl start -L -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm";;
+start)
+	if [ -f "$dir/mode" ] && [ "$(cat "$dir/mode")" != "$mode" ]; then
+		die 'use a fresh sandbox or reset before changing provider mode'
+	fi
+	"$helpers/devvm-pf" check "$mode" >/dev/null
+	printf '%s\n' "$mode" >"$dir/mode"
+	"$helpers/devvm-pf" start "$mode" doas vmctl start -L \
+	    -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm";;
 stop) doas vmctl stop -w "$vm";;
 console) exec doas vmctl console "$vm";;
 reset)
 	vmctl create -b "$(cat "$dir/base")" "$lock/new.qcow2"
 	mv "$lock/new.qcow2" "$disk"
-	rm -f "$dir/known_hosts";;
+	rm -f "$dir/known_hosts" "$dir/mode";;
 destroy)
-	rm -f "$disk" "$dir/source.bundle" "$dir/revision" "$dir/base" "$dir/known_hosts" "$dir/known_hosts.old"
+	rm -f "$disk" "$dir/mode" "$dir/source.bundle" "$dir/revision" "$dir/base" "$dir/known_hosts" "$dir/known_hosts.old"
 	rmdir "$dir";;
 *)
 	[ "$number" -lt 256 ] || die 'unsupported local VM address'
 	address=100.64.$number.3
+	mode=$(cat "$dir/mode")
+	"$helpers/devvm-pf" check "$mode" >&2
 	case $action in
 	shell|crush)
 		if remote -T 'test -d project/.git' </dev/null; then
@@ -112,10 +136,39 @@ destroy)
 				git clone "$tmp/source.bundle" project >&2
 				git -C project remote remove origin' <"$dir/source.bundle"
 		fi
-		if [ "$action" = crush ]; then
-			remote -t 'cd project && exec crush'
-		else
+		if [ "$action" = shell ]; then
 			remote -t 'cd project && exec "$SHELL" -l'
+		elif [ "$mode" = direct ]; then
+			remote -t 'cd project && exec crush --normal'
+		else
+			remote -t 'set -eu
+				umask 077
+				export CRUSH_GLOBAL_CONFIG=$HOME/.config/devvm-gateway
+				mkdir -p "$CRUSH_GLOBAL_CONFIG"
+				cat >"$CRUSH_GLOBAL_CONFIG/crushrc" <<"CONFIG"
+option default-providers false
+option provider-auto-update false
+option metrics false
+provider add sandbox --type completions --base-url "$DEVVM_GATEWAY" --api-key "$DEVVM_TOKEN"
+model add "sandbox/$DEVVM_MODEL"
+model large "sandbox/$DEVVM_MODEL"
+model small "sandbox/$DEVVM_MODEL"
+CONFIG
+				printf "Gateway HTTPS base URL: "
+				read -r DEVVM_GATEWAY
+				case $DEVVM_GATEWAY in https://?*) ;; *) exit 1;; esac
+				printf "Gateway model ID: "
+				read -r DEVVM_MODEL
+				printf "Scoped gateway token: "
+				trap "stty echo" EXIT
+				stty -echo
+				read -r DEVVM_TOKEN
+				stty echo
+				trap - EXIT
+				printf "\\n"
+				[ -n "$DEVVM_TOKEN" ] && [ -n "$DEVVM_MODEL" ] || exit 1
+				export DEVVM_GATEWAY DEVVM_MODEL DEVVM_TOKEN
+				cd project && exec crush --normal'
 		fi;;
 	diff|export)
 		revision=$(cat "$dir/revision")

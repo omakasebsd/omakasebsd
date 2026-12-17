@@ -2,11 +2,22 @@
 
 set -eu
 cd "$(dirname "$0")/.."
-devvm=$PWD/site/usr/local/bin/devvm
 sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
 export HOME=$sandbox PATH=$sandbox:$PATH
-mkdir "$HOME/.devvm" "$HOME/guest"
+mkdir "$HOME/.devvm" "$HOME/guest" "$HOME/bin" "$HOME/libexec"
+devvm=$HOME/bin/devvm
+cp site/usr/local/bin/devvm "$devvm"
+cat >"$HOME/libexec/devvm-pf" <<'EOF'
+#!/bin/sh
+[ "$2" = "$(cat "$HOME/policy")" ] || exit 1
+case $1 in
+check) exit 0;;
+start) shift 2; exec "$@";;
+*) exit 1;;
+esac
+EOF
+chmod +x "$HOME/libexec/devvm-pf"
 touch "$HOME/.devvm/id_ed25519"
 cat >"$HOME/doas" <<'EOF'
 #!/bin/sh
@@ -26,24 +37,58 @@ cd "$HOME/guest"
 while [ $# -gt 2 ]; do shift; done
 [ "$1" = dev@100.64.7.3 ] || exit 1
 case $2 in
-*'exec crush') test -d project/.git;;
+*'exec crush --normal')
+	test -d project/.git
+	printf '%s\n' https://127.0.0.1 example temporary | /bin/sh -c "$2";;
 *) /bin/sh -c "$2";;
 esac
 EOF
-chmod +x "$HOME/doas" "$HOME/ssh"
+cat >"$HOME/crush" <<'EOF'
+#!/bin/sh
+set -eu
+[ "$1" = --normal ]
+if [ -n "${DEVVM_TOKEN-}" ]; then
+	[ "$DEVVM_TOKEN" = temporary ]
+	[ "$DEVVM_MODEL" = example ]
+	config=$CRUSH_GLOBAL_CONFIG/crushrc
+	grep -Fq '$DEVVM_TOKEN' "$config"
+	if grep -q temporary "$config"; then exit 1; fi
+	echo gateway >"$HOME/launch"
+else
+	echo direct >"$HOME/launch"
+fi
+EOF
+printf '#!/bin/sh\nexit 0\n' >"$HOME/stty"
+chmod +x "$HOME/doas" "$HOME/ssh" "$HOME/crush" "$HOME/stty"
 touch "$HOME/status"
 vmctl create -s 8M "$HOME/base.qcow2"
 reject() {
 	if "$devvm" "$@"; then echo "unexpected success: $*" >&2; exit 1; fi
 }
 reject create ../bad
-"$devvm" create demo "$HOME/base.qcow2"
+cp "$HOME/base.qcow2" "$HOME/.devvm/openbsd-base.qcow2"
+"$devvm" create demo
 reject create demo "$HOME/base.qcow2"
 reject destroy demo
+echo unconfigured >"$HOME/policy"
+reject start demo
+test ! -s "$HOME/status"
+echo direct >"$HOME/policy"
+reject start demo
+"$devvm" start demo --direct
+"$devvm" crush demo
+test "$(cat "$HOME/launch")" = direct
+"$devvm" stop demo
+echo gateway >"$HOME/policy"
+reject start demo --direct
+reject start demo
+"$devvm" reset demo --discard
 "$devvm" start demo
 reject reset demo --discard
 reject destroy demo --discard
 "$devvm" crush demo
+test "$(cat "$HOME/launch")" = gateway
+test "$(git rev-list --count HEAD)" = "$(git -C "$HOME/guest/project" rev-list --count HEAD)"
 printf 'new file\n' >"$HOME/guest/project/devvm-fixture"
 "$devvm" crush demo
 "$devvm" diff demo | grep devvm-fixture

@@ -75,7 +75,8 @@ FWMB=$(( ($(for _f in $_fw; do gzip -dc "$_f"; done | wc -c) / 1048576 + 11) * 1
 echo "$BUNDLED_PACKAGES_DESKTOP" >"$STAGE/packages/install-desktop"
 echo "$BUNDLED_PACKAGES_SERVER" >"$STAGE/packages/install-server"
 cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
-cp "$ROOT/site/usr/local/bin/devvm" "$STAGE/packages"
+cp "$ROOT/site/usr/local/bin/devvm" "$ROOT/site/usr/local/libexec/devvm-build" \
+    "$ROOT/site/usr/local/libexec/devvm-pf" "$STAGE/packages"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 # shellcheck disable=SC2086
 cp $_fw "$STAGE/firmware"
