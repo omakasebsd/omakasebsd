@@ -556,8 +556,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the files the bundle reads; the build runs esbuild offline. A patch
   sets OmakaseBSD's defaults: confidential requests on, `api.venice.ai`
   the only trusted provider host, the provers in
-  `libexec/routstr` (security/routstr-confidential-provers), no update
-  checks. No node is named: nodes come from Nostr announcements and
+  `libexec/routstr` (security/routstr-confidential-provers, a run
+  dependency), no update checks. No node is named: nodes come from Nostr announcements and
   reviews. The `routstrd` command runs node with umask 077, so
   `~/.routstrd` is private to the user. It runs per user, without an rc
   script.

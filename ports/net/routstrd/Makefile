@@ -7,6 +7,7 @@ V =			0.6.2
 ROUTSTRD_COMMIT =	c3479785f87427af5baf74f4869ad37a9c7cb015
 DIST_TUPLE =		github jooray routstrd ${ROUTSTRD_COMMIT} .
 PKGNAME =		routstrd-${V}
+REVISION =		0
 
 # The npm dependencies that the bundle reads, and the build of
 # jooray/routstr-sdk (branch confidential-2pc) it needs, made by
@@ -29,9 +30,10 @@ PKG_ARCH =		*
 
 BUILD_DEPENDS =		devel/esbuild
 # node:sqlite, without a flag, is in Node 22.13 and later.
-# The confidential mode also needs cu-prover and cu-2pc from
-# security/routstr-confidential-provers, in ${LOCALBASE}/libexec/routstr.
-RUN_DEPENDS =		lang/node
+# The confidential mode, on by default, runs cu-prover and cu-2pc from
+# ${LOCALBASE}/libexec/routstr.
+RUN_DEPENDS =		lang/node \
+			security/routstr-confidential-provers
 
 NO_TEST =		Yes
 

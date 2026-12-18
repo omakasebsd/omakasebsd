@@ -34,11 +34,12 @@ Start and stop it with:
 It finds Routstr nodes through Nostr; "routstrd models" lists the
 models, "routstrd models -m <model>" the nodes and prices of one.
 
-Every user who can connect to 127.0.0.1 can use the API and the wallet
-of a running daemon, and only one daemon can listen on port 8008: on a
-machine with several users, give each a port of their own ("port" in
-~/.routstrd/config.json) and run it only where the other users are
-trusted.
+The daemon's management API (wallet, balance, clients, refunds) has no
+authentication on 127.0.0.1: every user and program that can connect to
+127.0.0.1 can use the API and spend the wallet of a running daemon. Only
+one daemon can listen on port 8008: on a machine with several users,
+give each a port of their own ("port" in ~/.routstrd/config.json) and
+run it only where the other users are trusted.
 
 Confidential requests
 =====================
@@ -54,15 +55,14 @@ config.json), with api.venice.ai as the only provider host it trusts.
 Nodes come from their Nostr announcements and reviews; none is named in
 the configuration.
 
-It needs cu-prover and cu-2pc, which the routstr-confidential-provers
-package installs in ${LOCALBASE}/libexec/routstr:
-
-    # pkg_add routstr-confidential-provers
+It runs cu-prover and cu-2pc, which the routstr-confidential-provers
+package, a dependency of this one, installs in ${LOCALBASE}/libexec/routstr.
 
 With the header, a request is confidential or refused, never sent in
 the clear. When no node offers the model confidentially, the answer is
 400 with error_type "no_confidential_provider" and nothing is sent:
 choose another model, or switch your agent to another provider.
+There is no automatic fallback to the plain path.
 Requests without the header use the plain Routstr path.
 
 ${TRUEPREFIX}/share/doc/routstrd/confidential-upstream.md describes the
