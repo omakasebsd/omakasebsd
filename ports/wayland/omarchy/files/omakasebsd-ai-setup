@@ -43,11 +43,13 @@ CRUSH_DEFAULT=$OMARCHY_PATH/default/agents/crush/crush.json
 HERMES_CONFIG=${HERMES_HOME:-$HOME/.hermes}/config.yaml
 HERMES_PYTHON=${LOCALBASE}/libexec/hermes-agent/venv/bin/python
 
-# Which of the models a node offers confidentially become the defaults
-# when they are offered: a capable one for the main work, a cheap one for
-# small tasks and the test. Otherwise the cheapest confidential model.
-PREFER_LARGE='["deepseek-v4-1-flash-1017-uncensored","kimi-k3-1-pro-highspeed","gemma-4-uncensored"]'
-PREFER_SMALL='["gemma-4-uncensored","deepseek-v4-1-flash-1017-uncensored"]'
+# The defaults, the first one a node offers for the mode: a capable model
+# for the main work, a cheap one for small tasks and the test. The newest
+# DeepSeek flash first; nodes spell its id with a dot or a dash. Where no
+# node offers it confidentially, the uncensored one. Otherwise the first
+# model listed.
+PREFER_LARGE='["deepseek-v4.1-flash-1214","deepseek-v4-1-flash-1214","deepseek-v4.1-flash-1017","deepseek-v4-1-flash-1017","deepseek-v4-1-flash-1017-uncensored","kimi-k3-1-pro-highspeed","gemma-4-uncensored"]'
+PREFER_SMALL='["deepseek-v4.1-flash-1214","deepseek-v4-1-flash-1214","glm-5.3-flash","gemma-4-uncensored","deepseek-v4-1-flash-1017-uncensored"]'
 
 tmp=
 cleanup() { [ -n "$tmp" ] && rm -rf "$tmp"; }
