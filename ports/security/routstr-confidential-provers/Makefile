@@ -44,6 +44,18 @@ WRKSRC =		${WRKDIST}/crypto
 MODCARGO_BUILD_ARGS =	-p zkbench --bin cu-prover -p twopc --bin cu-2pc
 MODCARGO_TEST_ARGS =	-p zkbench -p twopc
 
+# On arm64 the AES, PMULL and SHA-2 instructions are used only where
+# cpufeatures detects them when the program runs, and it knows how to do
+# that on Linux and Apple systems only, so on OpenBSD the provers ran on
+# the portable code, at half the speed. patches/ teach both versions of
+# cpufeatures to read the CPU's ID_AA64ISAR0 register from sysctl
+# machdep.id_aa64isar0, for upstream too. Compiling with
+# -C target-feature=+aes,+sha2 instead would stop the programs on arm64
+# CPUs without these instructions. amd64 detects them with CPUID as it is.
+# The aes 0.8 crate, which the provers use besides mpz2's aes 0.9, has its
+# ARMv8 code (with the same detection) only with the aes_armv8 cfg.
+MODCARGO_RUSTFLAGS +=	--cfg aes_armv8
+
 # --version prints the commit, which build.rs takes from git otherwise
 MAKE_ENV +=		CU_BUILD_COMMIT=${COMMIT:C/^(.{12}).*/\1/}
 

@@ -521,8 +521,24 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   sidecar's commit, as the package readme says. mpz2, the MPC library,
   is a fork taken from git; it comes as a distfile in `modcargo-git/`,
   beside the `crypto/` workspace because it is a workspace of its own.
-  Not built yet: the first arm64 build was cut off when the build VM
-  stopped answering. amd64 is untested.
+  On arm64 the AES, PMULL and SHA-2 instructions are found at run time
+  only on Linux and Apple systems; two patches teach the vendored
+  cpufeatures crates to read `machdep.id_aa64isar0` on OpenBSD, and
+  `--cfg aes_armv8` gives the aes 0.8 crate its ARMv8 code. That halves
+  the time, as compiling with `+aes,+sha2` would, without stopping the
+  programs on arm64 CPUs that lack the instructions. Carry-less
+  multiplication in mpz2 stays portable on arm64 (its PMULL code needs a
+  nightly compiler). Built and packaged on OpenBSD 8.0/arm64 (in the VM
+  on an M-series Mac, 4 jobs: about 4.5 minutes; package 3.8 MB);
+  `port-lib-depends-check` is clean. Offline benchmarks, which contact
+  no node: `cu-prover --bench` proves each of the three statements in
+  0.7 to 1.1 s on a local link (2.1 to 2.4 s without the patches), and
+  twopc's `bench` example runs a cold 2PC session, both sides in one
+  process, in about 3.1 s on a local link (7 s without) and 6.9 s on a
+  40 ms, 7/50 Mbit/s link, of which 5.5 s is preprocessing that a
+  pre-warmed connection does before the request. Not tried against a
+  node. amd64 is untested; there cpufeatures detects AES-NI and PCLMULQDQ
+  with CPUID, so no instruction is assumed.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to

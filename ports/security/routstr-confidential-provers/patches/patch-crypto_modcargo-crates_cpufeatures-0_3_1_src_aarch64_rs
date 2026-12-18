@@ -1,0 +1,80 @@
+Index: crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs
+--- crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs.orig
++++ crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs
+@@ -172,8 +172,75 @@ pub unsafe fn sysctlbyname(name: &[u8])
+     value != 0
+ }
+ 
++// OpenBSD runtime detection of target CPU features. The kernel exports the
++// ID_AA64ISAR0_EL1 register as sysctl machdep.id_aa64isar0; its fields say
++// which instructions the CPU has (AES and PMULL, SHA-2, SHA-3, SM3 and SM4).
++#[cfg(target_os = "openbsd")]
++#[macro_export]
++#[doc(hidden)]
++macro_rules! __detect_target_features {
++    ($($tf:tt),+) => {{
++        let isar0 = $crate::aarch64::openbsd_isar0();
++        $($crate::check!(isar0, $tf) & )+ true
++    }};
++}
++
++/// OpenBSD helper: reads `machdep.id_aa64isar0` (`CTL_MACHDEP`,
++/// `CPU_ID_AA64ISAR0`), or 0, which means no feature, if that fails.
++#[cfg(target_os = "openbsd")]
++pub fn openbsd_isar0() -> u64 {
++    unsafe extern "C" {
++        fn sysctl(
++            name: *const i32,
++            namelen: u32,
++            oldp: *mut core::ffi::c_void,
++            oldlenp: *mut usize,
++            newp: *mut core::ffi::c_void,
++            newlen: usize,
++        ) -> i32;
++    }
++    let mib: [i32; 2] = [7, 2];
++    let mut value: u64 = 0;
++    let mut size: usize = 8;
++    let rc = unsafe {
++        sysctl(
++            mib.as_ptr(),
++            2,
++            (&raw mut value).cast::<core::ffi::c_void>(),
++            &raw mut size,
++            core::ptr::null_mut(),
++            0,
++        )
++    };
++    if rc == 0 && size == 8 { value } else { 0 }
++}
++
++// OpenBSD `check!` macro: the LLVM target features in terms of the fields
++// of ID_AA64ISAR0_EL1, as the Linux mapping above (`aes` implies PMULL,
++// `sha3` implies SHA-512). DIT is in another register: not detected.
++#[cfg(target_os = "openbsd")]
++#[macro_export]
++#[doc(hidden)]
++macro_rules! check {
++    ($isar0:expr, "aes") => {
++        ((($isar0 >> 4) & 0xf) >= 2)
++    };
++    ($isar0:expr, "dit") => {
++        false
++    };
++    ($isar0:expr, "sha2") => {
++        ((($isar0 >> 12) & 0xf) >= 1)
++    };
++    ($isar0:expr, "sha3") => {
++        ((($isar0 >> 32) & 0xf) >= 1 && (($isar0 >> 12) & 0xf) >= 2)
++    };
++    ($isar0:expr, "sm4") => {
++        ((($isar0 >> 36) & 0xf) >= 1 && (($isar0 >> 40) & 0xf) >= 1)
++    };
++}
++
+ // On other targets, runtime CPU feature detection is unavailable
+-#[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android",)))]
++#[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android", target_os = "openbsd")))]
+ #[macro_export]
+ #[doc(hidden)]
+ macro_rules! __detect_target_features {
