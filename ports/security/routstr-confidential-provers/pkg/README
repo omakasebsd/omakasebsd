@@ -1,0 +1,43 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+routstrd runs the two helpers for confidential requests:
+
+    ${TRUEPREFIX}/libexec/routstr/cu-prover
+    ${TRUEPREFIX}/libexec/routstr/cu-2pc
+
+cu-2pc is found next to cu-prover. To check what is installed:
+
+    $ ${TRUEPREFIX}/libexec/routstr/cu-prover --version
+    $ ${TRUEPREFIX}/libexec/routstr/cu-2pc --version
+
+Each prints the commit of routstr-confidential it was built from,
+protocol 3, and the version of its channel (cu-2pc: the 2PC tag
+split-public-3). This package is built from commit 1318fbb, the commit
+the nodes' cu-sidecar runs as of 2026-12-08.
+
+Versions must match the node
+============================
+
+The helpers speak to the node's cu-sidecar, and both sides must speak
+the same 2PC and proof-channel versions. A node whose sidecar is newer
+or older refuses the connection at its first bytes, and the request
+fails with twopc_version_mismatch (or node_protocol_outdated for a node
+that still speaks protocol 2). Updating this package is then the fix,
+not a retry.
+
+For packagers: moving to a new commit
+=====================================
+
+1. Take the commit that the nodes' cu-sidecar is built from (routstr-
+   confidential's AGENTS.md, "deployed"; or cu-sidecar --version on a
+   node). It must be pushed to github.com/jooray/routstr-confidential.
+2. Set COMMIT and the date in V in the port's Makefile.
+3. If crypto/zkbench/Cargo.toml or crypto/twopc/Cargo.toml name another
+   mpz2 rev, set MPZ2_COMMIT to it.
+4. Regenerate crates.inc from crypto/Cargo.lock (make modcargo-gen-crates
+   after extract), then make makesum, and make update-patches after
+   pointing the mpz2 entries at modcargo-git/ again.
+5. Build, then compare cu-2pc --version with the sidecar's: protocol=3
+   and the same twopc tag and proof_channel.

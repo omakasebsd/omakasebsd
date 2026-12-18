@@ -4,7 +4,8 @@ OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
 Zakura Zcash node, the Zingod indexer for light wallets, Hermes Agent and its
-prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
+prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr and the
+client helpers of routstr's confidential requests.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -38,6 +39,7 @@ prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
 | `net/flare-messenger` | 0.23.1 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
+| `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
@@ -509,6 +511,18 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Learn > Herdr and Super+Ctrl+K show the terminal program's keybindings.
   Opening Herdr or asking for its keybindings installs it on first use.
   The separate Herdr Desktop app has Linux binaries only and stays out.
+- `security/routstr-confidential-provers` builds `cu-prover` and `cu-2pc`
+  from jooray/routstr-confidential at commit 1318fbb (2026-12-08), the
+  commit the nodes' `cu-sidecar` runs: protocol 3, 2PC `split-public-3`.
+  They go to `libexec/routstr/`, where routstrd looks for them. The
+  provers must speak the sidecar's version, or every request fails with
+  `twopc_version_mismatch`; when the nodes move, set `COMMIT` (and
+  `MPZ2_COMMIT` if the Cargo.toml files name another mpz2 rev) to the
+  sidecar's commit, as the package readme says. mpz2, the MPC library,
+  is a fork taken from git; it comes as a distfile in `modcargo-git/`,
+  beside the `crypto/` workspace because it is a workspace of its own.
+  Not built yet: the first arm64 build was cut off when the build VM
+  stopped answering. amd64 is untested.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to

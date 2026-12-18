@@ -58,7 +58,8 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     sysutils/omakase-update
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent devel/hermes-firewall
-    www/forgejo devel/biome net/flare-messenger"
+    www/forgejo devel/biome net/flare-messenger
+    security/routstr-confidential-provers"
 if [ "$OPENBSD_ARCH" = amd64 ]; then
 	PORTS="$PORTS net/signal-cli sysutils/herdr"
 fi
