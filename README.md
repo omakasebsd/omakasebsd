@@ -9,6 +9,8 @@ built to be a good home for AI coding agents. First target: amd64.
 
 Website: [omakasebsd.org](https://omakasebsd.org) (source in [`web/`](web/)).
 
+[Installing an OmakaseBSD server on DigitalOcean](DIGITALOCEAN.md)
+
 ## Scope and versions
 
 The whole distribution is the product. The installer is only the first step:
