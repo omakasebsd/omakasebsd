@@ -1,0 +1,10 @@
+routstrd is the client daemon of Routstr, a market of AI inference
+nodes paid per request with Cashu ecash. It finds nodes through Nostr,
+keeps a Cashu wallet that is topped up over Lightning or with a Cashu
+token, and serves an OpenAI-compatible API on 127.0.0.1:8008 for local
+agents and tools.
+
+This build includes the routstr-confidential client (protocol v3): a
+request sent with the header "x-routstr-verify: confidential" is
+encrypted end to end to the provider, so the node that relays and bills
+it sees neither the prompt nor the answer. It runs on Node.js.

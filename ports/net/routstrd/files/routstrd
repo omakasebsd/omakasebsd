@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# routstrd runs on Node.js from one bundled file. `routstrd start` and
+# `onboard` start the daemon with the same node and file, and it inherits
+# what is set here.
+#
+# - umask 077: the state in ~/.routstrd (the Cashu wallet among it, which
+#   is bearer money) is private to the user, 0700 directories and 0600
+#   files.
+# - The confidential mode's provers come from routstr-confidential-provers
+#   under ${LOCALBASE}/libexec/routstr; confidentialUpstream.prover_path in
+#   the config, or these variables set before, take precedence.
+# - node:sqlite still prints an ExperimentalWarning on Node 24.
+
+umask 077
+
+: "${CU_PROVER_BIN:=${LOCALBASE}/libexec/routstr/cu-prover}"
+: "${CU_2PC_BIN:=${LOCALBASE}/libexec/routstr/cu-2pc}"
+export CU_PROVER_BIN CU_2PC_BIN
+
+NODE_OPTIONS="--disable-warning=ExperimentalWarning${NODE_OPTIONS:+ $NODE_OPTIONS}"
+export NODE_OPTIONS
+
+exec ${LOCALBASE}/bin/node ${TRUEPREFIX}/libexec/routstrd/routstrd.mjs "$@"

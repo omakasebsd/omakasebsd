@@ -59,7 +59,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent devel/hermes-firewall
     www/forgejo devel/biome net/flare-messenger
-    security/routstr-confidential-provers"
+    security/routstr-confidential-provers net/routstrd"
 if [ "$OPENBSD_ARCH" = amd64 ]; then
 	PORTS="$PORTS net/signal-cli sysutils/herdr"
 fi
@@ -76,7 +76,7 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
     qt6-qtwayland vulkan-headers xdg-utils firefox rust cargo-generate-vendor
-    protobuf zstd
+    protobuf zstd esbuild node
     py3-Pillow py3-aiohttp py3-certifi py3-croniter py3-cryptography
     py3-defusedxml py3-dotenv py3-fastapi py3-httptools py3-httpx py3-jinja2
     py3-jsonschema py3-jwt py3-markdown py3-mutagen py3-openai py3-packaging

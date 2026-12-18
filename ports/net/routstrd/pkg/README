@@ -1,0 +1,77 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+routstrd runs as your own user, not as a system service. Its state,
+the Cashu wallet among it, is in ~/.routstrd; the routstrd command
+keeps it private to you (directories 0700, files 0600).
+
+Setting up
+==========
+
+    $ routstrd onboard --skip-integration
+
+creates ~/.routstrd, a Nostr identity and the wallet, prints the
+wallet's seed phrase (it stays readable in ~/.routstrd/wallet/config.json)
+and starts the daemon in the background. Top up with Lightning or a
+Cashu token:
+
+    $ routstrd receive 2100            # a Lightning invoice for 2100 sats, with a QR code
+    $ routstrd receive cashuB...       # a Cashu token
+    $ routstrd balance
+
+The wallet is bearer money kept in plain text: anyone who can read
+~/.routstrd can spend it, and a lost home directory without the seed
+phrase loses it. Keep only small amounts in it.
+
+The daemon serves an OpenAI-compatible API on http://127.0.0.1:8008/v1.
+Start and stop it with:
+
+    $ routstrd start
+    $ routstrd stop
+    $ routstrd status
+
+It finds Routstr nodes through Nostr; "routstrd models" lists the
+models, "routstrd models -m <model>" the nodes and prices of one.
+
+Every user who can connect to 127.0.0.1 can use the API and the wallet
+of a running daemon, and only one daemon can listen on port 8008: on a
+machine with several users, give each a port of their own ("port" in
+~/.routstrd/config.json) and run it only where the other users are
+trusted.
+
+Confidential requests
+=====================
+
+A request with the header
+
+    x-routstr-verify: confidential
+
+is encrypted from routstrd to the provider: the node that relays and
+bills it sees neither the prompt nor the answer. This package turns it
+on in the default configuration ("confidentialUpstream" in
+config.json), with api.venice.ai as the only provider host it trusts.
+Nodes come from their Nostr announcements and reviews; none is named in
+the configuration.
+
+It needs cu-prover and cu-2pc, which the routstr-confidential-provers
+package installs in ${LOCALBASE}/libexec/routstr:
+
+    # pkg_add routstr-confidential-provers
+
+With the header, a request is confidential or refused, never sent in
+the clear. When no node offers the model confidentially, the answer is
+400 with error_type "no_confidential_provider" and nothing is sent:
+choose another model, or switch your agent to another provider.
+Requests without the header use the plain Routstr path.
+
+${TRUEPREFIX}/share/doc/routstrd/confidential-upstream.md describes the
+settings.
+
+Updates
+=======
+
+pkg_add -u updates routstrd; "routstrd update", which installs with
+Bun, does not apply to this package. Restart the daemon afterwards:
+
+    $ routstrd stop && routstrd start

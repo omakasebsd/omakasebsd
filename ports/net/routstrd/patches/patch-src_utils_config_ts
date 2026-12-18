@@ -1,0 +1,25 @@
+OmakaseBSD defaults: confidential requests on, trusted provider host
+api.venice.ai, the provers of routstr-confidential-provers, and no
+update checks (pkg_add -u updates routstrd).
+
+Index: src/utils/config.ts
+--- src/utils/config.ts.orig
++++ src/utils/config.ts
+@@ -317,7 +317,16 @@
+   mode: "apikeys",
+   autoModelPath: true,
+   configVersion: CONFIG_VERSION,
+-  updateCheck: true,
++  // OmakaseBSD: pkg_add -u updates routstrd.
++  updateCheck: false,
+   maxTokens: 64000,
+   maxRequestBytes: DEFAULT_MAX_REQUEST_BYTES,
++  // OmakaseBSD: confidential requests on, with Venice as the only trusted
++  // provider host. Nodes come from Nostr announcements and reviews, never
++  // from a name here. The provers are those of routstr-confidential-provers.
++  confidentialUpstream: {
++    enabled: true,
++    trusted_hosts: ["api.venice.ai"],
++    prover_path: "@LOCALBASE@/libexec/routstr/cu-prover",
++  },
+ };

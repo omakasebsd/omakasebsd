@@ -5,7 +5,7 @@ or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
 Zakura Zcash node, the Zingod indexer for light wallets, Hermes Agent and its
 prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr and the
-client helpers of routstr's confidential requests.
+Routstr client with the helpers of its confidential requests.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -40,6 +40,7 @@ client helpers of routstr's confidential requests.
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
+| `net/routstrd` | 0.6.2 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
@@ -539,6 +540,27 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   pre-warmed connection does before the request. Not tried against a
   node. amd64 is untested; there cpufeatures detects AES-NI and PCLMULQDQ
   with CPUID, so no instruction is assumed.
+- `net/routstrd` is routstrd, the client daemon of Routstr, with the
+  routstr-confidential client (protocol v3): jooray/routstrd, branch
+  `confidential-upstream-node`, which is the owner's
+  `confidential-upstream` with two commits on top. The first makes
+  routstrd run on Node.js as well as Bun, which does not run on OpenBSD:
+  Bun's `bun:sqlite` is mapped to a small wrapper over `node:sqlite`, and
+  esbuild bundles the program into one file, so no native module is
+  needed and the package is architecture independent. The same change on
+  Routstr's `main` is the branch `node-runtime`, for upstream. The second
+  adds to the 400 `no_confidential_provider` error that nothing was sent
+  and that the user can switch model or provider. The npm dependencies
+  and the build of jooray/routstr-sdk (branch `confidential-2pc`) come as
+  one distfile, made by `files/make-vendor.sh` from `bun.lock`, with only
+  the files the bundle reads; the build runs esbuild offline. A patch
+  sets OmakaseBSD's defaults: confidential requests on, `api.venice.ai`
+  the only trusted provider host, the provers in
+  `libexec/routstr` (security/routstr-confidential-provers), no update
+  checks. No node is named: nodes come from Nostr announcements and
+  reviews. The `routstrd` command runs node with umask 077, so
+  `~/.routstrd` is private to the user. It runs per user, without an rc
+  script.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to

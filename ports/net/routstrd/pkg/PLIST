@@ -1,0 +1,11 @@
+bin/routstrd
+libexec/routstrd/
+libexec/routstrd/routstrd.mjs
+share/doc/pkg-readmes/${PKGSTEM}
+share/doc/routstrd/
+share/doc/routstrd/ENCLAVA-VERIFIER-LICENSE
+share/doc/routstrd/ENCLAVA-VERIFIER-THIRD-PARTY-NOTICES.txt
+share/doc/routstrd/README.md
+share/doc/routstrd/SECURITY.md
+share/doc/routstrd/THIRD-PARTY-LICENSES
+share/doc/routstrd/confidential-upstream.md
