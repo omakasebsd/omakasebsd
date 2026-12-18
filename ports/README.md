@@ -561,6 +561,16 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   reviews. The `routstrd` command runs node with umask 077, so
   `~/.routstrd` is private to the user. It runs per user, without an rc
   script.
+  It builds, packages and installs on arm64 (Node 24.21, esbuild 0.28.2).
+  With the installed package, in a temporary home: `onboard` creates the
+  wallet and starts the daemon, `~/.routstrd` is 0700 with 0600 files,
+  `models` lists the models found through Nostr, `/v1/models` answers,
+  `clients add` makes an API key, `wallet receive bolt11` prints an
+  invoice with its QR code (not paid), and a confidential request for a
+  model no node serves confidentially gets the 400
+  `no_confidential_provider` with the new text. With an empty wallet every
+  inference request stops at 402 before routing, so no inference was
+  tested. Not built or run on amd64.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to

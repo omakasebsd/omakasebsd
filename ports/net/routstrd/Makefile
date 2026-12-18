@@ -1,4 +1,4 @@
-COMMENT =		Routstr client: pay-per-request AI over Cashu, local OpenAI API
+COMMENT =		Routstr client: pay-per-request AI paid with Cashu
 
 # routstrd with the routstr-confidential client (protocol v3), on Node.js:
 # jooray/routstrd, branch confidential-upstream-node, which is
