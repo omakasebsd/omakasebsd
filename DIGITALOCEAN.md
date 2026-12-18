@@ -208,9 +208,6 @@ networking and SSH are configured.
 
 ### Identify the server disk
 
-The first command shows only disk messages from the latest boot because
-`dmesg` can retain messages from earlier boots.
-
 In the OpenBSD shell, run:
 
 ```sh
