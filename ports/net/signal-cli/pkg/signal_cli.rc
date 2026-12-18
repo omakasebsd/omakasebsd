@@ -1,0 +1,30 @@
+#!/bin/ksh
+
+config_dir="${LOCALSTATEDIR}/signal-cli"
+daemon="${TRUEPREFIX}/bin/signal-cli --config ${config_dir} daemon"
+daemon_flags="--http 127.0.0.1:8080 --no-receive-stdout"
+daemon_user="_signal"
+daemon_logger="daemon.info"
+
+. /etc/rc.d/rc.subr
+
+pexp="${JAVA_HOME}/bin/java .* org.asamk.signal.Main ${pexp#* }"
+rc_bg=YES
+rc_reload=NO
+
+rc_pre() {
+	case " ${daemon_flags} " in
+	*" --http 127.0.0.1:8080 "*)
+		nc -z -w 1 127.0.0.1 8080 && return 1
+		wait_http=YES
+		;;
+	esac
+	return 0
+}
+
+rc_check() {
+	pgrep -T "${daemon_rtable}" -q -xf "${pexp}" || return 1
+	[[ ${wait_http} != YES ]] || nc -z -w 1 127.0.0.1 8080
+}
+
+rc_cmd $1

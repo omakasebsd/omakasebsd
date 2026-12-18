@@ -6,3 +6,5 @@
 990 _zakura		_zakura		net/zakura
 989 _zingod		_zingod		net/zingod
 988 _forgejo		_forgejo	www/forgejo
+987 _hermes		_hermes		devel/hermes-agent
+986 _signal		_signal		net/signal-cli

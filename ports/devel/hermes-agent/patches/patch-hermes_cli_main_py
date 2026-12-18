@@ -1,0 +1,11 @@
+Index: hermes_cli/main.py
+--- hermes_cli/main.py.orig
++++ hermes_cli/main.py
+@@ -3156,5 +3156,6 @@ def _default_to_chat(args) -> None:
+ def main():
+     """Main entry point for hermes CLI."""
+-    _set_process_title()
++    if not (_argv_is_gateway_run(sys.argv[1:]) and "--external-supervisor" in sys.argv):
++        _set_process_title()
+     _warn_if_unsupervised_pid1()
+     _advertise_agent_env()

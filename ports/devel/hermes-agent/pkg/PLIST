@@ -1,3 +1,6 @@
+@newgroup _hermes:987
+@newuser _hermes:987:987::Hermes Agent:${LOCALSTATEDIR}/hermes:/sbin/nologin
+@rcscript ${RCDIR}/hermes
 bin/hermes
 libexec/hermes-agent/
 libexec/hermes-agent/LICENSE
@@ -15675,3 +15678,8 @@ libexec/hermes-agent/venv/lib/python${MODPY_VERSION}/
 libexec/hermes-agent/venv/lib/python${MODPY_VERSION}/site-packages/
 libexec/hermes-agent/venv/lib/python${MODPY_VERSION}/site-packages/hermes-agent.pth
 libexec/hermes-agent/venv/pyvenv.cfg
+share/doc/pkg-readmes/${PKGSTEM}
+@owner _hermes
+@group _hermes
+@mode 0700
+@sample ${LOCALSTATEDIR}/hermes/

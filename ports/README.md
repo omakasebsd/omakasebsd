@@ -387,9 +387,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   (Hermes guards the prefix of its interpreter against deletion; in its
   own venv that is not all of `/usr/local`). The modules come from the
   ports tree of 8.0, Python 3.14 included; Hermes' own installs of missing
-  ones are switched off. Two patches: the gateway, which every chat runs
-  through, is started unmanaged on OpenBSD, as on Termux, instead of
-  refusing the platform; and `hermes plugins enable` and `disable` write
+  ones are switched off. Interactive chats start an unmanaged gateway
+  as on Termux. The optional `hermes` service runs a separate gateway as
+  `_hermes` in `/var/hermes` and preserves its command line so rc.d(8)
+  can identify it. `hermes plugins enable` and `disable` write
   only `plugins.enabled` and `plugins.disabled` in config.yaml (with
   `HERMES_EXTERNAL_DEPENDENCIES`, which the `hermes` command sets),
   instead of syncing an environment of Hermes' own through its package
@@ -443,7 +444,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   When updating, match the libsignal version to the client JAR and the
   BoringSSL revision to the submodule in Signal's fork of `boring`.
   `scripts/ports.sh make net/signal-cli test` lists accounts in an isolated
-  configuration directory without linking a phone.
+  configuration directory without linking a phone. The `signal_cli`
+  service runs as `_signal` in `/var/signal-cli`. Its unauthenticated
+  loopback API is accessible to every local user. On a trusted machine,
+  follow the signal-cli and hermes-agent package readmes in that order
+  to use Hermes from Signal.
 - `sysutils/herdr` is Herdr 0.9.5, the terminal workspace manager for
   coding agents (Rust, Apache-2.0, 294 crates), which OpenBSD 8.0 has
   neither a package nor a port of. Herdr builds its terminal emulation,

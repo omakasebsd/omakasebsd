@@ -1,3 +1,6 @@
+@newgroup _signal:986
+@newuser _signal:986:986::Signal CLI:${LOCALSTATEDIR}/signal-cli:/sbin/nologin
+@rcscript ${RCDIR}/signal_cli
 bin/signal-cli
 lib/signal-cli/
 lib/signal-cli/HikariCP-7.1.0.jar
@@ -82,3 +85,8 @@ lib/signal-cli/wire-runtime-jvm-6.0.0-alpha02.jar
 @man man/man1/signal-cli.1
 @man man/man5/signal-cli-dbus.5
 @man man/man5/signal-cli-jsonrpc.5
+share/doc/pkg-readmes/${PKGSTEM}
+@owner _signal
+@group _signal
+@mode 0700
+@sample ${LOCALSTATEDIR}/signal-cli/
