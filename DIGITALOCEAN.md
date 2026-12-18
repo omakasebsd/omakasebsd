@@ -208,10 +208,13 @@ networking and SSH are configured.
 
 ### Identify the server disk
 
+The first command shows only disk messages from the latest boot because
+`dmesg` can retain messages from earlier boots.
+
 In the OpenBSD shell, run:
 
 ```sh
-dmesg | grep '^sd'
+dmesg | sed -n '/^OpenBSD/h; /^sd/H; $ { x; /^OpenBSD/p; }'
 ```
 
 ```sh
@@ -274,7 +277,7 @@ At the installer prompt, choose `S` again.
 Run:
 
 ```sh
-dmesg | grep '^sd'
+dmesg | sed -n '/^OpenBSD/h; /^sd/H; $ { x; /^OpenBSD/p; }'
 ```
 
 ```sh
@@ -468,7 +471,7 @@ At the OpenBSD installer prompt, choose `S` to open a shell.
 Check the disks again:
 
 ```sh
-dmesg | grep '^sd'
+dmesg | sed -n '/^OpenBSD/h; /^sd/H; $ { x; /^OpenBSD/p; }'
 ```
 
 ```sh
@@ -688,7 +691,7 @@ At the installer menu, choose `S` to open a shell.
 Run:
 
 ```sh
-dmesg | grep '^sd'
+dmesg | sed -n '/^OpenBSD/h; /^sd/H; $ { x; /^OpenBSD/p; }'
 ```
 
 ```sh
