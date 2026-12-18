@@ -121,14 +121,18 @@ client_key() {
 	echo "$key"
 }
 
-# The models, as routstrd lists them on /v1/models, into $tmp/models.json:
-# those that answer in text, the confidential ones marked.
+# The models into $tmp/models.json: those that answer in text only, the
+# confidential ones marked. Every model the nodes serve, from routstrd's
+# full catalog; /v1/models has only its curated list of a few dozen.
+# Venice's e2ee-* models are left out: they take no tool calls, and the
+# agents work through tools.
 fetch_models() {
 	tmpdir
-	api /v1/models >"$tmp/models.raw" ||
+	api '/models?all=true' >"$tmp/models.raw" ||
 	    die "routstrd lists no models; is the network up?"
-	jq '{data: [.data[]? | select(.enabled != false and
-	    ((.architecture.output_modalities // ["text"]) | index("image") | not))]}' \
+	jq '{data: [(.output.models // .data)[]? | select(.enabled != false and
+	    (.id | startswith("e2ee-") | not) and
+	    ((.architecture.output_modalities // ["text"]) == ["text"]))]}' \
 	    "$tmp/models.raw" >"$tmp/models.json" || die "cannot read the models"
 	[ "$(jq '.data | length' "$tmp/models.json")" -gt 0 ] ||
 	    die "routstrd found no models yet; try again in a minute"
