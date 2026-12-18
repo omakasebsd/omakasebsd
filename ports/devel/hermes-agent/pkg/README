@@ -1,0 +1,32 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The hermes service runs the messaging gateway as _hermes. Its settings,
+credentials and sessions live in ${LOCALSTATEDIR}/hermes/.hermes, separate from
+interactive users. Configure it as that user, not as root:
+
+	# su -l -s /bin/sh _hermes -c 'hermes setup model'
+
+Using Signal
+============
+
+Install signal-cli and follow ${LOCALBASE}/share/doc/pkg-readmes/signal-cli
+to link the phone and start signal_cli first. Its loopback API is open
+to all local users. Only use it on a trusted machine.
+
+	# su -l -s /bin/sh _hermes -c 'hermes gateway setup'
+
+Choose Signal, accept http://127.0.0.1:8080 and enter the linked number
+including the country code and leading +. For Note to Self, accept that
+same number as the only allowed user and leave groups disabled. Allowed
+senders can ask Hermes to run commands as _hermes. Skip any offer to
+install or start a background service; use rcctl instead:
+
+	# rcctl enable hermes
+	# rcctl start hermes
+
+Send a message to Note to Self from the phone. For a separate bot
+account, allow your personal number instead and message the bot directly.
+Enable signal_cli before hermes so they start in that order at boot.
+After configuration changes use rcctl restart hermes.

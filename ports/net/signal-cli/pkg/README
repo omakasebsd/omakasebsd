@@ -1,0 +1,26 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The signal_cli service runs as _signal. Its account keys and messages
+are in ${LOCALSTATEDIR}/signal-cli, separate from interactive users' accounts.
+The HTTP API has no authentication. Anyone on this machine can use it
+as the linked account. Only enable it on a trusted host and keep it on
+loopback.
+
+With the service stopped, link one account from a terminal:
+
+	# su -l -s /bin/sh _signal -c \
+	    'signal-cli --config "$HOME" link -n OpenBSD'
+
+On the phone, open Signal's Linked Devices and scan the QR code. Then:
+
+	# rcctl enable signal_cli
+	# rcctl start signal_cli
+
+The daemon serves JSON-RPC and events on http://127.0.0.1:8080. It does
+not print incoming messages to syslog. Stop it before running other
+signal-cli commands against the same directory.
+
+For Hermes Agent, follow ${LOCALBASE}/share/doc/pkg-readmes/hermes-agent
+once signal_cli is running.

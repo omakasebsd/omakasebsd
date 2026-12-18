@@ -5,6 +5,7 @@ COMMENT =		command line and JSON-RPC client for Signal
 V =			0.14.11
 LIBSIGNAL_V =		0.108.8
 PKGNAME =		signal-cli-${V}
+REVISION =		0
 CATEGORIES =		net
 HOMEPAGE =		https://github.com/AsamK/signal-cli
 
