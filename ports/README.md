@@ -173,8 +173,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   coreutils. doas needs a terminal and Crush's bash tool has none: there
   doas stops at once with "a tty is required". The terminal tool runs it
   in a pseudo-terminal where the user types the password, which is the
-  approval of every root command; yolo mode refuses the listed commands
-  outright, through doas too. The terminal tool exists only in Crush's
+  approval of every root command. In yolo mode the terminal tool refuses
+  the listed commands outright, through doas too (checked against Crush
+  1.1.0's own code on arm64). The terminal tool exists only in Crush's
   interactive session: `crush run`, which `omarchy-agent` uses when it is
   given a prompt, cannot run anything as root.
 - Where the desktop speaks about itself it shows OmakaseBSD, not Omarchy.

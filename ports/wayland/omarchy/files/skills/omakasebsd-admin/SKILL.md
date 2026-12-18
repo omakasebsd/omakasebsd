@@ -47,8 +47,9 @@ Say what will change and how to undo it, then wait for a yes, before:
 - `reboot`, `shutdown`, `halt`, `zzz`, `ZZZ`.
 
 Never run `sysupgrade`: OmakaseBSD pins one OpenBSD release and moves to
-the next itself. Crush refuses the commands of the first and last items
-in yolo mode; the user turns yolo off with ctrl+y to be asked instead.
+the next itself. In yolo mode Crush refuses the disk, firewall, reboot
+and shutdown commands above and sysupgrade, with doas or without; the
+user turns yolo off with ctrl+y to be asked instead.
 
 ## Packages
 
