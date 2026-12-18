@@ -160,10 +160,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   zone, locale, users, doas, a Linux-to-OpenBSD map, and what to ask
   before doing). `libexec/omarchy/setup-agents` links them all into
   `~/.agents/skills`, where Crush reads them, and the other agents'
-  directories, with Omarchy's `omarchy-agent-skills-link`; it runs when a
-  user is set up and after every `omakase-update`. It also copies
-  `CRUSH.md` and `crush.json` into `~/.config/crush` unless the user has
-  them. `CRUSH.md` is short and always loaded: OpenBSD, not Linux; local
+  directories, with Omarchy's `omarchy-agent-skills-link`; it runs at
+  every login (`start-omarchy`; the first through `omarchy-setup-user`)
+  and after every `omakase-update`. It also copies `CRUSH.md` and
+  `crush.json` into `~/.config/crush` unless the user has a file of that
+  name; an existing `crush.json` is left as it is, without our settings. `CRUSH.md` is short and always loaded: OpenBSD, not Linux; local
   manuals first; root through doas in Crush's terminal tool; what to ask
   before. `crush.json` takes doas, pkg_add, pkg_delete, ifconfig, route
   and netstat off Crush's list of dangerous commands, adds bioctl,
@@ -173,7 +174,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   doas stops at once with "a tty is required". The terminal tool runs it
   in a pseudo-terminal where the user types the password, which is the
   approval of every root command; yolo mode refuses the listed commands
-  outright, through doas too.
+  outright, through doas too. The terminal tool exists only in Crush's
+  interactive session: `crush run`, which `omarchy-agent` uses when it is
+  given a prompt, cannot run anything as root.
 - Where the desktop speaks about itself it shows OmakaseBSD, not Omarchy.
   The fugu of our font `omakasebsd.ttf` (`artwork/`) is the bar's menu
   button (U+E900) and, larger (U+E903), is drawn on every theme's

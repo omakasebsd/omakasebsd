@@ -48,7 +48,7 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
    - `seatd` is enabled via `rcctl` and the user belongs to `_seatd`.
 
 5. **Coding agents (the `omarchy` package):**
-   - This skill and `omakasebsd-admin` are in `/usr/local/share/omarchy/default/agents/skills/`, beside Omarchy's own skills, which are patched for OpenBSD. `omarchy-agent-skills-link` links them into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` and the other agents' directories, when the user is set up and after each `omakase-update`.
+   - This skill and `omakasebsd-admin` are in `/usr/local/share/omarchy/default/agents/skills/`, beside Omarchy's own skills, which are patched for OpenBSD. `omarchy-agent-skills-link` links them into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` and the other agents' directories, at every login and after each `omakase-update`.
    - Crush is the default agent. Its global instructions are `~/.config/crush/CRUSH.md` and its settings `~/.config/crush/crush.json`, copied from `/usr/local/share/omarchy/default/agents/crush/` unless the user has their own.
 
 ---

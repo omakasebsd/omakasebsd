@@ -8,9 +8,10 @@
 # longer has. Crush gets OmakaseBSD's instructions (~/.config/crush/CRUSH.md)
 # and settings (crush.json) unless the user has a file of that name.
 #
-# Can be run any number of times: omarchy-setup-user runs it for a new user,
-# omakase-update after every update, so that the agents find the skills a
-# new package brings.
+# Can be run any number of times: start-omarchy runs it at every login
+# (omarchy-setup-user at the first), omakase-update after every update, so
+# that the agents find the skills a new package brings. A crush.json the
+# user already has is not merged with ours.
 
 OMARCHY_PATH=${OMARCHY_PATH:-${TRUEPREFIX}/share/omarchy}
 export OMARCHY_PATH

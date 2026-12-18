@@ -87,7 +87,13 @@ if [ ! -e "$layouts" ] && [ -s /etc/kbdtype ]; then
 fi
 
 # First login: Omarchy's configuration and a theme.
-[ -s "$HOME/.local/state/omarchy/current/theme.name" ] || omarchy-setup-user
+# Later logins: the agents' skills again, as a package may have brought or
+# taken some since (omarchy-setup-user does it on the first).
+if [ -s "$HOME/.local/state/omarchy/current/theme.name" ]; then
+	${TRUEPREFIX}/libexec/omarchy/setup-agents
+else
+	omarchy-setup-user
+fi
 
 # Nobody has given a password yet when the session is started from
 # ttys(5): the lock screen takes this mark as the order to lock at once.
