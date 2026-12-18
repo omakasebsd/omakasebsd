@@ -1,0 +1,47 @@
+Mark a model confidential in the catalog when any enabled node offers it
+so, not only when the node whose entry describes it best does. Routing
+already looks for a confidential node among all of them.
+
+Index: src/daemon/models.ts
+--- src/daemon/models.ts.orig
++++ src/daemon/models.ts
+@@ -196,6 +196,11 @@ export function createModelService(
+         .filter((url) => !manuallyEnabled.has(url)),
+     );
+     const bestById = new Map<string, PricedModel>();
++    // A confidential offer, from any enabled node, per canonical id. Routing
++    // looks for a node that offers the model confidentially among all of
++    // them, so the catalog says a model is confidential when one node does,
++    // even if the entry that describes it best comes from another node.
++    const confidentialById = new Map<string, unknown>();
+ 
+     for (const [baseUrl, models] of Object.entries(cachedByProvider)) {
+       const normalized = normalizeBaseUrl(baseUrl);
+@@ -211,6 +216,11 @@ export function createModelService(
+         // Group by canonical id so providers serving the same model under a
+         // mapped variant id or alias fold into one aggregate entry.
+         const canonicalId = canonicalIdForModel(model as Model);
++        const confidential = (model as { confidential_upstream?: unknown })
++          .confidential_upstream;
++        if (confidential && !confidentialById.has(canonicalId)) {
++          confidentialById.set(canonicalId, confidential);
++        }
+         const existing = bestById.get(canonicalId);
+         if (!existing) {
+           bestById.set(canonicalId, model);
+@@ -232,6 +242,15 @@ export function createModelService(
+       }
+     }
+ 
++    for (const [canonicalId, confidential] of confidentialById) {
++      const best = bestById.get(canonicalId) as
++        | (PricedModel & { confidential_upstream?: unknown })
++        | undefined;
++      if (best && !best.confidential_upstream) {
++        bestById.set(canonicalId, { ...best, confidential_upstream: confidential });
++      }
++    }
++
+     return bestById;
+   };
+ 
