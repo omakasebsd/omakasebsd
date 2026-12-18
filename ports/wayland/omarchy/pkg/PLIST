@@ -3,6 +3,7 @@ bin/start-omarchy
 libexec/omarchy/
 libexec/omarchy/autologin
 libexec/omarchy/end-sessions
+libexec/omarchy/setup-agents
 libexec/omarchy/compat/
 libexec/omarchy/compat/awk
 libexec/omarchy/compat/base64
@@ -908,6 +909,9 @@ share/omarchy/config/xdg-desktop-portal/
 share/omarchy/config/xdg-desktop-portal/hyprland-portals.conf
 share/omarchy/default/
 share/omarchy/default/agents/
+share/omarchy/default/agents/crush/
+share/omarchy/default/agents/crush/CRUSH.md
+share/omarchy/default/agents/crush/crush.json
 share/omarchy/default/agents/pi/
 share/omarchy/default/agents/pi/extensions/
 share/omarchy/default/agents/pi/extensions/backdrop.ts
@@ -919,6 +923,10 @@ share/omarchy/default/agents/pi/lib/html-to-markdown.ts
 share/omarchy/default/agents/pi/lib/web-search.ts
 share/omarchy/default/agents/pi/package.json
 share/omarchy/default/agents/skills/
+share/omarchy/default/agents/skills/omakasebsd/
+share/omarchy/default/agents/skills/omakasebsd-admin/
+share/omarchy/default/agents/skills/omakasebsd-admin/SKILL.md
+share/omarchy/default/agents/skills/omakasebsd/SKILL.md
 share/omarchy/default/agents/skills/omarchy/
 share/omarchy/default/agents/skills/omarchy-contribute/
 share/omarchy/default/agents/skills/omarchy-contribute/SKILL.md
@@ -929,9 +937,6 @@ share/omarchy/default/agents/skills/omarchy-make-app/SKILL.md
 share/omarchy/default/agents/skills/omarchy-make-app/patterns.md
 share/omarchy/default/agents/skills/omarchy-make-app/scaffold
 share/omarchy/default/agents/skills/omarchy-make-app/templates.md
-share/omarchy/default/agents/skills/omarchy-make-game/
-share/omarchy/default/agents/skills/omarchy-make-game/SKILL.md
-share/omarchy/default/agents/skills/omarchy-make-game/template.html
 share/omarchy/default/agents/skills/omarchy-make-plugin/
 share/omarchy/default/agents/skills/omarchy-make-plugin/SKILL.md
 share/omarchy/default/agents/skills/omarchy-make-theme/

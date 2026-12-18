@@ -241,5 +241,27 @@ do-install:
 	${SUBST_PROGRAM} ${FILESDIR}/autologin ${PREFIX}/libexec/omarchy/autologin
 	${SUBST_PROGRAM} ${FILESDIR}/end-sessions \
 	    ${PREFIX}/libexec/omarchy/end-sessions
+# The coding agents. Omarchy's skills, patched for OpenBSD, and two of
+# OmakaseBSD's: what it is (omakasebsd) and how to administer it
+# (omakasebsd-admin). omarchy-make-game builds games for Game Vibes, which is
+# not on the desktop. setup-agents links the skills into each agent's
+# directory, and gives Crush OmakaseBSD's instructions (CRUSH.md) and
+# settings (crush.json). The settings take doas, pkg_add, pkg_delete,
+# ifconfig, route and netstat off Crush's list of dangerous commands, so
+# that root commands run in its terminal, where the user types the doas
+# password; add the commands of disks, booting and power to the list, which
+# yolo mode refuses; and run the system's own ls, sed and the like instead
+# of Crush's built-in copies.
+	rm -r ${OMARCHY_DIR}/default/agents/skills/omarchy-make-game
+.for s in omakasebsd omakasebsd-admin
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/default/agents/skills/$s
+	${INSTALL_DATA} ${FILESDIR}/skills/$s/SKILL.md \
+	    ${OMARCHY_DIR}/default/agents/skills/$s
+.endfor
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/default/agents/crush
+	${INSTALL_DATA} ${FILESDIR}/crush/CRUSH.md ${FILESDIR}/crush/crush.json \
+	    ${OMARCHY_DIR}/default/agents/crush
+	${SUBST_PROGRAM} ${FILESDIR}/setup-agents \
+	    ${PREFIX}/libexec/omarchy/setup-agents
 
 .include <bsd.port.mk>

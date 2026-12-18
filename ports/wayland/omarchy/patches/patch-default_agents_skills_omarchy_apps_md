@@ -1,0 +1,62 @@
+Index: default/agents/skills/omarchy/apps.md
+--- default/agents/skills/omarchy/apps.md.orig
++++ default/agents/skills/omarchy/apps.md
+@@ -6,11 +6,10 @@ Read this before changing which app opens something, a
+ 
+ | Role | Default | Change it with |
+ |------|---------|----------------|
+-| Terminal | foot | `omarchy default terminal <alacritty\|foot\|ghostty\|kitty>` |
+-| Browser | Google Chrome | `omarchy default browser <chromium\|chrome\|brave\|brave-origin\|edge\|firefox\|zen\|ladybird>` |
+-| Editor (GUI and `$EDITOR`) | Plain | `omarchy default editor <plain\|code\|cursor\|zed\|sublime_text\|helix\|vim\|emacs\|nvim>` |
+-| Dictation | Superwhisper | `omarchy default dictation <superwhisper\|voxtype\|hex>` |
+-| Coding agent | chosen at first use | `omarchy default agent <claude\|codex\|opencode\|pi\|...>` |
++| Terminal | foot | `omarchy default terminal <alacritty\|foot\|kitty>` |
++| Browser | Firefox | `omarchy default browser <firefox\|chromium>` |
++| Editor (GUI and `$EDITOR`) | Plain | `omarchy default editor <plain\|helix\|vim\|emacs\|nvim>` |
++| Coding agent | Crush | `omarchy default agent crush` |
+ | Files | Folio | `xdg-mime default <app>.desktop inode/directory`, and rebind Super+Shift+F, which always opens Folio |
+ | Images, video, music | Omaview | `xdg-mime default <app>.desktop <mimetype>` |
+ | PDF | Papers | `xdg-mime default <app>.desktop application/pdf` |
+@@ -21,7 +20,7 @@ Each `omarchy default` command prints the current choi
+ 
+ `xdg-mime default` writes `~/.config/mimeapps.list`, which overrides Omarchy's defaults in `/usr/share/applications/mimeapps.list`. Leave `~/.config/hyprland-mimeapps.list` alone: it routes web links through `omarchy-browser.desktop`, which opens them in whichever browser is the default.
+ 
+-Omarchy also ships Omacalc, Omacut (video trimming), Hype (presentations), Monologue (webcam recording), Signed (PDF signing), Obsidian, LibreOffice, Pinta, LocalSend, Fantasi (image and media models), Flowtunes (endless music from the local music model), btop (Activity), and the HEY, ChatGPT and Grok web apps. `omarchy menu keybindings --print` shows which of them have hotkeys.
++On Arch, Omarchy also ships Omacalc, Omacut, Hype, Monologue, Signed, Obsidian, LibreOffice, Pinta, Fantasi, Flowtunes and web apps of proprietary services; OmakaseBSD has none of them preinstalled. Folio, Omaview, Papers, Omawrite and Superwhisper are not packaged for OpenBSD: install another app with `doas pkg_add` and point the file type at it with `xdg-mime`. `omarchy menu keybindings --print` shows what has hotkeys.
+ 
+ ## Web Apps and TUIs
+ 
+@@ -39,23 +38,20 @@ Run either without arguments for an interactive prompt
+ ## Installing and Removing Software
+ 
+ ```bash
+-omarchy pkg add <pkg...>          # From the Arch and Omarchy repos
+-omarchy pkg aur add <pkg...>      # From the AUR
+-omarchy pkg drop <pkg...>         # Remove packages
++omarchy pkg add <pkg...>          # pkg_add through doas, from OmakaseBSD's and OpenBSD's repositories
++omarchy pkg drop <pkg...>         # pkg_delete through doas
+ omarchy pkg install / pkg remove  # Fuzzy pickers for browsing what to add or remove
+ ```
+ 
+-Curated installers set an app up the Omarchy way (theme, defaults, launcher), and most have a matching `omarchy remove ...`:
++There is no AUR. `doas pkg_add`, `pkg_info -Q` and the rest are in the `omakasebsd-admin` skill.
+ 
++Curated installers set an app up the Omarchy way (theme, defaults, launcher). On OmakaseBSD the menu's Install offers only what OpenBSD packages:
++
+ ```bash
+-omarchy install browser firefox
+-omarchy install editor vscode          # Also helix, zed, emacs
+-omarchy install dev-env ruby           # node, python, go, rust, elixir, ... (via mise)
+-omarchy install service tailscale      # Also 1password, dropbox, signal, nordvpn, sunshine, ...
+-omarchy install gaming steam           # Also epic, lutris, heroic, retroarch, geforce-now, xbox-cloud, ...
+-omarchy install docker dbs             # A database in Docker
+-omarchy remove preinstalls             # Drop the preinstalled web apps, TUIs and apps, with their hotkeys
+-omarchy install preinstalls            # Bring them back
++omarchy install browser firefox        # Also chromium
++omarchy install editor helix           # Also emacs
++omarchy install terminal alacritty     # Also foot, kitty
++omarchy install service tailscale      # Started with rcctl
+ ```
+ 
+-`omarchy install --help` and `omarchy remove --help` list them all; the menu's Install and Remove sections hold the same.
++Development environments (mise), gaming, Docker and the preinstalls are Arch's and not on OmakaseBSD.

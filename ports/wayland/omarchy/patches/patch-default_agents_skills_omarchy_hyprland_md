@@ -1,0 +1,43 @@
+Index: default/agents/skills/omarchy/hyprland.md
+--- default/agents/skills/omarchy/hyprland.md.orig
++++ default/agents/skills/omarchy/hyprland.md
+@@ -81,8 +81,16 @@ For anything else (gap sizes, border width and colors,
+ 
+ ## Keyboard, Mouse, and Touchpad
+ 
+-Keyboard layouts, repeat rate, mouse sensitivity, and touchpad behavior go in `~/.config/hypr/input.lua`; it ships with commented examples:
++On OmakaseBSD keyboard layouts come from `~/.config/omarchy/keyboard-layouts`, which `omarchy setup keyboard` (Setup > Keyboard) writes and Omarchy's `input.lua` defaults read:
+ 
++```
++XKBLAYOUT=us,dk
++XKBVARIANT=,
++XKBOPTIONS=grp:alt_shift_toggle
++```
++
++Without that file the desktop takes the console's layout from `/etc/kbdtype`. Repeat rate, mouse sensitivity, and touchpad behavior go in `~/.config/hypr/input.lua`, and so can layouts, which then win over the file; it ships with commented examples:
++
+ ```lua
+ hl.config({
+   input = {
+@@ -93,9 +101,9 @@ hl.config({
+ })
+ ```
+ 
+-- `omarchy setup keyboard` picks the layouts interactively, and `omarchy setup input [mozc|hangul|pinyin|chewing|cangjie5]` adds a Japanese, Korean or Chinese input method (fcitx5, configured in `~/.config/fcitx5/`).
+-- Compose sequences go in `~/.XCompose`; apply with `omarchy restart xcompose`.
+-- `omarchy device keyboard toprow [mediakeys|fnkeys]` picks what the top row sends; `omarchy device touchpad|touchscreen [on|off|toggle]` turns those off.
++- `omarchy setup keyboard` picks the layouts interactively; `omarchy setup keyboard switch|compose|caps <option|none>` sets the switch key, the Compose key and Caps Lock. Input methods need fcitx5, which is not installed by default.
++- Compose sequences go in `~/.XCompose`; Hyprland reads it when it starts, at the next login.
++- `omarchy device touchpad|touchscreen [on|off|toggle]` turns those off.
+ - To drop Omarchy's touchpad gestures, uncomment `omarchy_default_gestures = false` in `~/.config/hypr/hyprland.lua`, above the line that loads Omarchy's defaults.
+ 
+ ## Display/Monitors
+@@ -117,6 +125,8 @@ hl.monitor({ output = "DP-2", mode = "2560x1440@144", 
+ ```
+ 
+ List monitors and supported modes: `hyprctl monitors all`
++
++On OmakaseBSD a monitor plugged in after the desktop started is not detected yet (no hotplug).
+ 
+ ## Window Rules
+ 

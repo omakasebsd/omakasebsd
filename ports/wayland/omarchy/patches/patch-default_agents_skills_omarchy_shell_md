@@ -1,0 +1,11 @@
+Index: default/agents/skills/omarchy/shell.md
+--- default/agents/skills/omarchy/shell.md.orig
++++ default/agents/skills/omarchy/shell.md
+@@ -77,5 +77,6 @@ automatically. If a change somehow fails to apply, for
+ ## Idle and Lock
+ 
+ Set `idle.screensaver` and `idle.lock` in `~/.config/omarchy/shell.json`,
+-in seconds since user idle began. Example: "lock after ten minutes" means
++in seconds since user idle began. OmakaseBSD has no screensaver, so only
++`idle.lock` does anything there. Example: "lock after ten minutes" means
+ setting `idle.lock` to `600`.

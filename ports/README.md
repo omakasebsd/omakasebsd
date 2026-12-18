@@ -148,6 +148,32 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   programs, and on `xdg-desktop-portal-gtk`: libadwaita, and browsers,
   read the mode only from the portal.
 - Crush is the default agent and is listed under Setup > Defaults > Agent.
+  Super+Shift+Ctrl+A opens it (`omarchy-agent --pick`), in yolo mode, as
+  Omarchy has it.
+- The agents know they are on OpenBSD. Omarchy's skills are patched: where
+  they taught sudo, pkexec, pacman, the AUR, systemd, UWSM, Limine,
+  snapshots or coredumpctl, they now say doas, pkg_add, rcctl,
+  `~/.profile`, lldb, or that the feature is not here. `omarchy-make-game`
+  is left out, as Game Vibes is. Two skills are OmakaseBSD's: `omakasebsd`
+  (what it is, where its code lives) and `omakasebsd-admin` (packages,
+  updates, services, network, sound, keyboard, displays, theme, time
+  zone, locale, users, doas, a Linux-to-OpenBSD map, and what to ask
+  before doing). `libexec/omarchy/setup-agents` links them all into
+  `~/.agents/skills`, where Crush reads them, and the other agents'
+  directories, with Omarchy's `omarchy-agent-skills-link`; it runs when a
+  user is set up and after every `omakase-update`. It also copies
+  `CRUSH.md` and `crush.json` into `~/.config/crush` unless the user has
+  them. `CRUSH.md` is short and always loaded: OpenBSD, not Linux; local
+  manuals first; root through doas in Crush's terminal tool; what to ask
+  before. `crush.json` takes doas, pkg_add, pkg_delete, ifconfig, route
+  and netstat off Crush's list of dangerous commands, adds bioctl,
+  disklabel, newfs, installboot, sysupgrade, reboot, shutdown and halt to
+  it, and has Crush run the system's tools instead of its built-in
+  coreutils. doas needs a terminal and Crush's bash tool has none: there
+  doas stops at once with "a tty is required". The terminal tool runs it
+  in a pseudo-terminal where the user types the password, which is the
+  approval of every root command; yolo mode refuses the listed commands
+  outright, through doas too.
 - Where the desktop speaks about itself it shows OmakaseBSD, not Omarchy.
   The fugu of our font `omakasebsd.ttf` (`artwork/`) is the bar's menu
   button (U+E900) and, larger (U+E903), is drawn on every theme's

@@ -17,7 +17,19 @@ if [ "$(id -u)" -ne 0 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
 	exec omarchy-update "$@"
 fi
 
-[ "$(id -u)" -eq 0 ] || exec doas "$0" "$@"
+# Run by a user: the update as root, then that user's coding agents are
+# shown the skills the new packages bring (setup-agents of the omarchy
+# package, where it is installed).
+if [ "$(id -u)" -ne 0 ]; then
+	_rc=0
+	doas "$0" "$@" || _rc=$?
+	_agents=/usr/local/libexec/omarchy/setup-agents
+	if [ -x "$_agents" ]; then
+		"$_agents" || echo "omakase-update: could not set up" \
+		    "the coding agents' skills" >&2
+	fi
+	exit "$_rc"
+fi
 
 # Ours comes first, so that our packages win over OpenBSD's of the same or
 # an older version. "installpath" is the mirror in /etc/installurl. http,

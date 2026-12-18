@@ -1,0 +1,12 @@
+Index: default/agents/skills/omarchy/theming.md
+--- default/agents/skills/omarchy/theming.md.orig
++++ default/agents/skills/omarchy/theming.md
+@@ -74,7 +74,7 @@ omarchy icons install <git-repo-url>
+ 
+ ## Branding
+ 
+-The boot splash, its disk-unlock prompt and the login screen follow the theme's colors on their own. On Apple Silicon the disk-unlock prompt keeps Omarchy's default look, and nothing themes it.
++On OmakaseBSD there is no boot splash: OpenBSD's boot loader asks for the disk's passphrase in text, and the desktop starts locked, its lock screen following the theme. The screensaver is off.
+ 
+ ```bash
+ omarchy branding about <image|text|reset> # The logo shown by About (omarchy launch about)

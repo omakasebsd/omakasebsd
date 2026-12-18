@@ -32,6 +32,9 @@ if [ ! -s "$config/omarchy/defaults/agent" ] && command -v crush >/dev/null; the
 	echo crush >"$config/omarchy/defaults/agent"
 fi
 
+# The agents' skills, and Crush's instructions and settings for OmakaseBSD.
+${TRUEPREFIX}/libexec/omarchy/setup-agents
+
 # Firefox comes with the system, so it is the browser until another is
 # chosen ("omarchy default browser"). A mimeapps.list of the user's own is
 # left alone.

@@ -1,0 +1,48 @@
+Index: default/agents/skills/omarchy-contribute/SKILL.md
+--- default/agents/skills/omarchy-contribute/SKILL.md.orig
++++ default/agents/skills/omarchy-contribute/SKILL.md
+@@ -6,6 +6,8 @@ description: >
+ 
+ # Contributing to Omarchy
+ 
++**On OmakaseBSD, decide first whose bug it is.** This desktop is Omarchy on OpenBSD, packaged by OmakaseBSD with patches of its own. A bug that comes from OpenBSD's tools, a missing Linux feature, or OmakaseBSD's patches, scripts, ports or installer is OmakaseBSD's: it goes to https://github.com/omakasebsd/omakasebsd/issues (the `omakasebsd` skill has the repositories). Only a bug that reproduces on Arch Omarchy, or is plainly in Omarchy's own code, goes to Omarchy, and the report says it was seen on OmakaseBSD. The rest of this skill applies to both, with the repository changed.
++
+ Omarchy lives at https://github.com/omacom/omarchy. Route each request to the right place:
+ 
+ - **Verified bugs** -> GitHub issues. Issues are for validated bugs only, not support requests.
+@@ -35,19 +37,18 @@ A bug in a program Omarchy merely installs is **not** 
+ 
+ ## Gather the Details
+ 
+-The bug template asks for system details (CPU, GPU, Omarchy version), a description with steps to reproduce, and diagnostics:
++The bug template asks for system details (CPU, GPU, Omarchy version), a description with steps to reproduce, and diagnostics. `omarchy-debug` reads Arch's tools and has nothing to say on OmakaseBSD; gather them by hand:
+ 
+ ```bash
+ omarchy version
+-
+-# Generate the diagnostic log (also written to /tmp/omarchy-debug.log)
+-omarchy-debug --no-sudo --print
+-
+-# Interactive variant: `omarchy-debug` offers to upload the log to
+-# logs.omarchy.org (expires after 24h) and prints a shareable URL to
+-# include in the issue.
++uname -a
++sysctl hw.model hw.physmem
++pkg_info omarchy hyprland quickshell
++tail -n 100 ~/.omarchy-session.log
+ ```
+ 
++`dmesg` shows the hardware and its drivers. Leave out anything personal (names, addresses, keys).
++
+ **Capture the problem on screen.** A screenshot or short recording of the bug is often worth more than the description: `omarchy capture screenshot region`, or `omarchy screenrecord --fullscreen` and `omarchy screenrecord --stop-recording`. Keep recordings short and focused on the misbehavior. When the bug or feature is visual, attach the capture with `gh --attach` wherever you file, comment, or open a PR (below).
+ 
+ For screen-recording failures specifically, rerun with `OMARCHY_SCREENRECORD_DEBUG=true` and paste the contents of `$XDG_RUNTIME_DIR/omarchy-screenrecord.log` (or `${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omarchy-screenrecord.log` without a session runtime directory).
+@@ -103,7 +104,7 @@ Use your actual model and harness names. If you are no
+ 
+ ## Submitting a PR
+ 
+-Never develop against `/usr/share/omarchy`. Clone a working copy instead:
++Never develop against `/usr/share/omarchy`. A fix for OmakaseBSD goes to `omakasebsd/omakasebsd`, where Omarchy's files are changed by patches in `ports/wayland/omarchy/patches` (follow that repository's `AGENTS.md`). For Omarchy itself, clone a working copy:
+ 
+ ```bash
+ gh repo fork omacom/omarchy --clone

@@ -1,0 +1,21 @@
+Index: default/agents/skills/omarchy-make-app/SKILL.md
+--- default/agents/skills/omarchy-make-app/SKILL.md.orig
++++ default/agents/skills/omarchy-make-app/SKILL.md
+@@ -24,7 +24,7 @@ Ask what the app should do if it isn't clear, and sett
+ 
+ Start every app from the scaffold, never by retyping the templates: in the empty project directory, run `scaffold <name> "<Display Name>"` from this skill's directory. It writes every file in `templates.md` with the name filled in, the LICENSE, and `git init`, then builds and runs the tests, which pass. The starter is a working counter app: change it into the app one piece at a time (the backend's state and actions, then `Main.qml`, then the tests), running `bin/test` after each piece so it stays green. Read the template for a file in `templates.md` only when you change that file. Before laying out a window with more than one thing in it (a list and a detail pane, modes, a dialog), read `patterns.md`: a working two-pane window and the layout traps it avoids.
+ 
+-Everything an app needs is part of Omarchy: `cmake`, `make`, a C++ compiler, Qt's base, declarative, multimedia, SVG, and Wayland modules, and `ffmpeg`. If `cmake` is missing, install the set with `omarchy-pkg-add base-devel cmake qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ffmpeg`.
++On OmakaseBSD the C++ compiler and `make` are in the base system, and the rest comes from packages: `doas pkg_add cmake qt6-qtbase qt6-qtdeclarative qt6-qtmultimedia qt6-qtsvg qt6-qtwayland ffmpeg`, in a terminal the user can type the password in. Wayland programs get no OpenGL on OpenBSD, so Qt Quick draws in software (`QT_QUICK_BACKEND=software`, which the desktop session sets).
+ 
+ ## Shape
+ 
+@@ -120,6 +120,8 @@ Done is the app doing its one job: `bin/test` green, e
+ - Text that must look the same on screen and in an exported file is measured and painted by one C++ function, used by a `QQuickPaintedItem` on screen and by the exporter, rather than laid out twice.
+ 
+ ## README and release
++
++On OmakaseBSD the app stays installed in `~/.local` (step 5). The `omarchy-pkgs` recipe below builds an Arch package; an OpenBSD package is a port, as in `ports/` of `omakasebsd/omakasebsd`.
+ 
+ - The README opens with a screenshot of the app doing its job. Grab it from the offscreen harness, with the default accent so it doesn't depend on the current theme, and with made-up content: never the user's name, signature, files, or other personal data.
+ - The package lives in `omacom/omarchy-pkgs`, never in the app's repository. To ship: tag `v<version>` and make a GitHub release, then add the recipe under `pkgbuilds/<name>/` as `templates.md` shows, building from the release tarball, with `.omarchy/package.json` set to `"source": "local"`, `"auto_merge": true`, and an `upstream.watch` on the GitHub repo so later releases sync on their own. omarchy-pkgs merges a collaborator's package pull request by itself once its build is green, so open one as a draft when it isn't meant to land yet.

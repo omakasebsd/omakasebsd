@@ -5,8 +5,9 @@ description: >
   stock OpenBSD and from Arch-based Omarchy, and how to administer, debug, update, or contribute to
   it. Triggers: OmakaseBSD, omakasebsd, omakase-update, pkg.omakasebsd.org, OpenBSD differences from
   Arch/Omarchy, doas vs sudo, rcctl vs systemctl, pkg_add, seatd, softraid encryption, or where
-  OmakaseBSD code and ports live. For end-user desktop customization in ~/.config/, also use the
-  omarchy skill.
+  OmakaseBSD code and ports live. For everyday administration (packages, services, network, sound,
+  keyboard, users, doas) use the omakasebsd-admin skill; for desktop customization in ~/.config/,
+  the omarchy skill.
 ---
 
 # OmakaseBSD
@@ -16,7 +17,7 @@ description: >
 - **Main repository:** https://github.com/omakasebsd/omakasebsd
 - **Package repository:** http://pkg.omakasebsd.org (served from https://github.com/omakasebsd/pkg)
 - **Website:** https://omakasebsd.org (source in `web/` of `omakasebsd/omakasebsd`)
-- **Base OS:** Pinned to a single OpenBSD release (currently **OpenBSD 8.0**; `amd64` only)
+- **Base OS:** Pinned to a single OpenBSD release (currently **OpenBSD 8.0**). The installer is for `amd64`; Try OmakaseBSD runs `arm64` in a VM on an Apple Silicon Mac. Packages are built for both: `amd64/` and `aarch64/` of the package repository.
 
 > **Respect OpenBSD upstream policy:** OpenBSD does not accept AI-generated code. OmakaseBSD keeps all of its changes in its own thin patch stack, ports, and `site/` overlay — never send AI-generated patches upstream to OpenBSD.
 
@@ -26,14 +27,14 @@ description: >
 
 OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game` sets ship unmodified so `syspatch(8)` and upstream `pkg_add(1)` continue to work. Divergences are confined to:
 
-1. **Opinionated installer (`patches/` on `distrib/miniroot/` and `distrib/amd64/`):**
+1. **Opinionated installer (`patches/` on `distrib/miniroot/` and `distrib/amd64/`, amd64 only):**
    - Asks only a few questions up front (keyboard layout, Wi-Fi network + password if ethernet has no link, username + password reused as disk passphrase, target disk if more than one, and erase confirmation), writes `/auto_install.conf`, and hands off to `autoinstall(8)`.
    - **Full-disk encryption by default** (`softraid` CRYPTO), or an encrypted mirror (`softraid` RAID 1C) when two disks of the same size are present.
    - **Bundled Wi-Fi firmware & offline install:** firmware is included on the install image, loaded in the ramdisk, and installed to the target; sets are on the image.
 
 2. **Additional OpenBSD ports (`ports/`):**
-   - Packages not in the OpenBSD ports tree (or newer than upstream): `hyprland` (0.57.2) and its ecosystem (`aquamarine`, `hyprutils`, `hyprlang`, `hyprcursor`, `hyprgraphics`, `hyprwire`, `hyprland-protocols`, `hyprwayland-scanner`, `glaze`), plus `crush` and `omarchy`.
-   - Served from `http://pkg.omakasebsd.org/<release>/packages/<arch>/` and signed with OmakaseBSD's `signify(1)` key.
+   - Packages not in the OpenBSD ports tree (or newer than upstream): `hyprland` (0.57.2) and its ecosystem (`aquamarine`, `hyprutils`, `hyprlang`, `hyprcursor`, `hyprgraphics`, `hyprwire`, `hyprland-protocols`, `hyprwayland-scanner`, `glaze`), `quickshell`, `omarchy`, `crush`, `hermes-agent` and others; `ports/README.md` lists them.
+   - Served from `http://pkg.omakasebsd.org/<release>/packages/<arch>/` (`amd64` and `aarch64`) and signed with OmakaseBSD's `signify(1)` key. Every port has an `aarch64` package except `net/signal-cli`, `sysutils/herdr` and `devel/biome`.
 
 3. **System overlay (`site/`):**
    - `/etc/doas.conf` for privilege elevation (`doas(1)`).
@@ -41,11 +42,14 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
      - Runs `syspatch` for OpenBSD base security patches.
      - Runs `fw_update` for the firmware that drivers load.
      - Runs `pkg_add -u` with `PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'` so OmakaseBSD packages take precedence over stock OpenBSD mirrors.
-   - `/usr/local/share/omarchy/default/agents/skills/omakasebsd/` (this skill), linked into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, etc. by `omarchy-agent-skills-link`.
 
 4. **Preconfigured Wayland desktop:**
    - `/etc/ttys` starts `/usr/local/libexec/omarchy/autologin <user>` on `ttyC0`, which launches `start-omarchy` with `OMARCHY_START_LOCKED=1` (`dbus-run-session -- start-hyprland`).
    - `seatd` is enabled via `rcctl` and the user belongs to `_seatd`.
+
+5. **Coding agents (the `omarchy` package):**
+   - This skill and `omakasebsd-admin` are in `/usr/local/share/omarchy/default/agents/skills/`, beside Omarchy's own skills, which are patched for OpenBSD. `omarchy-agent-skills-link` links them into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` and the other agents' directories, when the user is set up and after each `omakase-update`.
+   - Crush is the default agent. Its global instructions are `~/.config/crush/CRUSH.md` and its settings `~/.config/crush/crush.json`, copied from `/usr/local/share/omarchy/default/agents/crush/` unless the user has their own.
 
 ---
 
@@ -63,7 +67,7 @@ The desktop layer (`omarchy-*` CLI, Hyprland Lua config, Quickshell bar/dock/loc
 | **Swap & hibernation** | `swapon --show`, swapfiles, `zram` | `swapctl(8)` / `softraid` (GNU `swapon --*` flags are invalid on OpenBSD) |
 | **Qt Quick rendering** | OpenGL/Vulkan via Wayland EGL | `QT_QUICK_BACKEND=software` (OpenBSD Mesa lacks Wayland EGL) |
 | **Realtime scheduling** | `rtkit` | Disabled (`HYPRLAND_NO_RT=1`) |
-| **Shell & coreutils** | `bash` + GNU coreutils | `ksh` / `sh` + BSD userland (`bash` is in `/usr/local/bin/bash` if installed) |
+| **Shell & coreutils** | `bash` + GNU coreutils | `ksh` / `sh` + BSD userland. In the desktop session `PATH` starts with `/usr/local/libexec/omarchy/compat`, GNU `ls`, `sed`, `grep`, `find`, `awk` and others under their plain names, for Omarchy's scripts; `/bin` and `/usr/bin` hold OpenBSD's. `bash` is `/usr/local/bin/bash`. |
 | **Sandboxing** | namespaces / seccomp | `pledge(2)` and `unveil(2)` |
 
 When using the `omarchy` skill on OmakaseBSD:
@@ -81,9 +85,9 @@ upstream/         Release signing keys and signed SHA256.sig files
 patches/          Installer patch stack applied on top of OpenBSD distrib/
 scripts/          Host-side tooling (fetch, patch stack, ports build, pkg repo)
 build/            Builds the install image inside an OpenBSD builder VM
-ports/            OpenBSD ports added by OmakaseBSD (Hyprland stack, crush)
+ports/            OpenBSD ports added by OmakaseBSD (Hyprland stack, Omarchy, Crush, ...)
 test/             Automated QEMU install, encrypted boot, and mirror tests
-site/             Files overlaid onto the installed system (doas.conf, skills)
+site/             Files overlaid onto the installed system (doas.conf)
 web/              Static website source for omakasebsd.org
 ```
 

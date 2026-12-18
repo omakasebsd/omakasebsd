@@ -1,0 +1,30 @@
+#!/bin/sh
+#
+# Sets up the coding agents for the user who runs it. The skills of
+# Omarchy and OmakaseBSD in ${TRUEPREFIX}/share/omarchy/default/agents/skills
+# are linked into each agent's skills directory (~/.agents/skills, which
+# Crush reads, ~/.claude/skills and the others) by Omarchy's
+# omarchy-agent-skills-link, which also drops links to skills a package no
+# longer has. Crush gets OmakaseBSD's instructions (~/.config/crush/CRUSH.md)
+# and settings (crush.json) unless the user has a file of that name.
+#
+# Can be run any number of times: omarchy-setup-user runs it for a new user,
+# omakase-update after every update, so that the agents find the skills a
+# new package brings.
+
+OMARCHY_PATH=${OMARCHY_PATH:-${TRUEPREFIX}/share/omarchy}
+export OMARCHY_PATH
+# omarchy-agent-skills-link is bash and wants GNU ln and readlink.
+PATH=${TRUEPREFIX}/libexec/omarchy/compat:$OMARCHY_PATH/bin:$PATH
+export PATH
+
+status=0
+omarchy-agent-skills-link "$OMARCHY_PATH" || status=1
+
+crush=${XDG_CONFIG_HOME:-$HOME/.config}/crush
+mkdir -p "$crush" || exit 1
+for f in CRUSH.md crush.json; do
+	[ -e "$crush/$f" ] || [ -L "$crush/$f" ] ||
+	    cp "$OMARCHY_PATH/default/agents/crush/$f" "$crush/$f" || status=1
+done
+exit $status

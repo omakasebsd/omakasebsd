@@ -1,0 +1,25 @@
+{
+  "options": {
+    "coreutils": "auto"
+  },
+  "permissions": {
+    "allowed_commands": [
+      "doas",
+      "pkg_add",
+      "pkg_delete",
+      "ifconfig",
+      "route",
+      "netstat"
+    ],
+    "blocked_commands": [
+      "bioctl",
+      "disklabel",
+      "newfs",
+      "installboot",
+      "sysupgrade",
+      "reboot",
+      "shutdown",
+      "halt"
+    ]
+  }
+}
