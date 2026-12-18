@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	21
+REVISION =	22
 
 CATEGORIES =	wayland x11
 
@@ -232,7 +232,11 @@ do-install:
 .for f in brightnessctl busctl gum ionice magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
 .endfor
-.for f in start-omarchy omarchy-setup-user
+# omakasebsd-ai-setup is Setup > AI: a Routstr wallet topped up over
+# Lightning, and Crush's and Hermes' providers on it. routstrd, which pulls
+# in Node.js, is installed the first time it is used (omarchy-require-pkg);
+# jq and curl (through git) are here already.
+.for f in start-omarchy omarchy-setup-user omakasebsd-ai-setup
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${PREFIX}/bin/$f
 .endfor
 	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/config/fontconfig/conf.d

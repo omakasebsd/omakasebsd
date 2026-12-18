@@ -40,12 +40,13 @@ Routstr client with the helpers of its confidential requests.
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
-| `net/routstrd` | 0.6.2 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js |
+| `net/routstrd` | 0.6.2 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
 installs hyprpicker, hyprsunset, localsend-gui and, on amd64, herdr on
-first use.
+first use, and routstrd, with the provers and Node.js, the first time
+Setup > AI is used.
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -181,6 +182,60 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   1.1.0's own code on arm64). The terminal tool exists only in Crush's
   interactive session: `crush run`, which `omarchy-agent` uses when it is
   given a prompt, cannot run anything as root.
+- AI works after one Lightning payment, with no account and no KYC:
+  Setup > AI > Set Up and Top Up runs `omakasebsd-ai-setup` (in `bin/`,
+  POSIX sh with Omarchy's `gum` stand-in, jq and curl). It installs
+  routstrd on first use, creates its Cashu wallet and shows the wallet's
+  backup, asks for 2100, 10000, 21000 sats or another amount and shows
+  routstrd's Lightning invoice as a QR code and as text until it is paid
+  (Ctrl-C stops waiting; the daemon keeps watching the invoice). It then
+  gives the agents a routstrd client key and writes two providers, both
+  on `http://127.0.0.1:8008/v1` with the models routstrd lists on
+  `/v1/models`: `routstr-confidential`, whose requests carry
+  `x-routstr-verify: confidential` and are encrypted to the provider or
+  refused (400 `no_confidential_provider`), with only the models a node
+  offers confidentially; and `routstr`, the plain path, with every model
+  that answers in text. In Crush they are `completions` providers in
+  `~/.config/crush/crush.json`, with prices per million tokens and
+  `discover_models` off; jq merges them in and keeps the rest of the file
+  (an existing file that is not plain JSON is left alone). In Hermes they
+  are entries of `providers:` in `~/.hermes/config.yaml`, merged with
+  ruamel.yaml from Hermes' own venv, so the user's keys and comments
+  stay; the plain one is on `localhost`, because Hermes looks up
+  `extra_headers` by a provider's address and the confidential header
+  must not reach it. A Venice entry (`key_env: VENICE_API_KEY`) is added
+  when the user has that key; Crush knows Venice by the same variable on
+  its own. The default is confidential: Crush's large model
+  `deepseek-v4-1-flash-1017-uncensored` and small `gemma-4-uncensored`
+  when nodes offer them so (otherwise the cheapest confidential ones),
+  Hermes' `model.provider: custom:routstr-confidential`. There is no
+  automatic fallback: when no node serves a model confidentially the
+  request fails closed, and the user picks a `routstr` model in Crush or
+  `/model` in Hermes, or switches both with Setup > AI > Normal
+  (`omakasebsd-ai-setup mode normal`), which also changes the model
+  Crush saved in `~/.local/share/crush/crush.json`. With a balance, the
+  setup ends with a test prompt to the small model. Running it again
+  tops up and refreshes the models; it keeps the wallet, the other
+  settings and, if the user chooses, a default model of another
+  provider. Setup > AI also has Balance, Back Up Wallet (the recovery
+  phrase and every mint the wallet uses, as a phrase alone does not
+  restore Cashu ecash, optionally saved to a 0600 file) and Reclaim from
+  Nodes (`routstrd refund`). `start-omarchy` starts routstrd in the
+  background at every login once the wallet exists; a running daemon is
+  left alone. routstrd's management API has no authentication on
+  loopback: any local user or program can spend the wallet of a running
+  daemon (the package readme says so).
+  Tested on arm64 with the built packages, as a throwaway user, without
+  paying: the whole setup up to the invoice's QR code and Ctrl-C, then
+  the agents' settings; `crush models` lists both providers; with a fake
+  OpenAI-compatible server in routstrd's place, `crush run` and
+  `hermes chat -q` send `x-routstr-verify: confidential` with the
+  client key in confidential mode, for Crush's small model too, and no
+  such header in normal mode; `hermes doctor` reads the config; the
+  backup shows the phrase and the mints; a second and a concurrent
+  `start` leave one daemon; a second setup keeps the wallet and the
+  user's other settings. Not tested: a paid top-up, a real confidential
+  or plain inference, the menu in a running desktop, amd64.
 - Where the desktop speaks about itself it shows OmakaseBSD, not Omarchy.
   The fugu of our font `omakasebsd.ttf` (`artwork/`) is the bar's menu
   button (U+E900) and, larger (U+E903), is drawn on every theme's

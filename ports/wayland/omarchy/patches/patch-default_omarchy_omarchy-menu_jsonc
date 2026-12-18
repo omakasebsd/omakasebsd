@@ -25,8 +25,8 @@ Index: default/omarchy/omarchy-menu.jsonc
    "learn.omarchy": {"icon":"","label":"Omarchy","action":"omarchy-launch-manual"},
    "learn.hyprland": {"icon":"","label":"Hyprland","action":"omarchy-launch-webapp 'https://wiki.hypr.land/'"},
 -  "learn.herdr-keybindings": {"icon":"","label":"Herdr","action":"omarchy-menu-herdr-keybindings"},
-+  "learn.herdr-keybindings": {"icon":"","label":"Herdr","when":"[[ $OMARCHY_ARCH == amd64 ]]","action":"omarchy-menu-herdr-keybindings"},
 -  "learn.community": {"icon":"󰙯","label":"Community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
++  "learn.herdr-keybindings": {"icon":"","label":"Herdr","when":"[[ $OMARCHY_ARCH == amd64 ]]","action":"omarchy-menu-herdr-keybindings"},
 +  "learn.community-omakasebsd": {"icon":"","iconFont":"omakasebsd","label":"OmakaseBSD community","description":"Our Signal group","action":"omarchy-launch-webapp 'https://signal.group/#CjQKIBsFgo2kv_nkEC8IH77jOdLeRH1dCdjuZ-ImJ1U-Xxg1EhDcj79ARsxMLKX5raJj07Oc'"},
 +  "learn.community": {"icon":"󰙯","label":"Omarchy community","when":"omarchy-region-global","action":"omarchy-launch-discord-community"},
  
@@ -132,8 +132,17 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.default.editor.helix": {"icon":"","label":"Helix","checked":"[[ \"$(omarchy-default-editor)\" == \"helix\" ]]","action":"omarchy-default-editor helix"},
    "setup.default.editor.vim": {"icon":"","label":"Vim","checked":"[[ \"$(omarchy-default-editor)\" == \"vim\" ]]","action":"omarchy-default-editor vim"},
    "setup.default.editor.emacs": {"icon":" ","label":"Emacs","checked":"[[ \"$(omarchy-default-editor)\" == \"emacs\" ]]","action":"omarchy-default-editor emacs"},
-@@ -235,36 +197,37 @@
+@@ -233,38 +195,46 @@
+   "setup.plugin.remove": {"icon":"󰭌","label":"Remove Plugin","when":"compgen -G \"$HOME/.config/omarchy/plugins/*/manifest.json\"","action":"omarchy-menu-plugin remove"},
+   "setup.security": {"icon":"","label":"Security"},
    "setup.git": {"icon":"","label":"Git","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-git"},
++  "setup.ai": {"icon":"󱚤","label":"AI","description":"Pay per request over Lightning, with no account"},
++  "setup.ai.setup": {"icon":"󱐋","label":"Set Up and Top Up","description":"A wallet, a Lightning top-up and the agents' providers","action":"omarchy-launch-floating-terminal-with-presentation omakasebsd-ai-setup"},
++  "setup.ai.balance": {"icon":"󰖄","label":"Balance","when":"[[ -s ~/.routstrd/wallet/config.json ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omakasebsd-ai-setup status'"},
++  "setup.ai.confidential": {"icon":"󰦝","label":"Confidential","description":"Encrypted to the provider, or refused","when":"[[ -s ~/.routstrd/wallet/config.json ]]","checked":"[[ $(omakasebsd-ai-setup mode) == confidential ]]","action":"omakasebsd-ai-setup mode confidential"},
++  "setup.ai.normal": {"icon":"󱚤","label":"Normal","description":"Any node, which can read prompts and answers","when":"[[ -s ~/.routstrd/wallet/config.json ]]","checked":"[[ $(omakasebsd-ai-setup mode) == normal ]]","action":"omakasebsd-ai-setup mode normal"},
++  "setup.ai.backup": {"icon":"󰁯","label":"Back Up Wallet","description":"The recovery phrase and the mints","when":"[[ -s ~/.routstrd/wallet/config.json ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omakasebsd-ai-setup backup'"},
++  "setup.ai.refund": {"icon":"󰪜","label":"Reclaim from Nodes","description":"Bring the sats nodes hold back to the wallet","when":"[[ -s ~/.routstrd/wallet/config.json ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omakasebsd-ai-setup refund'"},
    "setup.config": {"icon":"","label":"Config"},
    "setup.security.ssh": {"icon":"󰢩","label":"SSH"},
 -  "setup.security.ssh.publish": {"icon":"󰌉","label":"Publish SSH Key to GitHub","description":"Create this computer's SSH key and add it to GitHub","when":"omarchy-hw-tpm2 && omarchy-authenticated-github","action":"omarchy-launch-floating-terminal-with-presentation omarchy-security-ssh-publish"},
@@ -188,7 +197,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "setup.network.dns": {"icon":"󰇖","label":"DNS","aliases":["dns"]},
    "setup.network.dns.dhcp": {"icon":"󰩟","label":"DHCP","checked":"[[ \"$(omarchy-dns)\" == \"DHCP\" ]]","action":"omarchy-dns DHCP"},
    "setup.network.dns.cloudflare": {"icon":"󰅟","label":"Cloudflare","when":"omarchy-region-global","checked":"[[ \"$(omarchy-dns)\" == \"Cloudflare\" ]]","action":"omarchy-dns Cloudflare"},
-@@ -272,16 +235,14 @@
+@@ -272,16 +242,14 @@
    "setup.network.dns.alidns": {"icon":"󰖟","label":"AliDNS","when":"omarchy-region-cn","checked":"[[ \"$(omarchy-dns)\" == \"AliDNS\" ]]","action":"omarchy-dns AliDNS"},
    "setup.network.dns.custom": {"icon":"","label":"Custom","checked":"[[ \"$(omarchy-dns)\" == \"Custom\" ]]","action":"omarchy-launch-floating-terminal-with-presentation 'omarchy-dns Custom'"},
    "setup.network.hostname": {"icon":"󰌢","label":"Hostname","action":"omarchy-launch-floating-terminal-with-presentation omarchy-setup-hostname"},
@@ -207,7 +216,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "install.editor": {"icon":"","label":"Editor"},
    "install.style": {"icon":"","label":"Style"},
    "install.style.theme": {"icon":"󰸌","label":"Theme","action":"omarchy-launch-floating-terminal-with-presentation omarchy-theme-install"},
-@@ -295,231 +256,31 @@
+@@ -295,231 +263,31 @@
    "install.style.font.bitstream": {"icon":"","label":"Bitstream Vera Mono","action":"omarchy-install-font 'Bitstream Vera Code' ttf-bitstream-vera-mono-nerd 'BitstromWera Nerd Font'"},
    "install.style.font.iosevka": {"icon":"","label":"Iosevka","action":"omarchy-install-font Iosevka ttf-iosevka-nerd 'Iosevka Nerd Font Mono'"},
    "install.style.font.maple": {"icon":"","label":"Maple Mono CN","disabled":"omarchy-pkg-present maplemono-nf-cn-basic || omarchy-pkg-present maplemono-nf-cn","action":"omarchy-install-font 'Maple Mono CN' maplemono-nf-cn-basic 'Maple Mono NF CN'"},
@@ -445,7 +454,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.config": {"icon":"","label":"Config","title":"Reset to default"},
    "update.themes": {"icon":"󰸌","label":"Extra Themes","when":"omarchy-theme-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-theme-update"},
    "update.icons": {"icon":"󰠱","label":"Extra Icons","when":"omarchy-icons-extras","action":"omarchy-launch-floating-terminal-with-presentation omarchy-icons-update"},
-@@ -529,10 +290,6 @@
+@@ -529,10 +297,6 @@
    "update.firmware": {"icon":"","label":"Firmware","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-firmware"},
    "update.password": {"icon":"","label":"Password","action":"omarchy-launch-floating-terminal-with-presentation omarchy-security-password"},
    "update.time": {"icon":"","label":"Time","action":"omarchy-launch-floating-terminal-with-presentation omarchy-update-time"},
@@ -456,7 +465,7 @@ Index: default/omarchy/omarchy-menu.jsonc
    "update.process.browser": {"icon":"󰖟","label":"Browser","action":"omarchy-restart-browser"},
    "update.process.hyprsunset": {"icon":"","label":"Hyprsunset","action":"omarchy-restart-hyprsunset"},
    "update.process.shell": {"icon":"󰍜","label":"Shell","action":"omarchy-restart-shell"},
-@@ -543,6 +300,4 @@
+@@ -543,6 +307,4 @@
    "update.config.dock": {"icon":"󱂩","label":"Dock","action":"omarchy-launch-floating-terminal-with-presentation omarchy-refresh-dock"},
    "update.hardware.audio": {"icon":"","label":"Audio","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-audio"},
    "update.hardware.wifi": {"icon":"󱚾","label":"Wi-Fi","action":"omarchy-launch-floating-terminal-with-presentation omarchy-restart-wifi"},

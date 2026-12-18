@@ -95,6 +95,10 @@ else
 	omarchy-setup-user
 fi
 
+# The agents' AI, routstrd, once Setup > AI has made its wallet: it runs
+# as the user, in the background. A daemon already running is left alone.
+${TRUEPREFIX}/bin/omakasebsd-ai-setup start </dev/null >/dev/null 2>&1 &
+
 # Nobody has given a password yet when the session is started from
 # ttys(5): the lock screen takes this mark as the order to lock at once.
 [ -n "$OMARCHY_START_LOCKED" ] && : >"$XDG_RUNTIME_DIR/omarchy-start-locked"

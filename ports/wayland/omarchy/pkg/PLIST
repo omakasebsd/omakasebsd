@@ -1,3 +1,4 @@
+bin/omakasebsd-ai-setup
 bin/omarchy-setup-user
 bin/start-omarchy
 libexec/omarchy/

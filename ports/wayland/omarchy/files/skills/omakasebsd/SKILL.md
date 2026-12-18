@@ -50,6 +50,7 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
 5. **Coding agents (the `omarchy` package):**
    - This skill and `omakasebsd-admin` are in `/usr/local/share/omarchy/default/agents/skills/`, beside Omarchy's own skills, which are patched for OpenBSD. `omarchy-agent-skills-link` links them into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills` and the other agents' directories, at every login and after each `omakase-update`.
    - Crush is the default agent. Its global instructions are `~/.config/crush/CRUSH.md` and its settings `~/.config/crush/crush.json`, copied from `/usr/local/share/omarchy/default/agents/crush/` unless the user has their own.
+   - AI without an account: Setup > AI (`omakasebsd-ai-setup`, `--help` lists its commands) tops up a Routstr wallet (routstrd, `~/.routstrd`, API on 127.0.0.1:8008) over Lightning and writes the providers `routstr-confidential` (header `x-routstr-verify: confidential`: encrypted to the provider, or refused with 400 `no_confidential_provider`) and `routstr` (plain) into Crush's and Hermes' settings. `omakasebsd-ai-setup mode normal` or `confidential` switches both agents; `status`, `backup` and `refund` show the balance, back up the wallet and reclaim sats from nodes. Never print or copy the wallet's recovery phrase unless the user asks for it.
 
 ---
 

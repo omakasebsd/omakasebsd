@@ -6,6 +6,20 @@ routstrd runs as your own user, not as a system service. Its state,
 the Cashu wallet among it, is in ~/.routstrd; the routstrd command
 keeps it private to you (directories 0700, files 0600).
 
+On the OmakaseBSD desktop
+=========================
+
+Setup > AI in the desktop's menu, or omakasebsd-ai-setup in a
+terminal, does all of the below: it creates the wallet, tops it up
+with a Lightning invoice shown as a QR code, gives Crush and Hermes
+Agent a key and two providers on this daemon (routstr-confidential, the
+default, and routstr), and sends a test prompt. The same menu shows the
+balance, switches the agents between confidential and normal mode,
+shows the wallet's backup (its recovery phrase and its mints) and
+reclaims the sats nodes hold. The desktop starts the daemon at login
+once the wallet exists. "omakasebsd-ai-setup --help" lists its
+commands.
+
 Setting up
 ==========
 
@@ -61,7 +75,8 @@ package, a dependency of this one, installs in ${LOCALBASE}/libexec/routstr.
 With the header, a request is confidential or refused, never sent in
 the clear. When no node offers the model confidentially, the answer is
 400 with error_type "no_confidential_provider" and nothing is sent:
-choose another model, or switch your agent to another provider.
+choose another model, or switch your agent to another provider (on the
+desktop: Setup > AI > Normal, or "omakasebsd-ai-setup mode normal").
 There is no automatic fallback to the plain path.
 Requests without the header use the plain Routstr path.
 

@@ -1,0 +1,697 @@
+#!/bin/sh
+#
+# Sets up AI for the coding agents: a Routstr wallet (routstrd), topped up
+# with a Lightning payment, no account and no KYC; a key for the agents; and
+# Crush's and Hermes' settings, with two providers on the local routstrd:
+#
+#   routstr-confidential  requests carry "x-routstr-verify: confidential":
+#                         encrypted to the provider, or refused when no
+#                         node offers the model so. The default.
+#   routstr               the same without the header: any node, which can
+#                         read the prompt and the answer.
+#
+# There is no automatic fallback from the first to the second: a refused
+# request stays refused, and the user switches the agent to "routstr"
+# (Crush's model picker, Hermes' /model, or "omakasebsd-ai-setup mode
+# normal").
+#
+# Commands (none: the whole setup, which can be run again at any time to
+# top up; it keeps the wallet and the agents' other settings):
+#
+#   topup [sats]      a Lightning invoice, then wait for the payment
+#   agents            write the agents' settings again (new models)
+#   mode [confidential|normal]
+#                     show or set the agents' default provider
+#   status            the daemon, the balance and the mode
+#   backup [file]     the wallet's recovery phrase and its mints
+#   refund            bring the sats held at nodes back to the wallet
+#   start             start routstrd if there is a wallet (at login)
+
+OMARCHY_PATH=${OMARCHY_PATH:-${TRUEPREFIX}/share/omarchy}
+export OMARCHY_PATH
+# gum, which Omarchy's terminal scripts use, and omarchy-require-pkg
+PATH=${TRUEPREFIX}/libexec/omarchy/compat:$OMARCHY_PATH/bin:$PATH
+export PATH
+umask 077
+
+RD=${ROUTSTRD_DIR:-$HOME/.routstrd}
+WALLET=${ROUTSTRD_WALLET_DIR:-$RD/wallet}/config.json
+CLIENT_ID=omakasebsd
+CRUSH_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/crush/crush.json
+CRUSH_DATA=${CRUSH_GLOBAL_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/crush}/crush.json
+CRUSH_DEFAULT=$OMARCHY_PATH/default/agents/crush/crush.json
+HERMES_CONFIG=${HERMES_HOME:-$HOME/.hermes}/config.yaml
+HERMES_PYTHON=${LOCALBASE}/libexec/hermes-agent/venv/bin/python
+
+# Which of the models a node offers confidentially become the defaults
+# when they are offered: a capable one for the main work, a cheap one for
+# small tasks and the test. Otherwise the cheapest confidential model.
+PREFER_LARGE='["deepseek-v4-1-flash-1017-uncensored","kimi-k3-1-pro-highspeed","gemma-4-uncensored"]'
+PREFER_SMALL='["gemma-4-uncensored","deepseek-v4-1-flash-1017-uncensored"]'
+
+tmp=
+cleanup() { [ -n "$tmp" ] && rm -rf "$tmp"; }
+trap cleanup EXIT
+tmpdir() { [ -n "$tmp" ] || tmp=$(mktemp -d -t omakasebsd-ai.XXXXXXXX) || exit 1; }
+
+say() { printf '%s\n' "$*"; }
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+die() { printf 'omakasebsd-ai-setup: %s\n' "$*" >&2; exit 1; }
+
+have_wallet() { [ -s "$WALLET" ]; }
+
+port() {
+	p=$(jq -r '.port // 8008' "$RD/config.json" 2>/dev/null)
+	case $p in '' | *[!0-9]*) p=8008 ;; esac
+	echo "$p"
+}
+
+base() { echo "http://127.0.0.1:$(port)"; }
+
+# routstrd's management API, on loopback without authentication.
+api() {
+	curl -fsS --max-time 30 "$(base)$1"
+}
+
+api_post() {
+	curl -fsS --max-time 60 -H 'Content-Type: application/json' \
+	    -d "$2" "$(base)$1"
+}
+
+running() { api /status >/dev/null 2>&1; }
+
+need_routstrd() {
+	command -v routstrd >/dev/null 2>&1 && return 0
+	omarchy-require-pkg --inline routstrd "AI" || exit 1
+	command -v routstrd >/dev/null 2>&1 || exit 1
+}
+
+start_daemon() {
+	running && return 0
+	routstrd start >/dev/null 2>&1
+	i=0
+	while ! running; do
+		i=$((i + 1))
+		[ $i -gt 30 ] && return 1
+		sleep 1
+	done
+}
+
+need_daemon() {
+	start_daemon || die "routstrd did not start; see $RD/debug.log"
+}
+
+balance() {
+	api /wallet/balance 2>/dev/null |
+	    jq -r '[.output.balances // {} | .[]] | add // 0'
+}
+
+# Prints the client key of OmakaseBSD's agents, made the first time.
+client_key() {
+	key=$(api /clients | jq -r --arg id "$CLIENT_ID" \
+	    '.output.clients[]? | select(.id == $id) | .apiKey')
+	if [ -z "$key" ]; then
+		key=$(api_post /clients/add \
+		    "{\"name\":\"OmakaseBSD agents\",\"id\":\"$CLIENT_ID\"}" |
+		    jq -r '.output.client.apiKey // empty')
+	fi
+	[ -n "$key" ] || die "routstrd gave no API key"
+	echo "$key"
+}
+
+# The models, as routstrd lists them on /v1/models, into $tmp/models.json:
+# those that answer in text, the confidential ones marked.
+fetch_models() {
+	tmpdir
+	api /v1/models >"$tmp/models.raw" ||
+	    die "routstrd lists no models; is the network up?"
+	jq '{data: [.data[]? | select(.enabled != false and
+	    ((.architecture.output_modalities // ["text"]) | index("image") | not))]}' \
+	    "$tmp/models.raw" >"$tmp/models.json" || die "cannot read the models"
+	[ "$(jq '.data | length' "$tmp/models.json")" -gt 0 ] ||
+	    die "routstrd found no models yet; try again in a minute"
+}
+
+# Picks a model id from a list of ids: the one wanted if listed, else the
+# first preferred one listed, else the first.
+JQ_CHOOSE='
+def choose($list; $want; $pref):
+	if $want != null and ($list | index($want)) != null then $want
+	else (first($pref[] | select(. as $p | $list | index($p) != null))
+	      // $list[0])
+	end;
+def ours: . == "routstr-confidential" or . == "routstr";
+# Sets the large and small models of a "models" block for a mode
+# ("confidential", "normal" or "keep") from the model lists of our two
+# providers, keeping the same models where the provider has them. With
+# $existing, a slot that is not set is left unset.
+def select_models($mode; $lists; $pl; $ps; $existing):
+	(if $mode == "confidential" then "routstr-confidential"
+	 elif $mode == "normal" then "routstr" else null end) as $set
+	| reduce (["large", $pl], ["small", $ps]) as [$slot, $pref] (.;
+		(.[$slot].provider // "") as $cur
+		| (if $set != null then $set
+		   elif ($cur | ours) then $cur else null end) as $p
+		| if $p == null or (($lists[$p] // []) | length) == 0
+		     or ($existing and .[$slot] == null) then .
+		  else .[$slot] = ((if ($cur | ours) and ($p | ours) then .[$slot]
+				    else {} end)
+		      + {provider: $p,
+			 model: choose($lists[$p];
+			     (if ($cur | ours) then .[$slot].model else null end);
+			     $pref)})
+		  end);
+'
+
+# Crush's model entries from routstrd's: prices per million tokens in
+# dollars; no images through the confidential path.
+JQ_CRUSH_MODELS='
+def r: . * 1000000 * 10000 | round / 10000;
+def cm($conf): {
+	id, name: (.name // .id),
+	context_window: (.context_length // .top_provider.context_length // 128000),
+	default_max_tokens: ([.top_provider.max_completion_tokens // 16384, 16384] | min),
+	pricing: {input: ((.pricing.prompt // 0) | r),
+		  output: ((.pricing.completion // 0) | r),
+		  cache_hit: ((.pricing.input_cache_read // 0) | r)},
+	capabilities: {vision: (if $conf then false
+	    else ((.architecture.input_modalities // []) | index("image") != null) end)}};
+'
+
+crush_lists() {
+	jq -c '{"routstr-confidential": [.providers["routstr-confidential"].models[]?.id],
+	    "routstr": [.providers.routstr.models[]?.id]}' "$1"
+}
+
+# Writes our providers into Crush's crush.json and sets the default
+# models for a mode, keeping everything else in the file. With no models
+# file only the mode changes.
+write_crush() { # mode [key models.json]
+	mode=$1 key=${2-} models=${3-}
+	tmpdir
+	mkdir -p "${CRUSH_CONFIG%/*}" || return 1
+	if [ ! -e "$CRUSH_CONFIG" ]; then
+		[ -n "$models" ] || return 0
+		cp "$CRUSH_DEFAULT" "$CRUSH_CONFIG" 2>/dev/null ||
+		    echo '{}' >"$CRUSH_CONFIG"
+	fi
+	if ! jq empty "$CRUSH_CONFIG" 2>/dev/null; then
+		say "$CRUSH_CONFIG is not plain JSON (comments?); it was left alone."
+		return 1
+	fi
+	if [ -n "$models" ]; then
+		jq --arg url "$(base)/v1" --arg key "$key" \
+		    --slurpfile m "$models" "$JQ_CRUSH_MODELS"'
+		($m[0].data | map(select(.confidential_upstream != null) | cm(true))) as $conf
+		| .providers = ((.providers // {}) + {
+		    "routstr-confidential": {
+			name: "Routstr, confidential", type: "completions",
+			base_url: $url, api_key: $key,
+			extra_headers: {"x-routstr-verify": "confidential"},
+			discover_models: false,
+			models: (if ($conf | length) > 0 then $conf
+			    else (.providers["routstr-confidential"].models // []) end)},
+		    "routstr": {
+			name: "Routstr", type: "completions",
+			base_url: $url, api_key: $key, discover_models: false,
+			models: ($m[0].data | map(cm(false)))}})' \
+		    "$CRUSH_CONFIG" >"$tmp/crush.json" || return 1
+	else
+		cp "$CRUSH_CONFIG" "$tmp/crush.json"
+	fi
+	lists=$(crush_lists "$tmp/crush.json")
+	jq --arg mode "$mode" --argjson lists "$lists" \
+	    --argjson pl "$PREFER_LARGE" --argjson ps "$PREFER_SMALL" "$JQ_CHOOSE"'
+	    .models = ((.models // {}) | select_models($mode; $lists; $pl; $ps; false))
+	    | if .models == {} then del(.models) else . end' \
+	    "$tmp/crush.json" >"$tmp/crush.new" || return 1
+	cmp -s "$tmp/crush.new" "$CRUSH_CONFIG" ||
+	    { cp "$CRUSH_CONFIG" "$CRUSH_CONFIG.bak" &&
+	      chmod 600 "$CRUSH_CONFIG.bak" &&
+	      cat "$tmp/crush.new" >"$CRUSH_CONFIG" &&
+	      chmod 600 "$CRUSH_CONFIG"; } || return 1
+	# The model picked in Crush is saved in its data directory and wins
+	# over crush.json: it follows the mode too.
+	if [ -s "$CRUSH_DATA" ] &&
+	    jq -e '.models | type == "object"' "$CRUSH_DATA" >/dev/null 2>&1; then
+		jq --arg mode "$mode" --argjson lists "$lists" \
+		    --argjson pl "$PREFER_LARGE" --argjson ps "$PREFER_SMALL" \
+		    "$JQ_CHOOSE"'.models |= select_models($mode; $lists; $pl; $ps; true)' \
+		    "$CRUSH_DATA" >"$tmp/data.new" &&
+		    { cmp -s "$tmp/data.new" "$CRUSH_DATA" ||
+		      cat "$tmp/data.new" >"$CRUSH_DATA"; }
+	fi
+	return 0
+}
+
+hermes_present() {
+	[ -x "$HERMES_PYTHON" ] && { command -v hermes >/dev/null 2>&1 ||
+	    [ -e "$HERMES_CONFIG" ]; }
+}
+
+# Writes our providers into Hermes' config.yaml with ruamel.yaml, the
+# library Hermes writes it with, which keeps the user's other keys and
+# comments. The plain provider is on localhost rather than 127.0.0.1:
+# Hermes finds a provider's extra_headers by its address, and the
+# confidential header must never be the plain provider's.
+write_hermes() { # mode [key models.json]
+	hermes_present || return 0
+	mode=$1 key=${2-} models=${3-}
+	tmpdir
+	venice=false
+	if [ -n "${VENICE_API_KEY-}" ] ||
+	    grep -q '^[[:space:]]*VENICE_API_KEY=.' "${HERMES_CONFIG%/*}/.env" 2>/dev/null; then
+		venice=true
+	fi
+	jq -n --arg mode "$mode" --arg key "$key" \
+	    --arg conf_url "$(base)/v1" \
+	    --arg plain_url "http://localhost:$(port)/v1" \
+	    --argjson venice "$venice" \
+	    --argjson pl "$PREFER_LARGE" --argjson ps "$PREFER_SMALL" \
+	    --slurpfile m "${models:-/dev/null}" '
+	    def hm: {(.id): {context_length: (.context_length // 128000)}};
+	    {mode: $mode, key: $key, conf_url: $conf_url, plain_url: $plain_url,
+	     venice: $venice, prefer: $pl,
+	     models: (if ($m | length) > 0 then {
+		conf: ([$m[0].data[] | select(.confidential_upstream != null) | hm] | add),
+		all: ([$m[0].data[] | hm] | add)} else null end)}' \
+	    >"$tmp/hermes.json" || return 1
+	mkdir -p "${HERMES_CONFIG%/*}" || return 1
+	new=0
+	[ -e "$HERMES_CONFIG" ] || new=1
+	"$HERMES_PYTHON" -I - "$HERMES_CONFIG" "$tmp/hermes.json" <<'EOF' || return 1
+import json, os, sys
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap
+
+path, data_path = sys.argv[1], sys.argv[2]
+d = json.load(open(data_path))
+yaml = YAML()
+yaml.preserve_quotes = True
+yaml.width = 4096
+doc = None
+if os.path.exists(path):
+    with open(path) as f:
+        doc = yaml.load(f)
+if doc is None:
+    doc = CommentedMap()
+if not isinstance(doc, dict):
+    sys.exit("%s is not a YAML mapping; it was left alone." % path)
+providers = doc.get("providers")
+if providers is None:
+    providers = doc["providers"] = CommentedMap()
+if not isinstance(providers, dict):
+    sys.exit("providers: in %s is not a mapping; it was left alone." % path)
+
+CONF, PLAIN = "routstr-confidential", "routstr"
+models = d["models"]
+if models is not None:
+    def entry(name, url, ms, headers):
+        e = CommentedMap()
+        e["name"] = name
+        e["api"] = url
+        e["api_key"] = d["key"]
+        e["transport"] = "chat_completions"
+        if headers:
+            e["extra_headers"] = CommentedMap(headers)
+        e["discover_models"] = False
+        e["models"] = CommentedMap(
+            (k, CommentedMap(v)) for k, v in sorted(ms.items()))
+        return e
+    conf = models["conf"] or {}
+    if not conf and isinstance(providers.get(CONF), dict):
+        conf = providers[CONF].get("models") or {}
+    providers[CONF] = entry("Routstr, confidential", d["conf_url"], conf,
+                            {"x-routstr-verify": "confidential"})
+    providers[PLAIN] = entry("Routstr", d["plain_url"], models["all"] or {},
+                             None)
+    if d["venice"] and not any(str(k).lower() == "venice" for k in providers):
+        v = CommentedMap()
+        v["name"] = "Venice"
+        v["api"] = "https://api.venice.ai/api/v1"
+        v["key_env"] = "VENICE_API_KEY"
+        v["transport"] = "chat_completions"
+        providers["venice"] = v
+
+def listed(p):
+    e = providers.get(p)
+    ms = e.get("models") if isinstance(e, dict) else None
+    return list(ms) if isinstance(ms, dict) else []
+
+model = doc.get("model")
+if isinstance(model, str):
+    model = CommentedMap([("default", model)])
+if model is None:
+    model = CommentedMap()
+cur = str(model.get("provider") or "")
+ours = {"custom:" + CONF: CONF, "custom:" + PLAIN: PLAIN}
+target = {"confidential": CONF, "normal": PLAIN}.get(d["mode"]) or ours.get(cur)
+if target and listed(target):
+    ids = listed(target)
+    want = model.get("default") if cur in ours else None
+    if want not in ids:
+        want = next((m for m in d["prefer"] if m in ids), ids[0])
+    model["provider"] = "custom:" + target
+    model["default"] = want
+    doc["model"] = model
+
+tmp = path + ".omakasebsd-tmp"
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    yaml.dump(doc, f)
+os.chmod(tmp, 0o600)
+os.replace(tmp, path)
+EOF
+	# A file Hermes did not make has no _config_version: Hermes' own
+	# migration adds it and its defaults, without asking ("hermes doctor
+	# --fix" does the same).
+	[ $new = 0 ] || "$HERMES_PYTHON" -I -c 'import sys
+sys.path.insert(0, sys.argv[1])
+from hermes_cli.config import migrate_config
+migrate_config(interactive=False, quiet=True)' "${LOCALBASE}/libexec/hermes-agent" \
+	    >/dev/null 2>&1 || :
+}
+
+# Crush's large model as "provider/model", as Crush sees it: the one picked
+# in Crush, saved in its data directory, wins over crush.json's.
+crush_large() {
+	for f in "$CRUSH_DATA" "$CRUSH_CONFIG"; do
+		[ -s "$f" ] || continue
+		l=$(jq -r '.models.large | select(.provider != null)
+		    | "\(.provider)/\(.model)"' "$f" 2>/dev/null)
+		[ -n "$l" ] && { echo "$l"; return; }
+	done
+}
+
+# The agents' default: Crush's large model's provider.
+current_mode() {
+	p=$(crush_large)
+	case ${p%%/*} in
+	routstr-confidential) echo confidential ;;
+	routstr) echo normal ;;
+	'') echo none ;;
+	*) echo other ;;
+	esac
+}
+
+configure_agents() { # mode
+	need_daemon
+	say "Getting the models the nodes offer..."
+	fetch_models
+	key=$(client_key) || exit 1
+	ok=0
+	if write_crush "$1" "$key" "$tmp/models.json"; then
+		say "Crush: providers routstr-confidential and routstr in $CRUSH_CONFIG."
+	else
+		say "Crush: not set up."
+		ok=1
+	fi
+	if hermes_present; then
+		if write_hermes "$1" "$key" "$tmp/models.json"; then
+			say "Hermes: the same two providers in $HERMES_CONFIG."
+		else
+			say "Hermes: not set up."
+			ok=1
+		fi
+	fi
+	nconf=$(jq '[.data[] | select(.confidential_upstream != null)] | length' \
+	    "$tmp/models.json")
+	if [ "$nconf" -eq 0 ]; then
+		say
+		say "No node offers a model confidentially right now. Confidential"
+		say "requests are refused, not sent in the clear, until one does."
+		say "Normal mode works meanwhile: omakasebsd-ai-setup mode normal."
+	fi
+	return $ok
+}
+
+set_mode() { # confidential | normal
+	case $1 in
+	confidential | normal) ;;
+	*) die "mode is confidential or normal" ;;
+	esac
+	[ -s "$CRUSH_CONFIG" ] &&
+	    jq -e '.providers["routstr-confidential"]' "$CRUSH_CONFIG" >/dev/null 2>&1 ||
+	    die "run omakasebsd-ai-setup first"
+	write_crush "$1" || exit 1
+	write_hermes "$1" || exit 1
+	m=$(crush_large)
+	msg="Agents use $1 mode (${m#*/})"
+	say "$msg."
+	if [ ! -t 1 ] && command -v omarchy-notification-send >/dev/null 2>&1; then
+		omarchy-notification-send -g "$(printf '\363\261\232\244')" "AI" "$msg" \
+		    >/dev/null 2>&1 || :
+	fi
+}
+
+# A Lightning invoice for the amount, as a QR code and as text, then the
+# wait for the payment, which "routstrd receive" does. Ctrl-C stops
+# waiting; the daemon keeps watching the invoice.
+topup() { # [sats]
+	need_daemon
+	amount=${1-}
+	if [ -z "$amount" ]; then
+		bal=$(balance)
+		say "Balance: ${bal:-0} sats."
+		say
+		skip="No top-up now"
+		choice=$(gum choose --header "How much to top up, paid over Lightning?" \
+		    "2100 sats" "10000 sats" "21000 sats" "Another amount" "$skip") ||
+		    return 130
+		case $choice in
+		"$skip") return 0 ;;
+		"Another amount")
+			amount=$(gum input --prompt "Sats: " --placeholder "e.g. 5000") ||
+			    return 130 ;;
+		*) amount=${choice%% *} ;;
+		esac
+	fi
+	case $amount in
+	'' | 0* | *[!0-9]*) say "Not an amount of sats: $amount"; return 1 ;;
+	esac
+	say
+	say "Pay this invoice from any Lightning wallet. The sats become Cashu"
+	say "ecash in your wallet on this computer, at the mint $(api /wallet/mints |
+	    jq -r '.output.activeMint // "(default)"')."
+	say
+	stopped=0
+	trap 'stopped=1' INT
+	routstrd receive "$amount"
+	status=$?
+	trap - INT
+	if [ $stopped = 1 ]; then
+		say
+		say "Stopped waiting. If you pay later, routstrd still credits it."
+		return 130
+	fi
+	return $status
+}
+
+test_prompt() { # mode
+	tmpdir
+	key=$(client_key) || return 1
+	mode=$1 provider=routstr-confidential
+	[ "$mode" = normal ] && provider=routstr
+	model=$(jq -r --arg p "$provider" --argjson ps "$PREFER_SMALL" "$JQ_CHOOSE"'
+	    [.providers[$p].models[]?.id] as $l
+	    | if ($l | length) > 0 then choose($l; null; $ps) else empty end' \
+	    "$CRUSH_CONFIG")
+	[ -n "$model" ] || { say "No model to test."; return 1; }
+	if [ "$mode" = normal ]; then
+		set --
+		say "Asking $model, in normal mode..."
+	else
+		set -- -H "x-routstr-verify: confidential"
+		say "Asking $model, confidentially; that takes a few seconds..."
+	fi
+	jq -n --arg model "$model" '{model: $model, max_tokens: 200,
+	    messages: [{role: "user", content:
+		"Greet a new OmakaseBSD user in one short sentence."}]}' \
+	    >"$tmp/prompt.json"
+	code=$(curl -sS --max-time 180 -o "$tmp/answer.json" -w '%{http_code}' \
+	    -H "Authorization: Bearer $key" -H 'Content-Type: application/json' \
+	    "$@" -d @"$tmp/prompt.json" "$(base)/v1/chat/completions") || code=000
+	if [ "$code" = 200 ]; then
+		say
+		jq -r '.choices[0].message.content // "(an empty answer)"' "$tmp/answer.json"
+		say
+		say "It works. Balance now: $(balance) sats."
+		return 0
+	fi
+	say
+	say "The test failed (HTTP $code):"
+	jq -r '(.error | if type == "object" then .message // tojson else . end)
+	    // tojson' "$tmp/answer.json" 2>/dev/null || cat "$tmp/answer.json"
+	return 1
+}
+
+show_backup() {
+	need_daemon
+	tmpdir
+	if jq -e '.encrypted == true' "$WALLET" >/dev/null 2>&1; then
+		phrase="(encrypted in $WALLET; routstrd shows it after 'routstrd wallet unlock')"
+	else
+		phrase=$(jq -r '.mnemonic // empty' "$WALLET")
+	fi
+	[ -n "$phrase" ] || die "no recovery phrase in $WALLET"
+	mints=$(api /wallet/mints) || die "routstrd does not answer"
+	bal=$(api /wallet/balance) || bal='{}'
+	{
+		echo "OmakaseBSD AI wallet (routstrd, Cashu) - $(date '+%Y-%m-%d %H:%M')"
+		echo
+		echo "Recovery phrase:"
+		echo "  $phrase"
+		echo
+		echo "Mints, with the sats at each:"
+		printf '%s\n' "$mints" | jq -r --argjson b "$bal" '.output.mints[]? as $m
+		    | "  \($m)  \(($b.output.balances // {})[$m] // 0) sats"'
+		echo
+		echo "Cashu ecash is held at mints: to restore it, a Cashu wallet needs"
+		echo "the phrase and every mint above. Restore in a Cashu wallet app that"
+		echo "restores from a seed phrase: add each mint, then restore."
+		echo "Sats a node holds for this computer are not in the phrase: bring"
+		echo "them back first with Setup > AI > Reclaim from Nodes."
+	} >"$tmp/backup.txt"
+	cat "$tmp/backup.txt"
+	say
+	[ -n "${1-}" ] || [ -t 0 ] || return 0
+	file=${1-}
+	if [ -z "$file" ]; then
+		gum confirm --default=false "Save this to a file?" || return 0
+		file=$(gum input --prompt "File: " \
+		    --value "$HOME/omakasebsd-ai-wallet-backup.txt") || return 0
+	fi
+	case $file in "~/"*) file=$HOME/${file#"~/"} ;; esac
+	[ -n "$file" ] || return 0
+	if [ -e "$file" ]; then
+		gum confirm --default=false "$file exists. Replace it?" || return 0
+	fi
+	(umask 077 && cat "$tmp/backup.txt" >"$file") && chmod 600 "$file" ||
+	    die "could not write $file"
+	say "Saved to $file (readable only by you). Keep a copy off this computer."
+}
+
+status() {
+	if ! command -v routstrd >/dev/null 2>&1; then
+		say "routstrd is not installed: Setup > AI > Set Up and Top Up."
+		return 1
+	fi
+	if ! have_wallet; then
+		say "No wallet yet: Setup > AI > Set Up and Top Up."
+		return 1
+	fi
+	need_daemon
+	bold "Balance"
+	routstrd balance
+	say
+	bold "Agents"
+	case $(current_mode) in
+	confidential) say "Confidential mode: requests are encrypted to the provider, or refused." ;;
+	normal) say "Normal mode: any node; the node can read prompts and answers." ;;
+	other) say "The agents' default model is another provider's." ;;
+	none) say "Not set up yet." ;;
+	esac
+	m=$(crush_large)
+	[ -n "$m" ] && say "Crush's default model: $m"
+}
+
+refund() {
+	need_daemon
+	say "Sats that nodes hold for this computer (the balance of their API"
+	say "keys) go back to the wallet as ecash."
+	routstrd refund
+}
+
+setup() {
+	need_routstrd
+	bold "AI for the agents, paid per request"
+	say "routstrd keeps a Cashu wallet on this computer and pays Routstr nodes"
+	say "for each request; you top it up over Lightning, with no account."
+	say "In confidential mode a request is encrypted to the provider, so the"
+	say "node that relays and bills it cannot read it."
+	say
+	if ! have_wallet; then
+		say "Creating the wallet..."
+		out=$(routstrd onboard --skip-integration 2>&1) || {
+			printf '%s\n' "$out" | grep -v -i mnemonic
+			die "could not create the wallet"
+		}
+		need_daemon
+		say
+		bold "Write down your wallet's backup"
+		say "It is shown again any time under Setup > AI > Back Up Wallet."
+		say
+		show_backup
+		say
+	else
+		need_daemon
+	fi
+
+	topup
+	paid=$?
+	[ $paid = 130 ] || [ $paid = 0 ] || say "No top-up this time."
+	say
+
+	cur=$(current_mode)
+	first="Confidential (recommended)"
+	second="Normal: any node, which can read prompts"
+	keep="Keep the agents' current default model"
+	case $cur in
+	normal) sel=$second ;;
+	*) sel=$first ;;
+	esac
+	if [ "$cur" = other ]; then
+		choice=$(gum choose --header "Which should the agents use by default?" \
+		    --selected "$sel" "$first" "$second" "$keep") || exit 130
+	else
+		choice=$(gum choose --header "Which should the agents use by default?" \
+		    --selected "$sel" "$first" "$second") || exit 130
+	fi
+	case $choice in
+	"$first") mode=confidential ;;
+	"$second") mode=normal ;;
+	*) mode=keep ;;
+	esac
+	say
+	configure_agents "$mode" || :
+	say
+
+	if [ "$(balance)" -gt 0 ] 2>/dev/null; then
+		[ $mode = keep ] && mode=confidential
+		test_prompt "$mode" || {
+			say
+			[ $mode = confidential ] &&
+			    say "If no node serves it confidentially, switch to normal mode:" &&
+			    say "Setup > AI > Normal, or omakasebsd-ai-setup mode normal."
+		}
+	else
+		say "The wallet is empty, so there is no test yet. Top up with"
+		say "Setup > AI > Set Up and Top Up, or: omakasebsd-ai-setup topup"
+	fi
+	say
+	say "Crush: Super+Shift+Ctrl+A, or crush in a terminal. Hermes: hermes."
+	say "Switch provider in the agent (Crush's model picker, Hermes' /model)"
+	say "or for both: Setup > AI > Confidential or Normal."
+}
+
+case ${1-} in
+'' | setup) setup ;;
+topup) need_routstrd; have_wallet || die "no wallet yet: run omakasebsd-ai-setup"
+	topup "${2-}" ;;
+agents) have_wallet || die "no wallet yet: run omakasebsd-ai-setup"
+	configure_agents keep ;;
+mode)
+	if [ -z "${2-}" ]; then current_mode; else set_mode "$2"; fi ;;
+status) status ;;
+backup) have_wallet || die "no wallet yet: run omakasebsd-ai-setup"
+	show_backup "${2-}" ;;
+refund) have_wallet || die "no wallet yet"; refund ;;
+start)
+	# At login: only once a wallet exists, and a running daemon is left
+	# alone ("routstrd start" does nothing then either).
+	command -v routstrd >/dev/null 2>&1 && have_wallet || exit 0
+	start_daemon ;;
+-h | --help | help)
+	sed -n '3,/^$/s/^# \{0,1\}//p' "$0" ;;
+*) die "unknown command: $1 (see --help)" ;;
+esac
