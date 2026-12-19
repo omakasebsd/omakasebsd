@@ -30,6 +30,9 @@
 #   status            the daemon, the balance and the mode
 #   backup [file]     the wallet's recovery phrase and its mints
 #   refund            bring the sats held at nodes back to the wallet
+#   withdraw [invoice|address] [sats|all]
+#                     pay a Lightning invoice, or send sats to a Lightning
+#                     address, from the wallet
 #   start             start routstrd if there is a wallet (at login)
 
 OMARCHY_PATH=${OMARCHY_PATH:-${TRUEPREFIX}/share/omarchy}
@@ -704,6 +707,165 @@ refund() {
 	done
 	after=$(balance)
 	say "Back in the wallet: $((after - before)) sats. Balance: $after sats."
+	if [ -t 0 ] && [ "${after:-0}" -gt 0 ]; then
+		say
+		gum confirm --default=false "Send sats out of the wallet over Lightning now?" &&
+		    { say; withdraw; return; }
+	fi
+	return 0
+}
+
+# The amount of a BOLT11 invoice in sats, rounded up; nothing when it names
+# none or is no mainnet invoice.
+invoice_sats() {
+	printf '%s\n' "$1" | awk '{
+		if (!match($0, /^lnbc[0-9]+[munp]?1/)) exit
+		a = substr($0, 5, RLENGTH - 5); u = substr(a, length(a))
+		if (u ~ /[munp]/) a = substr(a, 1, length(a) - 1); else u = ""
+		m = a * (u == "m" ? 1e8 : u == "u" ? 1e5 : u == "n" ? 100 :
+		    u == "p" ? 0.1 : 1e11)
+		s = int(m / 1000); if (s * 1000 < m) s++
+		printf "%.0f\n", s }'
+}
+
+# An invoice over $2 sats from the Lightning address $1 (LNURL-pay).
+address_invoice() {
+	info=$(curl -fsSL --proto '=https' --max-time 20 \
+	    "https://${1#*@}/.well-known/lnurlp/${1%@*}" 2>/dev/null) ||
+	    { say "The address $1 does not answer." >&2; return 1; }
+	cb=$(printf '%s' "$info" | jq -r 'select(.tag == "payRequest") |
+	    .callback // empty' 2>/dev/null)
+	case $cb in
+	https://*\?*) cb="$cb&amount=${2}000" ;;
+	https://*) cb="$cb?amount=${2}000" ;;
+	*) say "$1 is no Lightning address." >&2; return 1 ;;
+	esac
+	range=$(printf '%s' "$info" | jq -r --argjson a "${2}000" '
+	    if $a < (.minSendable // 0) or $a > (.maxSendable // $a) then
+	    "\((.minSendable // 0) / 1000 | ceil) to \((.maxSendable // $a) / 1000 | floor)"
+	    else empty end') || return 1
+	[ -z "$range" ] || { say "$1 takes $range sats, not $2." >&2; return 1; }
+	pr=$(curl -fsSL --proto '=https' --max-time 20 "$cb" 2>/dev/null |
+	    jq -r '.pr // empty' 2>/dev/null | tr 'A-Z' 'a-z')
+	[ -n "$pr" ] || { say "$1 gave no invoice." >&2; return 1; }
+	# Never pay another amount than the one asked for.
+	[ "$(invoice_sats "$pr")" = "$2" ] ||
+	    { say "$1 gave an invoice over another amount." >&2; return 1; }
+	printf '%s\n' "$pr"
+}
+
+# The most the mint may keep for routing the payment of an invoice, in sats.
+melt_fee() { # mint invoice
+	jq -nc --arg r "$2" '{request: $r, unit: "sat"}' |
+	    curl -fsS --max-time 30 -H 'Content-Type: application/json' -d @- \
+	    "${1%/}/v1/melt/quote/bolt11" 2>/dev/null |
+	    jq -re '.fee_reserve | numbers' 2>/dev/null
+}
+
+# Sends sats from the wallet to a Lightning address or pays an invoice.
+withdraw() { # [invoice | address] [sats | all]
+	need_daemon
+	to=${1-} amount=${2-}
+	# A payment comes from one mint: the one that holds the most.
+	best=$(api /wallet/balance | jq -r '.output.balances // {} | to_entries |
+	    max_by(.value) // empty | "\(.value) \(.key)"')
+	bal=${best%% *} mint=${best#* }
+	case $bal in '' | 0 | *[!0-9]*) say "The wallet is empty."; return 1 ;; esac
+	bold "Send sats over Lightning"
+	say "In the wallet: $bal sats at $mint."
+	say
+	[ -n "$to" ] ||
+	    to=$(gum input --prompt "Lightning address or invoice: ") || return 130
+	to=$(printf '%s' "$to" | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
+	to=${to#lightning:}
+	# What the mint takes for the wallet's own notes: an estimate for the
+	# swap and the payment.
+	ppk=$(curl -fsS --max-time 20 "${mint%/}/v1/keysets" 2>/dev/null |
+	    jq -r '[.keysets[]? | select(.active and .unit == "sat") |
+	    .input_fee_ppk // 0] | max // 0' 2>/dev/null)
+	notes=$(((${ppk:-0} * 45 + 999) / 1000))
+
+	case $to in
+	lnbc*)
+		invoice=$to whom="this invoice"
+		amount=$(invoice_sats "$invoice")
+		[ -n "$amount" ] ||
+		    { say "The invoice names no amount; make one that does."; return 1; }
+		fee=$(melt_fee "$mint" "$invoice") ||
+		    { say "The mint cannot pay this invoice."; return 1; }
+		;;
+	*@*.*)
+		printf '%s\n' "$to" | grep -Eq '^[a-z0-9._+-]+@[a-z0-9.-]+(:[0-9]+)?$' ||
+		    { say "Not a Lightning address: $to"; return 1; }
+		whom=$to
+		[ -n "$amount" ] ||
+		    amount=$(gum input --prompt "Sats, or all: " --placeholder all) ||
+		    return 130
+		all=0
+		case ${amount:-all} in
+		all) all=1 amount=$((bal - notes)) ;;
+		0* | *[!0-9]*) say "Not an amount of sats: $amount"; return 1 ;;
+		esac
+		[ "$amount" -le "$bal" ] ||
+		    { say "The wallet has only $bal sats at $mint."; return 1; }
+		try=0
+		while :; do
+			[ "$amount" -gt 0 ] ||
+			    { say "Too little to send after the fees."; return 1; }
+			invoice=$(address_invoice "$to" "$amount") || return 1
+			fee=$(melt_fee "$mint" "$invoice") ||
+			    { say "The mint cannot pay $to."; return 1; }
+			try=$((try + 1))
+			[ $all = 1 ] && [ $((amount + fee + notes)) -gt "$bal" ] &&
+			    [ $try -lt 4 ] || break
+			amount=$((bal - notes - fee))
+		done
+		;;
+	*)
+		say "Neither a Lightning address (name@example.com) nor an invoice"
+		say "(lnbc...)."
+		return 1 ;;
+	esac
+	if [ $((amount + fee)) -gt "$bal" ]; then
+		say "$amount sats and up to $fee for the fee are more than the $bal in"
+		say "the wallet."
+		return 1
+	fi
+	say
+	say "Sends $amount sats to $whom."
+	say "Fee: up to $fee sats for Lightning, and a few for the mint's notes."
+	gum confirm --default=false "Send $amount sats?" || return 130
+
+	say "Sending; this can take a minute..."
+	trap '' INT
+	out=$(jq -nc --arg i "$invoice" --arg m "$mint" --argjson a "$amount" \
+	    --argjson f "$fee" '{invoice: $i, mintUrl: $m, expectedAmountSats: $a,
+	    maxFee: $f, detailed: true}' |
+	    curl -sS --max-time 300 -H 'Content-Type: application/json' -d @- \
+	    "$(base)/wallet/send/bolt11" 2>/dev/null)
+	trap - INT
+	err=$(printf '%s' "$out" | jq -r '.error // empty |
+	    if type == "object" then .message // tostring else . end' 2>/dev/null)
+	state=$(printf '%s' "$out" | jq -r '.output.state // empty' 2>/dev/null)
+	if [ -n "$err" ]; then
+		say "Not sent: $err"
+		return 1
+	fi
+	case $state in
+	paid)
+		bold "Sent $amount sats."
+		say "Left in the wallet: $(balance) sats." ;;
+	failed)
+		say "Not sent: $(printf '%s' "$out" | jq -r '.output.reason // "the payment failed"')"
+		say "The sats are still in the wallet."
+		return 1 ;;
+	*)
+		bold "The payment is not settled yet."
+		say "The sats may have left: do not send them again before you know."
+		say "routstrd keeps checking; see routstrd history and Setup > AI >"
+		say "Balance."
+		return 1 ;;
+	esac
 }
 
 # The user's own API key or login. Crush and Hermes know dozens of
@@ -826,6 +988,7 @@ status) status ;;
 backup) have_wallet || die "no wallet yet: run omakasebsd-ai-setup"
 	show_backup "${2-}" ;;
 refund) have_wallet || die "no wallet yet"; refund ;;
+withdraw) have_wallet || die "no wallet yet"; withdraw "${2-}" "${3-}" ;;
 start)
 	# At login: only once a wallet exists, and a running daemon is left
 	# alone ("routstrd start" does nothing then either).

@@ -226,7 +226,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   provider. Setup > AI also has Balance, Back Up Wallet (the recovery
   phrase and every mint the wallet uses, as a phrase alone does not
   restore Cashu ecash, optionally saved to a 0600 file) and Reclaim from
-  Nodes (`routstrd refund`). `start-omarchy` starts routstrd in the
+  Nodes, which tries again while a node still holds a deposit. Send Sats
+  over Lightning (`withdraw`, also offered after reclaiming) pays an
+  invoice or a Lightning address from the wallet, after showing the
+  amount and the highest fee; it tells a payment not settled yet from a
+  sent one, which takes our patch of routstrd's `/wallet/send/bolt11`. `start-omarchy` starts routstrd in the
   background at every login once the wallet exists; a running daemon is
   left alone. routstrd's management API has no authentication on
   loopback: any local user or program can spend the wallet of a running
