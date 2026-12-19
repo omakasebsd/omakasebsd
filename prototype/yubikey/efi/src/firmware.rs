@@ -85,7 +85,58 @@ fn escape_pressed() -> Result<bool, &'static str> {
     })
 }
 
-fn probe(handle: Handle) -> Result<&'static str, &'static str> {
+fn touch_test(
+    usb: &mut UsbIo,
+    input: u8,
+    output: u8,
+    channel: [u8; 4],
+) -> Result<&'static str, &'static str> {
+    use super::info::{cancel_request, selection, selection_request};
+    use boot::{EventType, TimerTrigger, Tpl};
+
+    screen(&["Touch your YubiKey", "Esc cancels. No PIN required"]);
+    let timer = unsafe { boot::create_event(EventType::TIMER, Tpl::APPLICATION, None, None) }
+        .map_err(|_| "Cannot create touch timer")?;
+    let result = (|| {
+        boot::set_timer(&timer, TimerTrigger::Relative(Duration::from_secs(30)))
+            .map_err(|_| "Cannot start touch timer")?;
+        if usb
+            .sync_interrupt_send(output, &selection_request(channel), 1500)
+            .map_err(|_| "Selection send failed")?
+            != 64
+        {
+            return Err("Short selection write");
+        }
+        let check = || {
+            if boot::check_event(&timer).map_err(|_| "Touch timer failed")? {
+                return Err("Touch timed out");
+            }
+            if escape_pressed()? {
+                return Err("Touch cancelled");
+            }
+            Ok(())
+        };
+        let result = selection(channel, |packet| {
+            check()?;
+            if usb
+                .sync_interrupt_receive(input, packet, 500)
+                .map_err(|_| "Touch receive failed")?
+                != 64
+            {
+                return Err("Short selection reply");
+            }
+            check()
+        });
+        if result.is_err() {
+            let _ = usb.sync_interrupt_send(output, &cancel_request(channel), 500);
+        }
+        result.map(|_| "Touch test passed")
+    })();
+    let _ = boot::close_event(timer);
+    result
+}
+
+fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
     screen(&["YubiKey FIDO interface found", "Checking UEFI RNG"]);
     let rng_handle =
         boot::get_handle_for_protocol::<Rng>().map_err(|_| "UEFI RNG protocol unavailable")?;
@@ -114,6 +165,9 @@ fn probe(handle: Handle) -> Result<&'static str, &'static str> {
         return Err("Invalid INIT reply or no CTAP2");
     }
     let channel = [reply[15], reply[16], reply[17], reply[18]];
+    if touch {
+        return touch_test(&mut usb, input, output, channel);
+    }
     screen(&["CTAP2 channel established", "Checking key capabilities"]);
     let length = usb
         .sync_interrupt_send(output, &super::info::request(channel), 1500)
@@ -201,7 +255,7 @@ fn main() -> Status {
     );
     let outcome = match selection {
         Ok(None) => return Status::ABORTED,
-        Ok(Some(handle)) => probe(handle),
+        Ok(Some(handle)) => probe(handle, false),
         Err(error) => Err(error),
     };
     let (status, result, detail) = match outcome {
@@ -214,12 +268,31 @@ fn main() -> Status {
         detail,
         "No disk unlock attempted",
         if outcome.is_ok() {
-            "M for keyboard test. Esc to exit"
+            "T touch. M keyboard. Esc exit"
         } else {
             "Press a key to return to firmware"
         },
     ]);
     match next_key() {
+        Some(Key::Printable(character))
+            if outcome.is_ok() && matches!(char::from(character), 'T' | 't') =>
+        {
+            let result = match scan() {
+                Ok(Discovery::Ready(handle)) => probe(handle, true),
+                Ok(_) => Err("Connect exactly one YubiKey"),
+                Err(error) => Err(error),
+            };
+            screen(&[
+                result.unwrap_or_else(|error| error),
+                "Press a key to return to firmware",
+            ]);
+            let _ = next_key();
+            if result.is_ok() {
+                Status::SUCCESS
+            } else {
+                Status::ABORTED
+            }
+        }
         Some(Key::Printable(character))
             if outcome.is_ok() && matches!(char::from(character), 'M' | 'm') =>
         {

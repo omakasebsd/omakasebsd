@@ -15,6 +15,37 @@ pub fn request(channel: [u8; 4]) -> [u8; 64] {
     packet
 }
 
+pub fn selection_request(channel: [u8; 4]) -> [u8; 64] {
+    let mut packet = request(channel);
+    packet[7] = 0x0b;
+    packet
+}
+
+pub fn cancel_request(channel: [u8; 4]) -> [u8; 64] {
+    let mut packet = [0; 64];
+    packet[..4].copy_from_slice(&channel);
+    packet[4] = 0x91;
+    packet
+}
+
+pub fn selection(channel: [u8; 4], mut read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
+    let mut packet = [0; 64];
+    loop {
+        read(&mut packet)?;
+        if packet[..4] != channel || packet[5..7] != [0, 1] {
+            return Err("Invalid selection reply");
+        }
+        match (packet[4], packet[7]) {
+            (KEEPALIVE, 1 | 2) => continue,
+            (CBOR, 0) => return Ok(()),
+            (CBOR, 1) => return Err("Selection not supported"),
+            (CBOR, 0x2d) => return Err("Touch cancelled"),
+            (CBOR, 0x2f | 0x3a) => return Err("Touch timed out"),
+            _ => return Err("Selection failed"),
+        }
+    }
+}
+
 pub fn retry_request(channel: [u8; 4]) -> [u8; 64] {
     let mut packet = request(channel);
     packet[6..11].copy_from_slice(&[4, 0x06, 0xa1, 2, 1]);
@@ -217,6 +248,43 @@ mod tests {
             *buffer = *frames.next().ok_or("Timeout")?;
             Ok(())
         })
+    }
+
+    #[test]
+    fn selection_and_cancel_send_no_parameters() {
+        let select = selection_request(CHANNEL);
+        assert_eq!(select[..8], [1, 2, 3, 4, 0x90, 0, 1, 11]);
+        assert_eq!(select[8..], [0; 56]);
+        let cancel = cancel_request(CHANNEL);
+        assert_eq!(cancel[..5], [1, 2, 3, 4, 0x91]);
+        assert_eq!(cancel[5..], [0; 59]);
+    }
+
+    #[test]
+    fn only_a_complete_selection_success_confirms_touch() {
+        let mut success = request(CHANNEL);
+        success[7] = 0;
+        let mut waiting = success;
+        waiting[4] = KEEPALIVE;
+        waiting[7] = 2;
+        let mut processing = waiting;
+        processing[7] = 1;
+        let run = |frames: &[[u8; 64]]| {
+            let mut frames = frames.iter();
+            selection(CHANNEL, |packet| {
+                *packet = *frames.next().ok_or("Touch timed out")?;
+                Ok(())
+            })
+        };
+        assert_eq!(run(&[processing, waiting, waiting, success]), Ok(()));
+        assert_eq!(run(&[waiting; 100]), Err("Touch timed out"));
+        for index in [0, 4, 5, 6, 7] {
+            let mut invalid = success;
+            invalid[index] ^= 1;
+            assert!(run(&[invalid, success]).is_err());
+        }
+        waiting[7] = 3;
+        assert!(run(&[waiting, success]).is_err());
     }
 
     #[test]

@@ -34,7 +34,8 @@ On 2026-12-19 the original text-mode probe found the `1050:0407` FIDO
 interface, obtained a UEFI RNG nonce and established a CTAP2 channel on
 one laptop. The follow-up boot test passed through GetInfo after adding
 support for processing keepalives. The next boot passed the retry query.
-The optional masked keyboard test still needs a hardware check.
+The masked keyboard test also passed. The optional touch test still needs
+hardware verification.
 
 ## Hardware test
 
@@ -61,7 +62,15 @@ Do not put the test records or other secrets on the diagnostic drive.
    submission. Type three more zeros and press Enter. Expect `Keyboard
    test passed`. Esc cancels during entry. The test counts digits only;
    it neither stores their values nor sends them to the key.
-4. Repeat with the other key alone. With two matching keys attached, expect
+4. On a fresh boot, press T at `PASS`. The probe rescans for a single key,
+   opens a fresh channel and sends CTAP2.1 `authenticatorSelection`. Touch
+   the flashing key and expect `Touch test passed`. This confirms presence,
+   not identity or enrollment. No credentials or PIN are needed. Older keys
+   may report `Selection not supported`. Repeat without touching: expect
+   a timeout after 30 seconds or an earlier device timeout. On another run,
+   press Esc while the key flashes and expect `Touch cancelled`. The probe
+   sends a best-effort CTAPHID cancel on failure and never retries selection.
+5. Repeat with the other key alone. With two matching keys attached, expect
    `Leave just one YubiKey connected`. Remove one to continue. Esc returns
    to firmware from either prompt. No CTAP command is sent until exactly one
    matching interface is visible. Remove the drive before normal boot.
