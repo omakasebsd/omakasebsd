@@ -61,11 +61,21 @@ esac
 fw_update || echo "omakase-update: fw_update failed; going on with the" \
     "packages" >&2
 
-if [ "$PKG_PATH" = installpath ]; then
-	# Our own packages are not there, which pkg_add reports as a
-	# failure; what else it could not do, it has said above.
-	pkg_add -u || echo "omakase-update: pkg_add -u did not update" \
-	    "everything (our own packages are not on OpenBSD's mirror)" >&2
-else
-	pkg_add -u
+pkg_add -u && exit 0
+
+# pkg_add also fails when an installed package is in no repository: one
+# built here, or all of ours where the repository has none for the
+# architecture. Such a package stays as it is and is no failed update. Ask
+# again without installing: anything left to update, or any other
+# complaint, is a failure.
+_left=$(pkg_add -u -n -x 2>&1 | awk '
+	/^quirks-[^ ]* signed on / { next }
+	/^Couldn.t find updates for / { next }
+	{ print }')
+if [ -n "$_left" ]; then
+	printf '%s\n' "$_left" >&2
+	echo "omakase-update: not all packages were updated" >&2
+	exit 1
 fi
+echo "Everything else is up to date; the packages named above are in no" \
+    "repository and stay as they are."
