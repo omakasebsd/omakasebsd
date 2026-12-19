@@ -97,7 +97,23 @@ fn probe() -> Result<(), &'static str> {
     if length != 64 || !supports_cbor(&reply, nonce) {
         return Err("Invalid INIT reply or no CTAP2");
     }
-    Ok(())
+    let channel = [reply[15], reply[16], reply[17], reply[18]];
+    screen(&["CTAP2 channel established", "Checking key capabilities"]);
+    let length = usb
+        .sync_interrupt_send(output, &super::info::request(channel), 1500)
+        .map_err(|_| "GetInfo send failed")?;
+    if length != 64 {
+        return Err("Short GetInfo write");
+    }
+    super::info::receive(channel, |packet| {
+        let length = usb
+            .sync_interrupt_receive(input, packet, 500)
+            .map_err(|_| "GetInfo receive failed")?;
+        if length != 64 {
+            return Err("Short GetInfo reply");
+        }
+        Ok(())
+    })
 }
 
 #[entry]
@@ -107,7 +123,7 @@ fn main() -> Status {
     }
     screen(&["OmakaseBSD USB diagnostic", "No PIN or touch required"]);
     let (status, result, detail) = match probe() {
-        Ok(()) => (Status::SUCCESS, "PASS", "CTAP2 channel established"),
+        Ok(()) => (Status::SUCCESS, "PASS", "Key capabilities confirmed"),
         Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
     };
     screen(&[

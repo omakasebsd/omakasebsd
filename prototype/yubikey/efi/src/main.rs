@@ -4,6 +4,7 @@
 mod display;
 #[cfg(target_os = "uefi")]
 mod firmware;
+mod info;
 
 #[cfg(not(any(test, target_os = "uefi")))]
 compile_error!("Build the probe for x86_64-unknown-uefi");

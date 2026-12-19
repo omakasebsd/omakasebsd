@@ -2,7 +2,8 @@
 
 This unsigned diagnostic checks whether this laptop's firmware exposes the
 YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
-INIT packet with a CTAP2-capable authenticator. It never asks for a PIN,
+INIT packet followed by a read-only CTAP2 `authenticatorGetInfo` request.
+It never asks for a PIN,
 loads records, creates credentials, writes disks or boots OpenBSD. A pass
 does not establish entropy quality, verified boot or disk unlock support.
 
@@ -33,7 +34,7 @@ On 2026-12-19 the original text-mode probe found the `1050:0407` FIDO
 interface, obtained a UEFI RNG nonce and established a CTAP2 channel on
 one laptop. The new display uses white letters on black, scaled to the
 screen (56 pixels tall at 1080p, 112 at 4K), with firmware text as a
-fallback. Readability still needs a hardware check.
+fallback. Readability and GetInfo still need a hardware check.
 
 ## Hardware test
 
@@ -47,6 +48,9 @@ Do not put the test records or other secrets on the diagnostic drive.
    to select the diagnostic USB drive. Do not unplug devices during the test.
 2. Record the displayed result and press a key to return to firmware. A pass
    requires a matching nonce, non-reserved channel and CBOR capability bit.
+   `Key capabilities confirmed` means the key also advertised FIDO2, ES256,
+   `hmac-secret`, `credProtect` and a configured client PIN with no forced
+   change. This does not verify the PIN or exercise a credential.
 3. Repeat with the other key alone. No key and two matching keys should both
    fail without sending a command. Remove the drive before normal boot.
 

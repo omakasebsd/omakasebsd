@@ -31,6 +31,8 @@ fn glyph(byte: u8) -> [u8; 5] {
     match byte.to_ascii_uppercase() {
         letter @ b'A'..=b'Z' => LETTERS[(letter - b'A') as usize],
         b'2' => [98, 81, 73, 73, 70],
+        b'5' => [39, 69, 69, 69, 57],
+        b'6' => [62, 73, 73, 73, 50],
         b' ' => [0; 5],
         b'.' => [0, 96, 96, 0, 0],
         b'/' => [32, 16, 8, 4, 2],
