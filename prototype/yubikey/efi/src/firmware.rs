@@ -85,7 +85,7 @@ fn escape_pressed() -> Result<bool, &'static str> {
     })
 }
 
-fn probe(handle: Handle) -> Result<(), &'static str> {
+fn probe(handle: Handle) -> Result<&'static str, &'static str> {
     screen(&["YubiKey FIDO interface found", "Checking UEFI RNG"]);
     let rng_handle =
         boot::get_handle_for_protocol::<Rng>().map_err(|_| "UEFI RNG protocol unavailable")?;
@@ -121,15 +121,63 @@ fn probe(handle: Handle) -> Result<(), &'static str> {
     if length != 64 {
         return Err("Short GetInfo write");
     }
-    super::info::receive(channel, |packet| {
+    let read = |usb: &mut UsbIo, packet: &mut [u8; 64]| {
         let length = usb
             .sync_interrupt_receive(input, packet, 500)
-            .map_err(|_| "GetInfo receive failed")?;
+            .map_err(|_| "CTAP2 receive failed")?;
         if length != 64 {
-            return Err("Short GetInfo reply");
+            return Err("Short CTAP2 reply");
         }
         Ok(())
+    };
+    super::info::receive(channel, |packet| read(&mut usb, packet))?;
+    screen(&["Key capabilities confirmed", "Checking PIN retry count"]);
+    let length = usb
+        .sync_interrupt_send(output, &super::info::retry_request(channel), 1500)
+        .map_err(|_| "PIN retry query failed")?;
+    if length != 64 {
+        return Err("Short PIN retry query");
+    }
+    super::info::retry_status(channel, |packet| read(&mut usb, packet))
+}
+
+fn next_key() -> Option<Key> {
+    system::with_stdin(|input| {
+        let events = [input.wait_for_key_event().ok()?];
+        loop {
+            boot::wait_for_event(&events).ok()?;
+            if let Some(key) = input.read_key().ok()? {
+                return Some(key);
+            }
+        }
     })
+}
+
+fn mask_test() -> Status {
+    let mut test = super::MaskTest::default();
+    loop {
+        screen(&[
+            "Keyboard test only",
+            "Never enter a real PIN",
+            "Type four zeros then Enter",
+            test.display(),
+            "Backspace edits. Esc cancels",
+        ]);
+        match next_key() {
+            None => return Status::DEVICE_ERROR,
+            Some(Key::Special(ScanCode::ESCAPE)) => return Status::ABORTED,
+            Some(Key::Special(_)) => (),
+            Some(Key::Printable(character)) => match char::from(character) {
+                '\u{1b}' => return Status::ABORTED,
+                digit if test.input(digit) => {
+                    screen(&["Keyboard test passed", "Press a key to return to firmware"]);
+                    let _ = next_key();
+                    return Status::SUCCESS;
+                }
+                _ => (),
+            },
+        }
+    }
 }
 
 #[entry]
@@ -157,7 +205,7 @@ fn main() -> Status {
         Err(error) => Err(error),
     };
     let (status, result, detail) = match outcome {
-        Ok(()) => (Status::SUCCESS, "PASS", "Key capabilities confirmed"),
+        Ok(retries) => (Status::SUCCESS, "PASS", retries),
         Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
     };
     screen(&[
@@ -165,16 +213,22 @@ fn main() -> Status {
         result,
         detail,
         "No disk unlock attempted",
-        "Press a key to return to firmware",
-    ]);
-    system::with_stdin(|input| {
-        if let Ok(event) = input.wait_for_key_event()
-            && boot::wait_for_event(&[event]).is_ok()
-        {
-            let _ = input.read_key();
+        if outcome.is_ok() {
+            "M for keyboard test. Esc to exit"
         } else {
-            boot::stall(Duration::from_secs(10));
+            "Press a key to return to firmware"
+        },
+    ]);
+    match next_key() {
+        Some(Key::Printable(character))
+            if outcome.is_ok() && matches!(char::from(character), 'M' | 'm') =>
+        {
+            mask_test()
         }
-    });
-    status
+        None => {
+            boot::stall(Duration::from_secs(10));
+            status
+        }
+        _ => status,
+    }
 }

@@ -42,6 +42,29 @@ fn wait_for_key<Device>(
     }
 }
 
+#[derive(Default)]
+struct MaskTest {
+    count: usize,
+}
+
+impl MaskTest {
+    const MASK: &'static str = "XXXX";
+
+    fn display(&self) -> &'static str {
+        &Self::MASK[..self.count]
+    }
+
+    fn input(&mut self, character: char) -> bool {
+        match character {
+            '0'..='9' if self.count < Self::MASK.len() => self.count += 1,
+            '\u{8}' => self.count = self.count.saturating_sub(1),
+            '\r' => return self.count == Self::MASK.len(),
+            _ => (),
+        }
+        false
+    }
+}
+
 fn init_packet(nonce: [u8; 8]) -> [u8; 64] {
     let mut packet = [0; 64];
     packet[..4].copy_from_slice(&BROADCAST);
@@ -116,6 +139,24 @@ mod tests {
             );
             assert!(matches!(result, Ok(Some(3)) | Err("USB error")));
         }
+    }
+
+    #[test]
+    fn mask_test_counts_only_four_digits_and_requires_enter() {
+        let mut test = MaskTest::default();
+        for character in "\u{8}a \r".chars() {
+            assert!(!test.input(character));
+            assert_eq!(test.display(), "");
+        }
+        for character in "01234".chars() {
+            assert!(!test.input(character));
+        }
+        assert_eq!(test.display(), "XXXX");
+        assert!(!test.input('\u{8}'));
+        assert_eq!(test.display(), "XXX");
+        assert!(!test.input('\r'));
+        assert!(!test.input('9'));
+        assert!(test.input('\r'));
     }
 
     #[test]

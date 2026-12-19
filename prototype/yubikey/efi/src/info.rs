@@ -1,6 +1,9 @@
 use minicbor::Decoder;
 
 const CBOR: u8 = 0x90;
+const KEEPALIVE: u8 = 0xbb;
+const ERROR: u8 = 0xbf;
+const MAX_KEEPALIVES: usize = 20;
 const GET_INFO: u8 = 0x04;
 const INVALID: &str = "Invalid GetInfo reply";
 type Check = Result<(), &'static str>;
@@ -12,30 +15,97 @@ pub fn request(channel: [u8; 4]) -> [u8; 64] {
     packet
 }
 
-pub fn receive(channel: [u8; 4], mut read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
+pub fn retry_request(channel: [u8; 4]) -> [u8; 64] {
+    let mut packet = request(channel);
+    packet[6..11].copy_from_slice(&[4, 0x06, 0xa1, 2, 1]);
+    packet
+}
+
+pub fn receive(channel: [u8; 4], read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
+    response(channel, read, |data| parse(data).ok_or(INVALID)?.check())
+}
+
+pub fn retry_status(
+    channel: [u8; 4],
+    read: impl FnMut(&mut [u8; 64]) -> Check,
+) -> Result<&'static str, &'static str> {
+    response(channel, read, |data| {
+        let (count, blocked) = match data {
+            [0xa1, 3, count] | [0xa2, 3, count, 4, 0xf4] => (*count, false),
+            [0xa2, 3, count, 4, 0xf5] => (*count, true),
+            _ => return Err("Invalid PIN retry reply"),
+        };
+        match count {
+            0 => Err("PIN blocked. Use another key"),
+            9.. => Err("Invalid PIN retry count"),
+            _ if blocked => Err("PIN blocked. Reinsert key"),
+            1 => Ok("Only one PIN retry remaining"),
+            2 => Ok("Two PIN retries remaining"),
+            3 => Ok("Three PIN retries remaining"),
+            4 => Ok("Four PIN retries remaining"),
+            5 => Ok("Five PIN retries remaining"),
+            6 => Ok("Six PIN retries remaining"),
+            7 => Ok("Seven PIN retries remaining"),
+            8 => Ok("Eight PIN retries remaining"),
+        }
+    })
+}
+
+fn response<Output>(
+    channel: [u8; 4],
+    mut read: impl FnMut(&mut [u8; 64]) -> Check,
+    decode: impl FnOnce(&[u8]) -> Result<Output, &'static str>,
+) -> Result<Output, &'static str> {
     let mut packet = [0; 64];
-    read(&mut packet)?;
-    if packet[..4] != channel || packet[4] != CBOR {
-        return Err("Unexpected GetInfo packet");
+    for count in 0..=MAX_KEEPALIVES {
+        read(&mut packet)?;
+        if packet[..4] != channel {
+            return Err("Wrong CTAP2 channel");
+        }
+        match packet[4] {
+            CBOR => break,
+            KEEPALIVE if packet[5..7] != [0, 1] => return Err("Invalid keepalive length"),
+            KEEPALIVE => match packet[7] {
+                1 if count < MAX_KEEPALIVES => continue,
+                1 => return Err("CTAP2 processing timeout"),
+                2 => return Err("Unexpected touch request"),
+                _ => return Err("Invalid keepalive status"),
+            },
+            ERROR if packet[5..7] != [0, 1] => return Err("Invalid HID error length"),
+            ERROR => {
+                return Err(match packet[7] {
+                    0x01 => "Invalid HID command",
+                    0x03 => "Invalid HID message length",
+                    0x05 => "HID message timeout",
+                    0x06 => "HID channel busy",
+                    0x0b => "Invalid HID channel",
+                    _ => "CTAP2 HID error",
+                });
+            }
+            _ => return Err("Wrong CTAP2 command"),
+        }
     }
     let length = u16::from_be_bytes([packet[5], packet[6]]) as usize;
     let mut message = [0; 2048];
     if length == 0 || length > message.len() {
-        return Err("Invalid GetInfo length");
+        return Err("Invalid CTAP2 length");
     }
-    if packet[7] != 0 {
-        return Err("Key rejected GetInfo");
+    match packet[7] {
+        0 => (),
+        0x32 => return Err("PIN blocked. Use another key"),
+        0x34 => return Err("PIN blocked. Reinsert key"),
+        _ => return Err("Key rejected CTAP2 command"),
     }
     let first = length.min(57);
     message[..first].copy_from_slice(&packet[7..7 + first]);
     for (sequence, chunk) in message[first..length].chunks_mut(59).enumerate() {
         read(&mut packet)?;
         if packet[..4] != channel || packet[4] as usize != sequence {
-            return Err("GetInfo packet out of order");
+            return Err("CTAP2 packet out of order");
         }
         chunk.copy_from_slice(&packet[5..5 + chunk.len()]);
     }
-    parse(&message[1..length]).ok_or(INVALID)?.check()
+    decode(&message[1..length])
 }
 
 #[derive(Default)]
@@ -150,11 +220,85 @@ mod tests {
     }
 
     #[test]
+    fn retry_query_contains_only_get_retries() {
+        let packet = retry_request(CHANNEL);
+        assert_eq!(packet[..11], [1, 2, 3, 4, 0x90, 0, 4, 6, 0xa1, 2, 1]);
+        assert_eq!(packet[11..], [0; 53]);
+    }
+
+    #[test]
+    fn distinguish_blocked_and_malformed_retry_states() {
+        let status = |data: &[u8]| {
+            retry_status(CHANNEL, |packet| {
+                *packet = request(CHANNEL);
+                packet[6] = data.len() as u8;
+                packet[7..7 + data.len()].copy_from_slice(data);
+                Ok(())
+            })
+        };
+        assert_eq!(status(&[0, 0xa1, 3, 8]), Ok("Eight PIN retries remaining"));
+        assert_eq!(
+            status(&[0, 0xa2, 3, 1, 4, 0xf4]),
+            Ok("Only one PIN retry remaining")
+        );
+        assert_eq!(
+            status(&[0, 0xa2, 3, 2, 4, 0xf5]),
+            Err("PIN blocked. Reinsert key")
+        );
+        assert_eq!(
+            status(&[0, 0xa1, 3, 0]),
+            Err("PIN blocked. Use another key")
+        );
+        assert_eq!(status(&[0x32]), status(&[0, 0xa1, 3, 0]));
+        assert_eq!(status(&[0x34]), status(&[0, 0xa2, 3, 2, 4, 0xf5]));
+        for invalid in [
+            &[0, 0xa0][..],
+            &[0, 0xa1, 3],
+            &[0, 0xa1, 3, 9],
+            &[0, 0xa1, 3, 1, 0],
+            &[0, 0xa2, 3, 2, 3, 1],
+            &[0, 0xa2, 3, 2, 4, 1],
+        ] {
+            assert!(status(invalid).is_err());
+        }
+    }
+
+    #[test]
     fn read_only_command_and_fragmented_reply() {
         let packet = request(CHANNEL);
         assert_eq!(packet[..8], [1, 2, 3, 4, 0x90, 0, 1, 4]);
         assert_eq!(packet[8..], [0; 56]);
         assert_eq!(replay(&packets()), Ok(()));
+    }
+
+    #[test]
+    fn processing_keepalives_before_fragmented_reply() {
+        let mut processing = request(CHANNEL);
+        processing[4] = KEEPALIVE;
+        processing[7] = 1;
+        let [first, second] = packets();
+        assert_eq!(replay(&[processing, processing, first, second]), Ok(()));
+        assert_eq!(replay(&[processing]), Err("Timeout"));
+        assert_eq!(
+            replay(&[processing; MAX_KEEPALIVES + 1]),
+            Err("CTAP2 processing timeout")
+        );
+        for (offset, value) in [(0, 0), (5, 1), (6, 2), (7, 0), (7, 2), (7, 3)] {
+            let mut invalid = processing;
+            invalid[offset] = value;
+            assert!(replay(&[invalid, first, second]).is_err());
+        }
+        assert!(replay(&[first, processing, second]).is_err());
+    }
+
+    #[test]
+    fn report_hid_errors_without_retrying() {
+        let mut error = request(CHANNEL);
+        error[4] = ERROR;
+        error[7] = 6;
+        assert_eq!(replay(&[error]), Err("HID channel busy"));
+        error[6] = 0;
+        assert_eq!(replay(&[error]), Err("Invalid HID error length"));
     }
 
     #[test]

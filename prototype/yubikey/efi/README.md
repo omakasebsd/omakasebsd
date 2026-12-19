@@ -2,9 +2,9 @@
 
 This unsigned diagnostic checks whether this laptop's firmware exposes the
 YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
-INIT packet followed by a read-only CTAP2 `authenticatorGetInfo` request.
-It never asks for a PIN,
-loads records, creates credentials, writes disks or boots OpenBSD. A pass
+INIT packet followed by read-only CTAP2 `authenticatorGetInfo` and
+`authenticatorClientPIN` (`getPINRetries`) requests. It never asks for a
+PIN, loads records, creates credentials, writes disks or boots OpenBSD. A pass
 does not establish entropy quality, verified boot or disk unlock support.
 
 ## Build on OpenBSD/amd64
@@ -32,9 +32,9 @@ at `EFI/BOOT/BOOTX64.EFI`. The standalone binary is at
 
 On 2026-12-19 the original text-mode probe found the `1050:0407` FIDO
 interface, obtained a UEFI RNG nonce and established a CTAP2 channel on
-one laptop. The new display uses white letters on black, scaled to the
-screen (56 pixels tall at 1080p, 112 at 4K), with firmware text as a
-fallback. Readability and GetInfo still need a hardware check.
+one laptop. The follow-up boot test passed through GetInfo after adding
+support for processing keepalives. The next boot passed the retry query.
+The optional masked keyboard test still needs a hardware check.
 
 ## Hardware test
 
@@ -48,12 +48,20 @@ Do not put the test records or other secrets on the diagnostic drive.
    a YubiKey. At `Insert your YubiKey`, insert one key. The probe rescans
    every 250 ms. If firmware does not expose newly inserted devices, press
    Esc and try again with the key attached before power-on.
-2. Record the displayed result and press a key to return to firmware. A pass
+2. Record the displayed result. Esc returns to firmware. A pass
    requires a matching nonce, non-reserved channel and CBOR capability bit.
    `Key capabilities confirmed` means the key also advertised FIDO2, ES256,
    `hmac-secret`, `credProtect` and a configured client PIN with no forced
-   change. This does not verify the PIN or exercise a credential.
-3. Repeat with the other key alone. With two matching keys attached, expect
+   change. Expect `PASS` and the same remaining retry count reported by
+   `keytest status` in OpenBSD. The query does not submit a PIN or consume
+   a retry. A temporary block requires reinsertion; at zero retries, use
+   another key. Do not deliberately block a key for this test.
+3. At `PASS`, press M for the optional keyboard test. Never enter a real
+   PIN. Type two zeros, press Backspace, then Enter. Expect one X and no
+   submission. Type three more zeros and press Enter. Expect `Keyboard
+   test passed`. Esc cancels during entry. The test counts digits only;
+   it neither stores their values nor sends them to the key.
+4. Repeat with the other key alone. With two matching keys attached, expect
    `Leave just one YubiKey connected`. Remove one to continue. Esc returns
    to firmware from either prompt. No CTAP command is sent until exactly one
    matching interface is visible. Remove the drive before normal boot.
