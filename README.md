@@ -247,5 +247,5 @@ OpenBSD/arm64 with the desktop set up and a kernel with a display driver
 for QEMU. Its user is fixed, `omakase` with the password `omakase`.
 
 No image is published yet, and the image is not signed with our own key. The
-installer asks no timezone question. See [HACKING.md](HACKING.md) for how to
-build and test.
+installer sets the timezone to UTC without asking. See [HACKING.md](HACKING.md)
+for how to build and test.
