@@ -12,6 +12,25 @@ compile_error!("Build the probe for x86_64-unknown-uefi");
 const BROADCAST: [u8; 4] = [0xff; 4];
 const INIT: u8 = 0x86;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Action {
+    All,
+    Touch,
+    Keyboard,
+    Rescan,
+    Exit,
+}
+
+fn action(character: char, passed: bool) -> Action {
+    match character.to_ascii_uppercase() {
+        'A' if passed => Action::All,
+        'T' if passed => Action::Touch,
+        'M' if passed => Action::Keyboard,
+        'R' => Action::Rescan,
+        _ => Action::Exit,
+    }
+}
+
 enum Discovery<Device> {
     Missing,
     Multiple,
@@ -89,6 +108,22 @@ fn supports_cbor(reply: &[u8], nonce: [u8; 8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_rescan_is_available_after_failed_preflight() {
+        for (key, expected) in [
+            ('a', Action::All),
+            ('T', Action::Touch),
+            ('m', Action::Keyboard),
+        ] {
+            assert_eq!(action(key, true), expected);
+            assert_eq!(action(key, false), Action::Exit);
+        }
+        for passed in [true, false] {
+            assert_eq!(action('r', passed), Action::Rescan);
+            assert_eq!(action('\u{1b}', passed), Action::Exit);
+        }
+    }
 
     #[test]
     fn insertion_and_removal_refresh_only_changed_prompts() {

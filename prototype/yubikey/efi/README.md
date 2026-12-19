@@ -3,7 +3,9 @@
 This unsigned diagnostic checks whether this laptop's firmware exposes the
 YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
 INIT packet followed by read-only CTAP2 `authenticatorGetInfo` and
-`authenticatorClientPIN` (`getPINRetries`) requests. It never asks for a
+`authenticatorClientPIN` (`getPINRetries` and `getKeyAgreement`) requests.
+It validates the protocol 2 P-256 public key without deriving a shared
+secret or authenticating the device. It never asks for a
 PIN, loads records, creates credentials, writes disks or boots OpenBSD. A pass
 does not establish entropy quality, verified boot or disk unlock support.
 
@@ -34,8 +36,8 @@ On 2026-12-19 the original text-mode probe found the `1050:0407` FIDO
 interface, obtained a UEFI RNG nonce and established a CTAP2 channel on
 one laptop. The follow-up boot test passed through GetInfo after adding
 support for processing keepalives. The next boot passed the retry query.
-The masked keyboard test also passed. The optional touch test still needs
-hardware verification.
+The masked keyboard and optional touch tests also passed. The protocol 2
+public key check still needs hardware verification.
 
 ## Hardware test
 
@@ -52,25 +54,32 @@ Do not put the test records or other secrets on the diagnostic drive.
 2. Record the displayed result. Esc returns to firmware. A pass
    requires a matching nonce, non-reserved channel and CBOR capability bit.
    `Key capabilities confirmed` means the key also advertised FIDO2, ES256,
-   `hmac-secret`, `credProtect` and a configured client PIN with no forced
-   change. Expect `PASS` and the same remaining retry count reported by
+   `hmac-secret`, `credProtect`, PIN/UV protocol 2 and a configured client
+   PIN with no forced change. Expect `PASS. P256 public key valid` and
+   the same remaining retry count reported by
    `keytest status` in OpenBSD. The query does not submit a PIN or consume
    a retry. A temporary block requires reinsertion; at zero retries, use
    another key. Do not deliberately block a key for this test.
-3. At `PASS`, press M for the optional keyboard test. Never enter a real
-   PIN. Type two zeros, press Backspace, then Enter. Expect one X and no
+3. At `PASS`, press A for the combined test. Type `0000`, press Enter and
+   touch the flashing key. Never enter a real PIN. After keyboard input the
+   probe rescans, repeats the full preflight, requests touch and checks that
+   the retry count did not change. Expect `All checks passed`. Swap keys,
+   press R to rescan and repeat with A. No reboot is required if firmware
+   supports hotplug. Esc at the results screen returns to firmware.
+4. To test the keyboard alone, press M at the results screen.
+   Type two zeros, press Backspace, then Enter. Expect one X and no
    submission. Type three more zeros and press Enter. Expect `Keyboard
    test passed`. Esc cancels during entry. The test counts digits only;
    it neither stores their values nor sends them to the key.
-4. On a fresh boot, press T at `PASS`. The probe rescans for a single key,
-   opens a fresh channel and sends CTAP2.1 `authenticatorSelection`. Touch
+5. Press T for touch without the keyboard exercise. The probe rescans for
+   one key, repeats preflight and sends CTAP2.1 `authenticatorSelection`. Touch
    the flashing key and expect `Touch test passed`. This confirms presence,
    not identity or enrollment. No credentials or PIN are needed. Older keys
    may report `Selection not supported`. Repeat without touching: expect
    a timeout after 30 seconds or an earlier device timeout. On another run,
    press Esc while the key flashes and expect `Touch cancelled`. The probe
    sends a best-effort CTAPHID cancel on failure and never retries selection.
-5. Repeat with the other key alone. With two matching keys attached, expect
+6. With two matching keys attached, press R and expect
    `Leave just one YubiKey connected`. Remove one to continue. Esc returns
    to firmware from either prompt. No CTAP command is sent until exactly one
    matching interface is visible. Remove the drive before normal boot.

@@ -165,9 +165,6 @@ fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
         return Err("Invalid INIT reply or no CTAP2");
     }
     let channel = [reply[15], reply[16], reply[17], reply[18]];
-    if touch {
-        return touch_test(&mut usb, input, output, channel);
-    }
     screen(&["CTAP2 channel established", "Checking key capabilities"]);
     let length = usb
         .sync_interrupt_send(output, &super::info::request(channel), 1500)
@@ -192,7 +189,28 @@ fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
     if length != 64 {
         return Err("Short PIN retry query");
     }
-    super::info::retry_status(channel, |packet| read(&mut usb, packet))
+    let retries = super::info::retry_status(channel, |packet| read(&mut usb, packet))?;
+    screen(&[retries, "Checking key agreement public key"]);
+    let length = usb
+        .sync_interrupt_send(output, &super::info::agreement_request(channel), 1500)
+        .map_err(|_| "Key agreement query failed")?;
+    if length != 64 {
+        return Err("Short key agreement query");
+    }
+    super::info::agreement(channel, |packet| read(&mut usb, packet))?;
+    if touch {
+        touch_test(&mut usb, input, output, channel)?;
+        let length = usb
+            .sync_interrupt_send(output, &super::info::retry_request(channel), 1500)
+            .map_err(|_| "Final retry query failed")?;
+        if length != 64 {
+            return Err("Short final retry query");
+        }
+        if super::info::retry_status(channel, |packet| read(&mut usb, packet))? != retries {
+            return Err("PIN retry count changed");
+        }
+    }
+    Ok(retries)
 }
 
 fn next_key() -> Option<Key> {
@@ -223,11 +241,7 @@ fn mask_test() -> Status {
             Some(Key::Special(_)) => (),
             Some(Key::Printable(character)) => match char::from(character) {
                 '\u{1b}' => return Status::ABORTED,
-                digit if test.input(digit) => {
-                    screen(&["Keyboard test passed", "Press a key to return to firmware"]);
-                    let _ = next_key();
-                    return Status::SUCCESS;
-                }
+                digit if test.input(digit) => return Status::SUCCESS,
                 _ => (),
             },
         }
@@ -240,68 +254,83 @@ fn main() -> Status {
         return Status::ABORTED;
     }
     let _ = boot::set_watchdog_timer(0, 0x10000, None);
-    let selection = wait_for_key(
-        scan,
-        escape_pressed,
-        |message| {
+    use super::{Action, action};
+    'rescan: loop {
+        let selection = wait_for_key(
+            scan,
+            escape_pressed,
+            |message| {
+                screen(&[
+                    "OmakaseBSD USB diagnostic",
+                    message,
+                    "No PIN or touch required",
+                    "Esc to return to firmware",
+                ])
+            },
+            || boot::stall(Duration::from_millis(250)),
+        );
+        let outcome = match selection {
+            Ok(None) => return Status::ABORTED,
+            Ok(Some(handle)) => probe(handle, false),
+            Err(error) => Err(error),
+        };
+        let (status, result, detail) = match outcome {
+            Ok(retries) => (Status::SUCCESS, "PASS. P256 public key valid", retries),
+            Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
+        };
+        let mut title = result;
+        let mut message = detail;
+        let mut exit_status = status;
+        loop {
             screen(&[
                 "OmakaseBSD USB diagnostic",
+                title,
                 message,
-                "No PIN or touch required",
-                "Esc to return to firmware",
-            ])
-        },
-        || boot::stall(Duration::from_millis(250)),
-    );
-    let outcome = match selection {
-        Ok(None) => return Status::ABORTED,
-        Ok(Some(handle)) => probe(handle, false),
-        Err(error) => Err(error),
-    };
-    let (status, result, detail) = match outcome {
-        Ok(retries) => (Status::SUCCESS, "PASS", retries),
-        Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
-    };
-    screen(&[
-        "OmakaseBSD USB diagnostic",
-        result,
-        detail,
-        "No disk unlock attempted",
-        if outcome.is_ok() {
-            "T touch. M keyboard. Esc exit"
-        } else {
-            "Press a key to return to firmware"
-        },
-    ]);
-    match next_key() {
-        Some(Key::Printable(character))
-            if outcome.is_ok() && matches!(char::from(character), 'T' | 't') =>
-        {
-            let result = match scan() {
+                if outcome.is_ok() {
+                    "A all. T touch. M keyboard"
+                } else {
+                    "No disk unlock attempted"
+                },
+                "R rescan. Esc exit",
+            ]);
+            let choice = match next_key() {
+                Some(Key::Printable(character)) => action(char::from(character), outcome.is_ok()),
+                Some(_) => Action::Exit,
+                None => {
+                    boot::stall(Duration::from_secs(10));
+                    return Status::DEVICE_ERROR;
+                }
+            };
+            match choice {
+                Action::Exit => return exit_status,
+                Action::Rescan => continue 'rescan,
+                Action::Keyboard | Action::All => {
+                    exit_status = mask_test();
+                    if exit_status != Status::SUCCESS {
+                        title = "Keyboard test stopped";
+                        message = "No touch requested";
+                        continue;
+                    }
+                    if choice == Action::Keyboard {
+                        title = "Keyboard test passed";
+                        message = "No PIN submitted";
+                        continue;
+                    }
+                }
+                Action::Touch => (),
+            }
+            let checked = match scan() {
                 Ok(Discovery::Ready(handle)) => probe(handle, true),
                 Ok(_) => Err("Connect exactly one YubiKey"),
                 Err(error) => Err(error),
             };
-            screen(&[
-                result.unwrap_or_else(|error| error),
-                "Press a key to return to firmware",
-            ]);
-            let _ = next_key();
-            if result.is_ok() {
-                Status::SUCCESS
-            } else {
-                Status::ABORTED
-            }
+            (exit_status, title, message) = match checked {
+                Ok(retries) if choice == Action::All => {
+                    (Status::SUCCESS, "All checks passed", retries)
+                }
+                Ok(retries) => (Status::SUCCESS, "Touch test passed", retries),
+                Err(error) => (Status::ABORTED, "Check stopped", error),
+            };
         }
-        Some(Key::Printable(character))
-            if outcome.is_ok() && matches!(char::from(character), 'M' | 'm') =>
-        {
-            mask_test()
-        }
-        None => {
-            boot::stall(Duration::from_secs(10));
-            status
-        }
-        _ => status,
     }
 }

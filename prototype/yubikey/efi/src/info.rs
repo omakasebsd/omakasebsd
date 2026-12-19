@@ -46,6 +46,30 @@ pub fn selection(channel: [u8; 4], mut read: impl FnMut(&mut [u8; 64]) -> Check)
     }
 }
 
+pub fn agreement_request(channel: [u8; 4]) -> [u8; 64] {
+    let mut packet = request(channel);
+    packet[6..13].copy_from_slice(&[6, 0x06, 0xa2, 1, 2, 2, 2]);
+    packet
+}
+
+pub fn agreement(channel: [u8; 4], read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
+    response(channel, read, validate_key)
+}
+
+fn validate_key(data: &[u8]) -> Check {
+    const HEADER: &[u8] = &[0xa1, 1, 0xa5, 1, 2, 3, 0x38, 24, 0x20, 1, 0x21, 0x58, 32];
+    if data.len() != 80 || !data.starts_with(HEADER) || data[45..48] != [0x22, 0x58, 32] {
+        return Err("Invalid key agreement reply");
+    }
+    let mut point = [0; 65];
+    point[0] = 4;
+    point[1..33].copy_from_slice(&data[13..45]);
+    point[33..].copy_from_slice(&data[48..]);
+    p256::PublicKey::from_sec1_bytes(&point)
+        .map(|_| ())
+        .map_err(|_| "Invalid P256 public key")
+}
+
 pub fn retry_request(channel: [u8; 4]) -> [u8; 64] {
     let mut packet = request(channel);
     packet[6..11].copy_from_slice(&[4, 0x06, 0xa1, 2, 1]);
@@ -145,6 +169,7 @@ struct Capabilities {
     hmac: bool,
     protection: bool,
     pin: Option<bool>,
+    protocol_two: bool,
     force_change: bool,
     es256: bool,
 }
@@ -162,6 +187,9 @@ impl Capabilities {
         }
         if !self.es256 {
             return Err("ES256 not advertised");
+        }
+        if !self.protocol_two {
+            return Err("PIN protocol two not advertised");
         }
         match self.pin {
             None => Err("Client PIN not supported"),
@@ -202,6 +230,11 @@ fn parse(bytes: &[u8]) -> Option<Capabilities> {
                     }
                 }
             }
+            6 => {
+                for _ in 0..decoder.array().ok()?? {
+                    info.protocol_two |= decoder.u8().ok()? == 2;
+                }
+            }
             10 => {
                 for _ in 0..decoder.array().ok()?? {
                     let mut algorithm = None;
@@ -229,7 +262,7 @@ mod tests {
     use super::*;
 
     const CHANNEL: [u8; 4] = [1, 2, 3, 4];
-    const INFO: &[u8] = b"\xa6\x01\x81hFIDO_2_1\x02\x82khmac-secretkcredProtect\x03\x50abcdefghijklmnop\x04\xa1iclientPin\xf5\x0a\x81\xa2calg\x26dtypejpublic-key\x0c\xf4";
+    const INFO: &[u8] = b"\xa7\x01\x81hFIDO_2_1\x02\x82khmac-secretkcredProtect\x03\x50abcdefghijklmnop\x04\xa1iclientPin\xf5\x06\x82\x02\x01\x0a\x81\xa2calg\x26dtypejpublic-key\x0c\xf4";
 
     fn packets() -> [[u8; 64]; 2] {
         let mut first = request(CHANNEL);
@@ -285,6 +318,50 @@ mod tests {
         }
         waiting[7] = 3;
         assert!(run(&[waiting, success]).is_err());
+    }
+
+    #[test]
+    fn require_protocol_two_in_either_order() {
+        let mut data = INFO.to_vec();
+        let index = data
+            .windows(4)
+            .position(|part| part == [6, 0x82, 2, 1])
+            .unwrap();
+        data.swap(index + 2, index + 3);
+        assert_eq!(parse(&data).unwrap().check(), Ok(()));
+        data[index + 3] = 3;
+        assert!(parse(&data).unwrap().check().is_err());
+    }
+
+    #[test]
+    fn agreement_requires_a_complete_valid_cose_public_key() {
+        use p256::elliptic_curve::sec1::ToEncodedPoint;
+        let query = agreement_request(CHANNEL);
+        assert_eq!(query[..13], [1, 2, 3, 4, 0x90, 0, 6, 6, 0xa2, 1, 2, 2, 2]);
+        assert_eq!(query[13..], [0; 51]);
+        let point = p256::AffinePoint::GENERATOR.to_encoded_point(false);
+        let mut data = vec![0xa1, 1, 0xa5, 1, 2, 3, 0x38, 24, 0x20, 1, 0x21, 0x58, 32];
+        data.extend_from_slice(point.x().unwrap());
+        data.extend_from_slice(&[0x22, 0x58, 32]);
+        data.extend_from_slice(point.y().unwrap());
+        let mut frames = packets();
+        frames[0][6] = 81;
+        frames[0][8..].copy_from_slice(&data[..56]);
+        frames[1][5..29].copy_from_slice(&data[56..]);
+        let mut frames = frames.into_iter();
+        agreement(CHANNEL, |packet| {
+            *packet = frames.next().ok_or("Timeout")?;
+            Ok(())
+        })
+        .unwrap();
+        for index in [1, 4, 7, 9, 10, 12, 45, 47, 79] {
+            data[index] ^= 1;
+            assert!(validate_key(&data).is_err());
+            data[index] ^= 1;
+        }
+        assert!(validate_key(&data[..79]).is_err());
+        data.push(0);
+        assert!(validate_key(&data).is_err());
     }
 
     #[test]
