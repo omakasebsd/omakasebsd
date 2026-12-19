@@ -44,15 +44,19 @@ internal EFI partitions. Do not overwrite an existing file or disable Secure
 Boot. If firmware requires signatures, use a trusted signing process first.
 Do not put the test records or other secrets on the diagnostic drive.
 
-1. Connect one YubiKey before power-on. Use the one-time firmware boot menu
-   to select the diagnostic USB drive. Do not unplug devices during the test.
+1. Boot the diagnostic USB drive from the one-time firmware menu without
+   a YubiKey. At `Insert your YubiKey`, insert one key. The probe rescans
+   every 250 ms. If firmware does not expose newly inserted devices, press
+   Esc and try again with the key attached before power-on.
 2. Record the displayed result and press a key to return to firmware. A pass
    requires a matching nonce, non-reserved channel and CBOR capability bit.
    `Key capabilities confirmed` means the key also advertised FIDO2, ES256,
    `hmac-secret`, `credProtect` and a configured client PIN with no forced
    change. This does not verify the PIN or exercise a credential.
-3. Repeat with the other key alone. No key and two matching keys should both
-   fail without sending a command. Remove the drive before normal boot.
+3. Repeat with the other key alone. With two matching keys attached, expect
+   `Leave just one YubiKey connected`. Remove one to continue. Esc returns
+   to firmware from either prompt. No CTAP command is sent until exactly one
+   matching interface is visible. Remove the drive before normal boot.
 
 The probe deliberately limits discovery to `1050:0407`, interface 1, with
 one 64-byte interrupt endpoint per direction. It does not claim the keyboard

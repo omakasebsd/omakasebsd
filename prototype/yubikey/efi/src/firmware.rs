@@ -1,8 +1,9 @@
-use super::{init_packet, supports_cbor};
+use super::{Discovery, init_packet, supports_cbor, wait_for_key};
 use core::time::Duration;
 use uefi::boot::{OpenProtocolAttributes, OpenProtocolParams, ScopedProtocol, SearchType};
 use uefi::prelude::*;
 use uefi::println;
+use uefi::proto::console::text::{Key, ScanCode};
 use uefi::proto::{rng::Rng, usb::io::UsbIo};
 
 fn endpoints(usb: &mut UsbIo) -> Option<(u8, u8)> {
@@ -57,19 +58,34 @@ fn screen(lines: &[&str]) {
     }
 }
 
-fn probe() -> Result<(), &'static str> {
-    let handles = boot::locate_handle_buffer(SearchType::from_proto::<UsbIo>())
-        .map_err(|_| "No UEFI USB I/O handles")?;
+fn scan() -> Result<Discovery<Handle>, &'static str> {
+    let handles = match boot::locate_handle_buffer(SearchType::from_proto::<UsbIo>()) {
+        Ok(handles) => handles,
+        Err(error) if error.status() == Status::NOT_FOUND => return Ok(Discovery::Missing),
+        Err(_) => return Err("Cannot scan UEFI USB devices"),
+    };
     let mut candidate = None;
     for &handle in handles.iter() {
         let Ok(mut usb) = usb_interface(handle) else {
             continue;
         };
         if endpoints(&mut usb).is_some() && candidate.replace(handle).is_some() {
-            return Err("Multiple keys. Boot with one key.");
+            return Ok(Discovery::Multiple);
         }
     }
-    let handle = candidate.ok_or("No supported YubiKey FIDO interface")?;
+    Ok(candidate.map_or(Discovery::Missing, Discovery::Ready))
+}
+
+fn escape_pressed() -> Result<bool, &'static str> {
+    system::with_stdin(|input| match input.read_key() {
+        Ok(Some(Key::Special(ScanCode::ESCAPE))) => Ok(true),
+        Ok(Some(Key::Printable(character))) => Ok(char::from(character) == '\u{1b}'),
+        Ok(_) => Ok(false),
+        Err(_) => Err("Cannot read firmware keyboard"),
+    })
+}
+
+fn probe(handle: Handle) -> Result<(), &'static str> {
     screen(&["YubiKey FIDO interface found", "Checking UEFI RNG"]);
     let rng_handle =
         boot::get_handle_for_protocol::<Rng>().map_err(|_| "UEFI RNG protocol unavailable")?;
@@ -121,8 +137,26 @@ fn main() -> Status {
     if uefi::helpers::init().is_err() {
         return Status::ABORTED;
     }
-    screen(&["OmakaseBSD USB diagnostic", "No PIN or touch required"]);
-    let (status, result, detail) = match probe() {
+    let _ = boot::set_watchdog_timer(0, 0x10000, None);
+    let selection = wait_for_key(
+        scan,
+        escape_pressed,
+        |message| {
+            screen(&[
+                "OmakaseBSD USB diagnostic",
+                message,
+                "No PIN or touch required",
+                "Esc to return to firmware",
+            ])
+        },
+        || boot::stall(Duration::from_millis(250)),
+    );
+    let outcome = match selection {
+        Ok(None) => return Status::ABORTED,
+        Ok(Some(handle)) => probe(handle),
+        Err(error) => Err(error),
+    };
+    let (status, result, detail) = match outcome {
         Ok(()) => (Status::SUCCESS, "PASS", "Key capabilities confirmed"),
         Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
     };

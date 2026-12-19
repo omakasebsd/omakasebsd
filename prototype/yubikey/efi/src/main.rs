@@ -12,6 +12,36 @@ compile_error!("Build the probe for x86_64-unknown-uefi");
 const BROADCAST: [u8; 4] = [0xff; 4];
 const INIT: u8 = 0x86;
 
+enum Discovery<Device> {
+    Missing,
+    Multiple,
+    Ready(Device),
+}
+
+fn wait_for_key<Device>(
+    mut scan: impl FnMut() -> Result<Discovery<Device>, &'static str>,
+    mut cancelled: impl FnMut() -> Result<bool, &'static str>,
+    mut prompt: impl FnMut(&str),
+    mut pause: impl FnMut(),
+) -> Result<Option<Device>, &'static str> {
+    let mut previous = None;
+    loop {
+        if cancelled()? {
+            return Ok(None);
+        }
+        let message = match scan()? {
+            Discovery::Missing => "Insert your YubiKey",
+            Discovery::Multiple => "Leave just one YubiKey connected",
+            Discovery::Ready(device) => return Ok(Some(device)),
+        };
+        if previous != Some(message) {
+            prompt(message);
+            previous = Some(message);
+        }
+        pause();
+    }
+}
+
 fn init_packet(nonce: [u8; 8]) -> [u8; 64] {
     let mut packet = [0; 64];
     packet[..4].copy_from_slice(&BROADCAST);
@@ -36,6 +66,57 @@ fn supports_cbor(reply: &[u8], nonce: [u8; 8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn insertion_and_removal_refresh_only_changed_prompts() {
+        use Discovery::*;
+        let mut scans = [Missing, Missing, Multiple, Multiple, Ready(42)].into_iter();
+        let mut prompts = Vec::new();
+        let mut pauses = 0;
+        let result = wait_for_key(
+            || Ok(scans.next().unwrap()),
+            || Ok(false),
+            |message| prompts.push(message.to_owned()),
+            || pauses += 1,
+        );
+        assert_eq!(result, Ok(Some(42)));
+        assert_eq!(pauses, 4);
+        assert_eq!(
+            prompts,
+            ["Insert your YubiKey", "Leave just one YubiKey connected"]
+        );
+    }
+
+    #[test]
+    fn escape_cancels_before_another_scan() {
+        let mut keys = [false, true].into_iter();
+        let mut scans = 0;
+        let result = wait_for_key(
+            || {
+                scans += 1;
+                Ok(Discovery::<u8>::Missing)
+            },
+            || Ok(keys.next().unwrap()),
+            |_| (),
+            || (),
+        );
+        assert_eq!(result, Ok(None));
+        assert_eq!(scans, 1);
+    }
+
+    #[test]
+    fn attached_key_and_firmware_errors_do_not_wait() {
+        for scan in [Ok(Discovery::Ready(3)), Err("USB error")] {
+            let mut once = Some(scan);
+            let result = wait_for_key(
+                || once.take().unwrap(),
+                || Ok(false),
+                |_| panic!(),
+                || panic!(),
+            );
+            assert!(matches!(result, Ok(Some(3)) | Err("USB error")));
+        }
+    }
 
     #[test]
     fn broadcast_init_is_padded() {
