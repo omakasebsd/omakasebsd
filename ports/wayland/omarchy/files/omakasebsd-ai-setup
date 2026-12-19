@@ -491,6 +491,27 @@ set_mode() { # confidential | normal
 # A Lightning invoice for the amount, as a QR code and as text, then the
 # wait for the payment, which "routstrd receive" does. Ctrl-C stops
 # waiting; the daemon keeps watching the invoice.
+# Makes the floating window this runs in tall enough for the invoice's QR
+# code, as far as the monitor allows. Nothing happens in a tiled window or
+# outside Hyprland.
+grow_window() {
+	[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 0
+	clients=$(hyprctl clients -j 2>/dev/null) || return 0
+	pid=$$ addr=
+	while [ "${pid:-0}" -gt 1 ]; do
+		addr=$(printf '%s' "$clients" | jq -r --argjson p "$pid" \
+		    'first(.[] | select(.pid == $p and .floating) | .address) // empty')
+		[ -n "$addr" ] && break
+		pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+	done
+	[ -n "$addr" ] || return 0
+	height=$(hyprctl monitors -j | jq -r 'first(.[] | select(.focused)) |
+	    [(.height / .scale - .reserved[1] - .reserved[3] - 40), 900] | min | floor')
+	[ "${height:-0}" -gt 600 ] || return 0
+	hyprctl dispatch "hl.dsp.window.resize({ window = \"address:$addr\", x = 875, y = $height, exact = true })" >/dev/null 2>&1
+	hyprctl dispatch "hl.dsp.window.center({ window = \"address:$addr\" })" >/dev/null 2>&1
+}
+
 topup() { # [sats]
 	need_daemon
 	amount=${1-}
@@ -513,7 +534,8 @@ topup() { # [sats]
 	case $amount in
 	'' | 0* | *[!0-9]*) say "Not an amount of sats: $amount"; return 1 ;;
 	esac
-	say
+	grow_window
+	clear
 	say "Pay this invoice from any Lightning wallet. The sats become Cashu"
 	say "ecash in your wallet on this computer, at the mint $(api /wallet/mints |
 	    jq -r '.output.activeMint // "(default)"')."
