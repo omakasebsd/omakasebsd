@@ -15,9 +15,14 @@
 # (Crush's model picker, Hermes' /model, or "omakasebsd-ai-setup mode
 # normal").
 #
-# Commands (none: the whole setup, which can be run again at any time to
+# None of this is needed with an API key or a subscription of one's own:
+# "key" opens the agents' own choice of provider, and installs nothing.
+#
+# Commands (none: the whole Routstr setup, which can be run again at any time to
 # top up; it keeps the wallet and the agents' other settings):
 #
+#   key               choose a provider in the agent itself, with your own
+#                     API key or login
 #   topup [sats]      a Lightning invoice, then wait for the payment
 #   agents            write the agents' settings again (new models)
 #   mode [confidential|normal]
@@ -639,11 +644,11 @@ show_backup() {
 
 status() {
 	if ! command -v routstrd >/dev/null 2>&1; then
-		say "routstrd is not installed: Setup > AI > Set Up and Top Up."
+		say "routstrd is not installed: Setup > AI > Routstr over Lightning."
 		return 1
 	fi
 	if ! have_wallet; then
-		say "No wallet yet: Setup > AI > Set Up and Top Up."
+		say "No wallet yet: Setup > AI > Routstr over Lightning."
 		return 1
 	fi
 	need_daemon
@@ -701,6 +706,41 @@ refund() {
 	say "Back in the wallet: $((after - before)) sats. Balance: $after sats."
 }
 
+# The user's own API key or login. Crush and Hermes know dozens of
+# providers, ask for the key and keep it themselves: this only opens the
+# place where they do.
+own_key() {
+	agent=crush
+	if command -v hermes >/dev/null 2>&1; then
+		agent=$(gum choose --header "Which agent?" crush hermes) || exit 130
+	fi
+	bold "Your own API key or login"
+	say "The agent asks for the provider, the key and the model, and keeps them"
+	say "in its own settings. Keys already exported in ~/.profile, such as"
+	say "ANTHROPIC_API_KEY, OPENAI_API_KEY or OPENROUTER_API_KEY, are used from"
+	say "the next login on: then only pick the model."
+	say
+	if [ $agent = hermes ]; then
+		hermes model
+		return
+	fi
+	say "A ChatGPT, Grok or GitHub Copilot account instead of a key: quit and"
+	say "run crush login openai, crush login grok or crush login copilot."
+	say
+	if [ -n "$(crush_large)" ]; then
+		say "In Crush, press Ctrl+L and pick a model of your provider; Crush then"
+		say "asks for its key. Ctrl+C twice quits."
+	else
+		say "Crush starts with the choice. Ctrl+C twice quits."
+	fi
+	gum confirm "Open Crush?" || exit 130
+	# An empty directory: in others Crush first offers to write an AGENTS.md.
+	tmpdir
+	mkdir -p "$tmp/crush" && (cd "$tmp/crush" && crush)
+	m=$(crush_large)
+	[ -z "$m" ] || say "Crush's default model: $m"
+}
+
 setup() {
 	need_routstrd
 	bold "AI for the agents, paid per request"
@@ -708,6 +748,8 @@ setup() {
 	say "for each request; you top it up over Lightning, with no account."
 	say "In confidential mode a request is encrypted to the provider, so the"
 	say "node that relays and bills it cannot read it."
+	say "With an API key of your own you do not need this: Setup > AI > Own API"
+	say "Key or Login, or omakasebsd-ai-setup key."
 	say
 	if ! have_wallet; then
 		say "Creating the wallet..."
@@ -734,6 +776,7 @@ setup() {
 	keep="Keep the agents' current default model"
 	case $cur in
 	normal) sel=$second ;;
+	other) sel=$keep ;;
 	*) sel=$first ;;
 	esac
 	if [ "$cur" = other ]; then
@@ -762,7 +805,7 @@ setup() {
 		}
 	else
 		say "The wallet is empty, so there is no test yet. Top up with"
-		say "Setup > AI > Set Up and Top Up, or: omakasebsd-ai-setup topup"
+		say "Setup > AI > Routstr over Lightning, or: omakasebsd-ai-setup topup"
 	fi
 	say
 	say "Crush: Super+Shift+Ctrl+A, or crush in a terminal. Hermes: hermes."
@@ -772,6 +815,7 @@ setup() {
 
 case ${1-} in
 '' | setup) setup ;;
+key) own_key ;;
 topup) need_routstrd; have_wallet || die "no wallet yet: run omakasebsd-ai-setup"
 	topup "${2-}" ;;
 agents) have_wallet || die "no wallet yet: run omakasebsd-ai-setup"

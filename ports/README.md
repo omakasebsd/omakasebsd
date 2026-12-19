@@ -182,8 +182,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   1.1.0's own code on arm64). The terminal tool exists only in Crush's
   interactive session: `crush run`, which `omarchy-agent` uses when it is
   given a prompt, cannot run anything as root.
-- AI works after one Lightning payment, with no account and no KYC:
-  Setup > AI > Set Up and Top Up runs `omakasebsd-ai-setup` (in `bin/`,
+- The user picks the agents' AI under Setup > AI. Own API Key or Login
+  (`omakasebsd-ai-setup key`) only opens the agents' own choice of
+  provider, Crush's model dialog or `hermes model`, which know dozens of
+  providers and keep the key themselves; nothing of Routstr is installed.
+  Keys exported in `~/.profile` reach agents started from the desktop,
+  whose session is a login shell's.
+- Without a key, AI works after one Lightning payment, with no account
+  and no KYC: Setup > AI > Routstr over Lightning runs `omakasebsd-ai-setup` (in `bin/`,
   POSIX sh with Omarchy's `gum` stand-in, jq and curl). It installs
   routstrd on first use, creates its Cashu wallet and shows the wallet's
   backup, asks for 2100, 10000, 21000 sats or another amount and shows
