@@ -7,7 +7,7 @@ V =			0.6.2
 ROUTSTRD_COMMIT =	c3479785f87427af5baf74f4869ad37a9c7cb015
 DIST_TUPLE =		github jooray routstrd ${ROUTSTRD_COMMIT} .
 PKGNAME =		routstrd-${V}
-REVISION =		1
+REVISION =		2
 
 # The npm dependencies that the bundle reads, and the build of
 # jooray/routstr-sdk (branch confidential-2pc) it needs, made by

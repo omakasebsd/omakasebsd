@@ -1,0 +1,25 @@
+A Lightning QR code that fits a small terminal.
+
+Index: src/cli.ts
+--- src/cli.ts.orig
++++ src/cli.ts
+@@ -185,13 +185,17 @@
+ }
+ 
+ async function printLightningInvoice(invoice: string): Promise<void> {
+-  const paymentUri = `lightning:${invoice}`;
++  // Upper case and the lowest error correction make the code about a quarter
++  // smaller, and the invoice goes first, so that the whole code is in view in
++  // a small terminal.
++  const paymentUri = `lightning:${invoice}`.toUpperCase();
+   const qr = await QRCode.toString(paymentUri, {
+     type: "terminal",
+     small: true,
++    errorCorrectionLevel: "L",
+   });
+ 
+-  console.log(`${qr}\nInvoice:\n${invoice}`);
++  console.log(`Invoice:\n${invoice}\n\n${qr}`);
+ }
+ 
+ /** Block until the daemon has minted the paid invoice, then show the credit. */
