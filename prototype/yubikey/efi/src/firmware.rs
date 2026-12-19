@@ -1,0 +1,130 @@
+use super::{init_packet, supports_cbor};
+use core::time::Duration;
+use uefi::boot::{OpenProtocolAttributes, OpenProtocolParams, ScopedProtocol, SearchType};
+use uefi::prelude::*;
+use uefi::println;
+use uefi::proto::{rng::Rng, usb::io::UsbIo};
+
+fn endpoints(usb: &mut UsbIo) -> Option<(u8, u8)> {
+    let device = usb.device_descriptor().ok()?;
+    if device.id_vendor != 0x1050 || device.id_product != 0x0407 {
+        return None;
+    }
+    let interface = usb.interface_descriptor().ok()?;
+    if interface.interface_class != 3
+        || interface.interface_subclass != 0
+        || interface.interface_protocol != 0
+        || interface.num_endpoints != 2
+        || interface.interface_number != 1
+    {
+        return None;
+    }
+    let mut input = None;
+    let mut output = None;
+    for index in 0..2 {
+        let endpoint = usb.endpoint_descriptor(index).ok()?;
+        let address = endpoint.endpoint_address;
+        if endpoint.attributes & 3 != 3 || endpoint.max_packet_size != 64 || address & 15 == 0 {
+            return None;
+        }
+        if address & 128 != 0 {
+            input = Some(address);
+        } else {
+            output = Some(address);
+        }
+    }
+    Some((input?, output?))
+}
+
+fn usb_interface(handle: Handle) -> uefi::Result<ScopedProtocol<UsbIo>> {
+    unsafe {
+        boot::open_protocol(
+            OpenProtocolParams {
+                handle,
+                agent: boot::image_handle(),
+                controller: None,
+            },
+            OpenProtocolAttributes::GetProtocol,
+        )
+    }
+}
+
+fn screen(lines: &[&str]) {
+    if super::display::show(lines).is_err() {
+        for line in lines {
+            println!("{line}");
+        }
+    }
+}
+
+fn probe() -> Result<(), &'static str> {
+    let handles = boot::locate_handle_buffer(SearchType::from_proto::<UsbIo>())
+        .map_err(|_| "No UEFI USB I/O handles")?;
+    let mut candidate = None;
+    for &handle in handles.iter() {
+        let Ok(mut usb) = usb_interface(handle) else {
+            continue;
+        };
+        if endpoints(&mut usb).is_some() && candidate.replace(handle).is_some() {
+            return Err("Multiple keys. Boot with one key.");
+        }
+    }
+    let handle = candidate.ok_or("No supported YubiKey FIDO interface")?;
+    screen(&["YubiKey FIDO interface found", "Checking UEFI RNG"]);
+    let rng_handle =
+        boot::get_handle_for_protocol::<Rng>().map_err(|_| "UEFI RNG protocol unavailable")?;
+    let mut rng =
+        boot::open_protocol_exclusive::<Rng>(rng_handle).map_err(|_| "Cannot open UEFI RNG")?;
+    let mut nonce = [0u8; 8];
+    rng.get_rng(None, &mut nonce)
+        .map_err(|_| "Firmware RNG failed")?;
+    if nonce == [0; 8] {
+        return Err("Invalid RNG output");
+    }
+    screen(&["UEFI RNG returned a nonce", "Checking CTAP2 support"]);
+    let mut usb = usb_interface(handle).map_err(|_| "Cannot reopen USB interface")?;
+    let (input, output) = endpoints(&mut usb).ok_or("USB interface changed")?;
+    let length = usb
+        .sync_interrupt_send(output, &init_packet(nonce), 1500)
+        .map_err(|_| "CTAPHID INIT send failed")?;
+    if length != 64 {
+        return Err("Short USB write");
+    }
+    let mut reply = [0; 64];
+    let length = usb
+        .sync_interrupt_receive(input, &mut reply, 1500)
+        .map_err(|_| "CTAPHID INIT receive failed")?;
+    if length != 64 || !supports_cbor(&reply, nonce) {
+        return Err("Invalid INIT reply or no CTAP2");
+    }
+    Ok(())
+}
+
+#[entry]
+fn main() -> Status {
+    if uefi::helpers::init().is_err() {
+        return Status::ABORTED;
+    }
+    screen(&["OmakaseBSD USB diagnostic", "No PIN or touch required"]);
+    let (status, result, detail) = match probe() {
+        Ok(()) => (Status::SUCCESS, "PASS", "CTAP2 channel established"),
+        Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
+    };
+    screen(&[
+        "OmakaseBSD USB diagnostic",
+        result,
+        detail,
+        "No disk unlock attempted",
+        "Press a key to return to firmware",
+    ]);
+    system::with_stdin(|input| {
+        if let Ok(event) = input.wait_for_key_event()
+            && boot::wait_for_event(&[event]).is_ok()
+        {
+            let _ = input.read_key();
+        } else {
+            boot::stall(Duration::from_secs(10));
+        }
+    });
+    status
+}
