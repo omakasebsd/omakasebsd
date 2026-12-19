@@ -4,7 +4,7 @@ OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
 node, the Zingod indexer for light wallets, Hermes Agent and its
-prompt-injection firewall, Forgejo, Biome, signal-cli and Herdr.
+prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ prompt-injection firewall, Forgejo, Biome, signal-cli and Herdr.
 | `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
 | `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
+| `net/flare-messenger` | 0.23.1 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 

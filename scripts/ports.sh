@@ -57,7 +57,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     net/localsend-cli net/localsend-gui
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent devel/hermes-firewall
-    www/forgejo devel/biome"
+    www/forgejo devel/biome net/flare-messenger"
 if [ "$OPENBSD_ARCH" = amd64 ]; then
 	PORTS="$PORTS net/signal-cli sysutils/herdr"
 fi
@@ -169,6 +169,10 @@ build() {
 	for _p; do
 		if [ "$_p" = sysutils/herdr ]; then
 			DEPS="$DEPS zig"
+		elif [ "$_p" = net/flare-messenger ]; then
+			DEPS="$DEPS meson gettext-tools blueprint-compiler libsecret
+			    libspelling libadwaita gtk+4 gtksourceview5 dconf sqlcipher
+			    sqlite3 desktop-file-utils gtk4-update-icon-cache"
 		elif [ "$_p" = net/signal-cli ]; then
 			DEPS="$DEPS jdk%25 sqlite-jdbc llvm%22 zip"
 		fi

@@ -102,7 +102,7 @@ test"), as a user who may use doas:
         wayland/hyprcursor wayland/hyprgraphics wayland/hyprwire \
         wayland/aquamarine wayland/hyprtoolkit wayland/hyprland-guiutils \
         wayland/hyprland wayland/quickshell wayland/omarchy devel/crush \
-        www/omakasebsd-firefox wayland/libinput-openbsd
+        www/omakasebsd-firefox net/flare-messenger wayland/libinput-openbsd
     build/packages.sh
     build/try-image.sh
 
