@@ -1,13 +1,40 @@
 Index: default/agents/skills/omarchy/hyprland.md
 --- default/agents/skills/omarchy/hyprland.md.orig
 +++ default/agents/skills/omarchy/hyprland.md
-@@ -81,8 +81,16 @@ For anything else (gap sizes, border width and colors,
+@@ -38,7 +38,7 @@
+ o.bind("SUPER + SHIFT + B", "Browser", { omarchy = "browser" })     -- runs omarchy-launch-browser (the default browser)
+ o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian" })    -- launch wraps with omarchy-launch-app
+ o.bind("SUPER + SHIFT + O", "Obsidian", { launch = "obsidian", focus = "^obsidian$" })  -- focus the window if it's already open
+-o.bind("SUPER + SHIFT + E", "Email", { webapp = "https://app.hey.com" })  -- open a URL as a web app (add focus = true to reuse its window)
++o.bind("SUPER + SHIFT + E", "Email", { webapp = "https://mail.example.com" })  -- open a URL as a web app (add focus = true to reuse its window)
+ o.bind("SUPER + SHIFT + D", "Docker", { tui = "lazydocker" })       -- run a TUI in the default terminal (add focus = true to reuse its window)
+ o.bind("SUPER + M", "Theme menu", { menu = "theme" })              -- toggle an Omarchy menu route
+ o.bind("SUPER + N", "Network", { panel = "omarchy.network" })      -- toggle a shell panel
+@@ -50,6 +50,8 @@
+ 
+ View current bindings: `omarchy menu keybindings --print`
+ 
++OmakaseBSD leaves Omarchy's keys for web services (ChatGPT, Grok, YouTube, WhatsApp, Google Messages, Photos and Maps, X, Spotify) unset. They are commented out at the end of `~/.config/hypr/bindings.lua`: to turn one on, uncomment its line. If they are not in the user's file, which an update leaves alone, copy the line from `$OMARCHY_PATH/config/hypr/bindings.lua`. Any other site takes the same `{ webapp = ... }` form.
++
+ **IMPORTANT: When re-binding an existing key:**
+ 
+ 1. First check existing bindings: `omarchy menu keybindings --print`
+@@ -62,7 +64,7 @@
+ o.rebind("SUPER + F", "File manager", { omarchy = "files" })
+ ```
+ 
+-Tell the user which action was replaced. Use `hl.unbind(...)` to remove a binding without replacing it. The bindings for preinstalled apps (Obsidian, Signal, Spotify, the HEY and ChatGPT web apps, and so on) go away with `omarchy remove preinstalls`. To drop only those bindings, uncomment `omarchy_preinstalled_bindings = false` in `~/.config/hypr/hyprland.lua` (above the `require("default.hypr.omarchy")` line, or it's read too late); `omarchy_default_bindings = false` there drops every Omarchy binding.
++Tell the user which action was replaced. Use `hl.unbind(...)` to remove a binding without replacing it. The bindings for preinstalled apps (Obsidian, Signal, Spotify, and so on) go away with `omarchy remove preinstalls`. To drop only those bindings, uncomment `omarchy_preinstalled_bindings = false` in `~/.config/hypr/hyprland.lua` (above the `require("default.hypr.omarchy")` line, or it's read too late); `omarchy_default_bindings = false` there drops every Omarchy binding.
+ 
+ ## Look and Feel
+ 
+@@ -81,7 +83,15 @@
  
  ## Keyboard, Mouse, and Touchpad
  
 -Keyboard layouts, repeat rate, mouse sensitivity, and touchpad behavior go in `~/.config/hypr/input.lua`; it ships with commented examples:
 +On OmakaseBSD keyboard layouts come from `~/.config/omarchy/keyboard-layouts`, which `omarchy setup keyboard` (Setup > Keyboard) writes and Omarchy's `input.lua` defaults read:
- 
++
 +```
 +XKBLAYOUT=us,dk
 +XKBVARIANT=,
@@ -15,11 +42,10 @@ Index: default/agents/skills/omarchy/hyprland.md
 +```
 +
 +Without that file the desktop takes the console's layout from `/etc/kbdtype`. Repeat rate, mouse sensitivity, and touchpad behavior go in `~/.config/hypr/input.lua`, and so can layouts, which then win over the file; it ships with commented examples:
-+
+ 
  ```lua
  hl.config({
-   input = {
-@@ -93,9 +101,9 @@ hl.config({
+@@ -93,9 +103,9 @@
  })
  ```
  
@@ -32,12 +58,12 @@ Index: default/agents/skills/omarchy/hyprland.md
  - To drop Omarchy's touchpad gestures, uncomment `omarchy_default_gestures = false` in `~/.config/hypr/hyprland.lua`, above the line that loads Omarchy's defaults.
  
  ## Display/Monitors
-@@ -117,6 +125,8 @@ hl.monitor({ output = "DP-2", mode = "2560x1440@144", 
- ```
+@@ -118,6 +128,8 @@
  
  List monitors and supported modes: `hyprctl monitors all`
-+
-+On OmakaseBSD a monitor plugged in after the desktop started is not detected yet (no hotplug).
  
++On OmakaseBSD a monitor plugged in after the desktop started is not detected yet (no hotplug).
++
  ## Window Rules
  
+ **CRITICAL: Hyprland window rules syntax changes frequently between versions.**
