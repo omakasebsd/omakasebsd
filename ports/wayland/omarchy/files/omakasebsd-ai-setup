@@ -37,6 +37,9 @@ umask 077
 RD=${ROUTSTRD_DIR:-$HOME/.routstrd}
 WALLET=${ROUTSTRD_WALLET_DIR:-$RD/wallet}/config.json
 CLIENT_ID=omakasebsd
+# The other mint routstrd trusts by itself, which most nodes take too:
+# offered for a new wallet when routstrd's default mint does not answer.
+SECOND_MINT=https://mint.cubabitcoin.org
 CRUSH_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}/crush/crush.json
 CRUSH_DATA=${CRUSH_GLOBAL_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/crush}/crush.json
 CRUSH_DEFAULT=$OMARCHY_PATH/default/agents/crush/crush.json
@@ -60,7 +63,42 @@ say() { printf '%s\n' "$*"; }
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 die() { printf 'omakasebsd-ai-setup: %s\n' "$*" >&2; exit 1; }
 
-have_wallet() { [ -s "$WALLET" ]; }
+# routstrd writes the recovery phrase before it asks the mint, and the
+# default mint once that answered: only then is the wallet usable.
+have_wallet() { jq -e '.defaultMintUrl // empty' "$WALLET" >/dev/null 2>&1; }
+
+# Sets the wallet's default mint, or takes it out ("").
+set_default_mint() {
+	tmpdir
+	jq --arg m "$1" 'if $m == "" then del(.defaultMintUrl)
+	    else .defaultMintUrl = $m end' "$WALLET" >"$tmp/wallet.json" &&
+	    cat "$tmp/wallet.json" >"$WALLET"
+	rm -f "$tmp/wallet.json"
+}
+
+# Makes the wallet, or finishes one whose mint did not answer.
+create_wallet() {
+	out=$(routstrd onboard --skip-integration 2>&1) && have_wallet && return 0
+	mint=$(printf '%s\n' "$out" |
+	    sed -n 's/.*Failed to fetch mint \(http[^ ]*\).*/\1/p' | tail -n 1)
+	if [ -z "$mint" ] || [ ! -s "$WALLET" ]; then
+		printf '%s\n' "$out" | grep -v -i mnemonic
+		die "could not create the wallet"
+	fi
+	say
+	say "The mint $mint does not answer."
+	say "A mint holds the sats behind your ecash. routstrd also trusts"
+	say "$SECOND_MINT, and most nodes take its ecash."
+	gum confirm "Use $SECOND_MINT instead?" ||
+	    die "no wallet yet; try again later"
+	set_default_mint "$SECOND_MINT" || die "cannot write $WALLET"
+	say "Creating the wallet..."
+	routstrd onboard --skip-integration >/dev/null 2>&1
+	if ! start_daemon; then
+		set_default_mint ""
+		die "$SECOND_MINT does not answer either; is the network up?"
+	fi
+}
 
 port() {
 	p=$(jq -r '.port // 8008' "$RD/config.json" 2>/dev/null)
@@ -618,10 +656,7 @@ setup() {
 	say
 	if ! have_wallet; then
 		say "Creating the wallet..."
-		out=$(routstrd onboard --skip-integration 2>&1) || {
-			printf '%s\n' "$out" | grep -v -i mnemonic
-			die "could not create the wallet"
-		}
+		create_wallet
 		need_daemon
 		say
 		bold "Write down your wallet's backup"
