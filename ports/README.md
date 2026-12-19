@@ -235,8 +235,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 - What only one feature needs is not a dependency: `omarchy-require-pkg`
   installs it the first time the feature is used. It opens a terminal that
   says what is missing and for what, runs pkg_add through doas, and goes
-  on with the action. That is fastfetch for About, hyprpicker for Capture
-  > Color, hyprsunset for Nightlight, tesseract and tesseract-eng for
+  on with the action. That is hyprpicker for Capture > Color,
+  hyprsunset for Nightlight, tesseract and tesseract-eng for
   Capture > Text, localsend-gui for Share and Receive, and herdr for
   the Herdr launcher and keybindings on amd64. Without
   ffmpegthumbnailer, video backgrounds have no previews.
@@ -257,7 +257,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   pf to pass port 53317 on TCP and UDP. OpenBSD's default `pf.conf` lets
   it in; a stricter rule set needs `pass in proto { tcp udp } to port
   53317`.
-- About runs fastfetch with Omarchy's configuration, which the port
+- Desktop and server installs include `fastfetch` for a system summary
+  in a terminal. About runs it with Omarchy's configuration, which the port
   installs in its own tree instead of `/etc/fastfetch`, changed for
   OpenBSD: OmakaseBSD's release and Omarchy's package version, the
   uptime from `kern.boottime`, and the last update from the packages and
@@ -516,7 +517,7 @@ package in the first Try OmakaseBSD image, to 4.0.0alpha0p12:
   a Compose key, and Caps Lock as Ctrl or Escape.
 - **Screenshots and capture.** Screenshots use grim and slurp. The colour
   picker, Nightlight and Capture > Text install hyprpicker, hyprsunset
-  and tesseract the first time they are used, as About does fastfetch.
+  and tesseract the first time they are used.
 - **Packages.** Install > Package and Remove > Package use pkg_add and
   pkg_delete. Install offers only what OpenBSD packages: Firefox,
   Chromium, Helix, Vim, Emacs, Foot, Alacritty, Kitty, Crush, Tailscale
