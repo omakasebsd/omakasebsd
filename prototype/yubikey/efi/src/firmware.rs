@@ -136,7 +136,140 @@ fn touch_test(
     result
 }
 
-fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
+fn read_pair(
+    buffer: &mut [u8; omakase_unlock::MAX_PAIR + 1],
+) -> Result<Option<omakase_unlock::Pair<'_>>, &'static str> {
+    use uefi::proto::media::file::{File, FileAttribute, FileMode};
+    let mut filesystem = boot::get_image_file_system(boot::image_handle())
+        .map_err(|_| "Cannot open boot filesystem")?;
+    let mut root = filesystem
+        .open_volume()
+        .map_err(|_| "Cannot open boot volume")?;
+    let handle = match root.open(
+        cstr16!("\\PAIR.CBOR"),
+        FileMode::Read,
+        FileAttribute::empty(),
+    ) {
+        Ok(handle) => handle,
+        Err(error) if error.status() == Status::NOT_FOUND => return Ok(None),
+        Err(_) => return Err("Cannot open pair file"),
+    };
+    let mut file = handle
+        .into_regular_file()
+        .ok_or("Expected a regular pair file")?;
+    super::enrollment::load(buffer, |bytes| {
+        file.read(bytes).map_err(|_| "Cannot read pair file")
+    })
+    .map(Some)
+}
+
+fn security_pin(retries: &str) -> Result<super::auth::Pin, &'static str> {
+    let mut pin = super::auth::Pin::new();
+    system::with_stdin(|input| input.reset(false)).map_err(|_| "Cannot reset keyboard")?;
+    screen(&[
+        "Security key PIN",
+        retries,
+        "ASCII only. Input hidden",
+        "Enter submits once. Esc cancels",
+    ]);
+    for _ in 0..1500 {
+        match system::with_stdin(|input| input.read_key()).map_err(|_| "Keyboard failed")? {
+            None => (),
+            Some(Key::Special(ScanCode::ESCAPE)) => return Err("PIN cancelled"),
+            Some(Key::Special(_)) => return Err("Unsupported key. PIN not sent"),
+            Some(Key::Printable(character)) => {
+                if pin.input(char::from(character))? {
+                    return Ok(pin);
+                }
+            }
+        }
+        boot::stall(Duration::from_millis(20));
+    }
+    Err("PIN entry timed out")
+}
+
+struct Transport<'a> {
+    usb: &'a mut UsbIo,
+    channel: [u8; 4],
+    input: u8,
+    output: u8,
+}
+
+impl Transport<'_> {
+    fn exchange<Output>(
+        &mut self,
+        command: &[u8],
+        touch: bool,
+        decode: impl FnOnce(&[u8]) -> Result<Output, &'static str>,
+    ) -> Result<Output, &'static str> {
+        use boot::{EventType, TimerTrigger, Tpl};
+        let timer = unsafe { boot::create_event(EventType::TIMER, Tpl::APPLICATION, None, None) }
+            .map_err(|_| "Cannot create timer")?;
+        let result = (|| {
+            boot::set_timer(&timer, TimerTrigger::Relative(Duration::from_secs(30)))
+                .map_err(|_| "Cannot start timer")?;
+            let check = || {
+                if boot::check_event(&timer).map_err(|_| "Timer failed")? {
+                    return Err("Authentication timed out");
+                }
+                if escape_pressed()? {
+                    return Err("Authentication cancelled");
+                }
+                Ok(())
+            };
+            super::auth::send(self.channel, command, |packet| {
+                check()?;
+                if self
+                    .usb
+                    .sync_interrupt_send(self.output, packet, 500)
+                    .map_err(|_| "USB send failed")?
+                    != 64
+                {
+                    return Err("Short USB write");
+                }
+                Ok(())
+            })?;
+            super::info::transaction(
+                self.channel,
+                touch,
+                |packet| {
+                    check()?;
+                    if self
+                        .usb
+                        .sync_interrupt_receive(self.input, packet, 500)
+                        .map_err(|_| "USB read failed")?
+                        != 64
+                    {
+                        return Err("Short USB read");
+                    }
+                    check()
+                },
+                decode,
+            )
+        })();
+        let _ = boot::close_event(timer);
+        if result.is_err() {
+            let _ = self.usb.sync_interrupt_send(
+                self.output,
+                &super::info::cancel_request(self.channel),
+                500,
+            );
+        }
+        result
+    }
+}
+
+enum Unlock<'a> {
+    Record,
+    Disk(&'a super::disk::Disk),
+}
+
+fn probe(
+    handle: Handle,
+    touch: bool,
+    unlock: Option<Unlock<'_>>,
+    pair: Option<&omakase_unlock::Pair<'_>>,
+) -> Result<&'static str, &'static str> {
     screen(&["YubiKey FIDO interface found", "Checking UEFI RNG"]);
     let rng_handle =
         boot::get_handle_for_protocol::<Rng>().map_err(|_| "UEFI RNG protocol unavailable")?;
@@ -165,6 +298,27 @@ fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
         return Err("Invalid INIT reply or no CTAP2");
     }
     let channel = [reply[15], reply[16], reply[17], reply[18]];
+    if touch {
+        screen(&["Checking multi packet USB echo"]);
+        let packets = super::ping_packets(channel, nonce);
+        for packet in &packets {
+            if usb
+                .sync_interrupt_send(output, packet, 1500)
+                .map_err(|_| "Ping send failed")?
+                != 64
+            {
+                return Err("Short ping write");
+            }
+        }
+        for expected in packets {
+            let length = usb
+                .sync_interrupt_receive(input, &mut reply, 1500)
+                .map_err(|_| "Ping receive failed")?;
+            if length != 64 || reply != expected {
+                return Err("USB echo mismatch");
+            }
+        }
+    }
     screen(&["CTAP2 channel established", "Checking key capabilities"]);
     let length = usb
         .sync_interrupt_send(output, &super::info::request(channel), 1500)
@@ -181,7 +335,10 @@ fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
         }
         Ok(())
     };
-    super::info::receive(channel, |packet| read(&mut usb, packet))?;
+    let (max_message, scoped) = super::info::receive(channel, |packet| read(&mut usb, packet))?;
+    if unlock.is_some() && !scoped {
+        return Err("Scoped PIN tokens required");
+    }
     screen(&["Key capabilities confirmed", "Checking PIN retry count"]);
     let length = usb
         .sync_interrupt_send(output, &super::info::retry_request(channel), 1500)
@@ -197,7 +354,63 @@ fn probe(handle: Handle, touch: bool) -> Result<&'static str, &'static str> {
     if length != 64 {
         return Err("Short key agreement query");
     }
-    super::info::agreement(channel, |packet| read(&mut usb, packet))?;
+    let session = super::info::agreement(
+        channel,
+        |packet| read(&mut usb, packet),
+        |seed| {
+            rng.get_rng(None, seed)
+                .map_err(|_| "Ephemeral key RNG failed")
+        },
+        pair,
+        max_message,
+    )?;
+    if let Some(target) = unlock {
+        let pair = pair.ok_or("Pair file required")?;
+        let mut session = session.ok_or("No session")?;
+        if pair.records()[0].generation != 1 {
+            return Err("Unsupported record generation");
+        }
+        if retries == super::info::LAST_RETRY {
+            return Err("Last retry. Use another key");
+        }
+        let volume = match target {
+            Unlock::Record => &pair.records()[0].volume,
+            Unlock::Disk(disk) => &disk.volume.uuid,
+        };
+        let pin = security_pin(retries)?;
+        drop(usb);
+        if !matches!(scan()?, Discovery::Ready(current) if current == handle) {
+            return Err("Key changed. PIN not sent");
+        }
+        let mut usb = usb_interface(handle).map_err(|_| "Key disconnected")?;
+        if endpoints(&mut usb) != Some((input, output)) {
+            return Err("USB interface changed");
+        }
+        let mut transport = Transport {
+            usb: &mut usb,
+            channel,
+            input,
+            output,
+        };
+        let mut request = zeroize::Zeroizing::new([0; 256]);
+        let length = session.pin_request(pin, &mut *request)?;
+        screen(&["Verifying PIN"]);
+        let length = transport.exchange(&request[..length], false, |reply| {
+            session.authorize(reply).map(|command| command.len())
+        })?;
+        drop(request);
+        screen(&["Touch your security key", "Esc cancels"]);
+        let secret = transport.exchange(&session.request[..length], true, |reply| {
+            super::assertion::verify(reply, pair, &session.challenge, &session.keys, volume, 1)
+        })?;
+        drop(session);
+        if let Unlock::Disk(disk) = target {
+            screen(&["Verifying softraid keys"]);
+            secret.unlock(|passphrase| disk.unlock(passphrase))?;
+            return Ok("Keys cleared. No boot attempted");
+        }
+        return Ok("PIN and assertion verified");
+    }
     if touch {
         touch_test(&mut usb, input, output, channel)?;
         let length = usb
@@ -256,26 +469,35 @@ fn main() -> Status {
     let _ = boot::set_watchdog_timer(0, 0x10000, None);
     use super::{Action, action};
     'rescan: loop {
-        let selection = wait_for_key(
-            scan,
-            escape_pressed,
-            |message| {
-                screen(&[
-                    "OmakaseBSD USB diagnostic",
-                    message,
-                    "No PIN or touch required",
-                    "Esc to return to firmware",
-                ])
-            },
-            || boot::stall(Duration::from_millis(250)),
-        );
+        let mut buffer = [0; omakase_unlock::MAX_PAIR + 1];
+        let pair = read_pair(&mut buffer);
+        let selection = pair.as_ref().map_err(|error| *error).and_then(|_| {
+            wait_for_key(
+                false,
+                scan,
+                escape_pressed,
+                |message| {
+                    screen(&[
+                        "OmakaseBSD USB diagnostic",
+                        message,
+                        "No PIN or touch required",
+                        "Esc to return to firmware",
+                    ])
+                },
+                || boot::stall(Duration::from_millis(250)),
+            )
+        });
+        let pair = pair.ok().flatten();
         let outcome = match selection {
             Ok(None) => return Status::ABORTED,
-            Ok(Some(handle)) => probe(handle, false),
+            Ok(Some(handle)) => probe(handle, false, None, pair.as_ref()),
             Err(error) => Err(error),
         };
         let (status, result, detail) = match outcome {
-            Ok(retries) => (Status::SUCCESS, "PASS. P256 public key valid", retries),
+            Ok(retries) if pair.is_some() => {
+                (Status::SUCCESS, "PASS. Assertion inputs prepared", retries)
+            }
+            Ok(retries) => (Status::SUCCESS, "PASS. Protocol two keys derived", retries),
             Err(error) => (Status::DEVICE_ERROR, "FAIL", error),
         };
         let mut title = result;
@@ -286,8 +508,13 @@ fn main() -> Status {
                 "OmakaseBSD USB diagnostic",
                 title,
                 message,
+                if pair.is_some() {
+                    "Pair loaded. U verify. D disk"
+                } else {
+                    "No pair loaded"
+                },
                 if outcome.is_ok() {
-                    "A all. T touch. M keyboard"
+                    "B both. A one. T touch. M keyboard"
                 } else {
                     "No disk unlock attempted"
                 },
@@ -304,7 +531,7 @@ fn main() -> Status {
             match choice {
                 Action::Exit => return exit_status,
                 Action::Rescan => continue 'rescan,
-                Action::Keyboard | Action::All => {
+                Action::Keyboard | Action::All | Action::Both => {
                     exit_status = mask_test();
                     if exit_status != Status::SUCCESS {
                         title = "Keyboard test stopped";
@@ -317,14 +544,47 @@ fn main() -> Status {
                         continue;
                     }
                 }
-                Action::Touch => (),
+                Action::Touch | Action::Authenticate | Action::Disk => (),
             }
-            let checked = match scan() {
-                Ok(Discovery::Ready(handle)) => probe(handle, true),
-                Ok(_) => Err("Connect exactly one YubiKey"),
-                Err(error) => Err(error),
-            };
+            let checked = (|| {
+                super::info::self_test()?;
+                let Discovery::Ready(handle) = scan()? else {
+                    return Err("Connect exactly one YubiKey");
+                };
+                if choice == Action::Disk {
+                    let pair = pair.as_ref().ok_or("Pair file required")?;
+                    screen(&["Locating softraid volume"]);
+                    let disk = super::disk::locate(&pair.records()[0].volume)?;
+                    return probe(handle, false, Some(Unlock::Disk(&disk)), Some(pair));
+                }
+                if choice == Action::Authenticate {
+                    return probe(handle, false, Some(Unlock::Record), pair.as_ref());
+                }
+                let retries = probe(handle, true, None, pair.as_ref())?;
+                if choice != Action::Both {
+                    return Ok(retries);
+                }
+                let second = wait_for_key(
+                    true,
+                    scan,
+                    escape_pressed,
+                    |prompt| screen(&["First key passed", prompt, "Esc cancels"]),
+                    || boot::stall(Duration::from_millis(250)),
+                )?
+                .ok_or("Swap cancelled")?;
+                probe(second, true, None, pair.as_ref())?;
+                Ok("Both retry counts unchanged")
+            })();
             (exit_status, title, message) = match checked {
+                Ok(summary) if choice == Action::Disk => {
+                    (Status::SUCCESS, "Softraid sectors decrypted", summary)
+                }
+                Ok(summary) if choice == Action::Authenticate => {
+                    (Status::SUCCESS, "Test secret unwrapped", summary)
+                }
+                Ok(summary) if choice == Action::Both => {
+                    (Status::SUCCESS, "Both runs passed", summary)
+                }
                 Ok(retries) if choice == Action::All => {
                     (Status::SUCCESS, "All checks passed", retries)
                 }

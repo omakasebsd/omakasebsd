@@ -1,13 +1,16 @@
-# USB preflight for amd64 UEFI
+# YubiKey authentication and read-only softraid unlock for amd64 UEFI
 
 This unsigned diagnostic checks whether this laptop's firmware exposes the
 YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
 INIT packet followed by read-only CTAP2 `authenticatorGetInfo` and
 `authenticatorClientPIN` (`getPINRetries` and `getKeyAgreement`) requests.
-It validates the protocol 2 P-256 public key without deriving a shared
-secret or authenticating the device. It never asks for a
-PIN, loads records, creates credentials, writes disks or boots OpenBSD. A pass
-does not establish entropy quality, verified boot or disk unlock support.
+It validates the protocol 2 P-256 public key and requests two 32-byte
+firmware RNG samples. It rejects all-zero or identical samples before using
+the second as an ephemeral private key. It derives HMAC and AES keys using
+ECDH and HKDF-SHA-256. Preflight and the A, B, M and T diagnostics never
+submit a PIN. Only U and D request a real PIN. The application does not
+create credentials, write disks, mount filesystems or boot OpenBSD. A pass
+does not establish entropy quality or a trusted boot chain.
 
 ## Build on OpenBSD/amd64
 
@@ -36,16 +39,65 @@ On 2026-12-19 the original text-mode probe found the `1050:0407` FIDO
 interface, obtained a UEFI RNG nonce and established a CTAP2 channel on
 one laptop. The follow-up boot test passed through GetInfo after adding
 support for processing keepalives. The next boot passed the retry query.
-The masked keyboard and optional touch tests also passed. The protocol 2
-public key check still needs hardware verification.
+The combined masked keyboard, protocol 2 public key, touch and unchanged
+retry count checks passed. Local ECDH and key derivation are the next
+hardware check.
 
 ## Hardware test
 
 Use a dedicated disposable FAT USB drive with no existing bootloader. Copy
 the standalone binary to `EFI/BOOT/BOOTX64.EFI` on that drive, not the
-internal EFI partitions. Do not overwrite an existing file or disable Secure
-Boot. If firmware requires signatures, use a trusted signing process first.
-Do not put the test records or other secrets on the diagnostic drive.
+internal EFI partitions. Do not overwrite an existing file. If firmware
+requires signatures, use a trusted signing process first.
+Keep production records and plaintext secrets off this drive.
+
+For the enrollment path, copy only the disposable `target/pair.cbor` made
+by [keytest pair](../README.md#automatic-selection-with-two-keys) to the
+root of the diagnostic drive as `PAIR.CBOR`. The build does not include it.
+Expect `Pair loaded` and `PASS. Assertion inputs prepared`. Press B as
+below. Both runs use the same records. R reloads the file. A missing file
+selects USB diagnostics only; a malformed or unreadable file stops preflight.
+
+EFI uses the userspace pair decoder and validates both P-256 public keys.
+It prepares a fresh challenge, both credential IDs and the protocol 2
+`hmac-secret` input with AES-256-CBC and HMAC-SHA-256. It checks the request
+size against the key's message limit, reserving room for PIN authorization.
+The records are untrusted until authenticated.
+
+## Authenticated tests on disposable media
+
+The build is unsigned. U and D do not require Secure Boot or change firmware
+settings. Use trusted boot media, a dedicated test key and no production
+secrets. A modified loader could capture the PIN and unwrapped secret.
+
+- **U** verifies a record without accessing softraid. At `Security key PIN`,
+  enter the attached test key's actual PIN (4 to 63 printable ASCII characters,
+  input hidden), press Enter once, then touch the key. Expect `Test secret
+  unwrapped`. Swap keys, rescan with R and repeat U. Do not guess a PIN:
+  a wrong entry costs a retry. There is no automatic retry or fallback.
+- **D** requires a [volume-bound pair](../README.md#disposable-softraid-exercise-openbsd-80amd64-only)
+  as `PAIR.CBOR` and the matching disposable disk exposed via UEFI Block I/O
+  with an OpenBSD GPT partition and disklabel. The synthetic enrollment pair
+  cannot unlock a disk. The probe matches the native v6 CRYPTO or RAID 1C
+  UUID and checks metadata before PIN entry. It derives the bcrypt mask key,
+  decrypts the AES-wrapped sector keys and verifies the native HMAC-SHA1
+  check. It then decrypts the first two 512-byte sectors with AES-XTS and
+  looks for a checksummed OpenBSD disklabel or an OpenBSD or protective MBR
+  entry. An unpartitioned test volume can pass the key check but report an
+  unknown layout. `Softraid sectors decrypted` means the read succeeded and
+  keys were discarded, not that a volume remains attached. XTS does not
+  authenticate sector contents. The stock OpenBSD loader cannot inherit
+  this application's unlock state.
+
+Both actions perform one RP-scoped protocol 2 PIN token request and one
+assertion with both IDs and salts. EFI checks the returned credential ID,
+RP hash, presence and verification flags, ES256 signature over authenticator
+data and the fresh challenge, then decrypts the signed extension and opens
+only the selected generation-one wrapper. Unknown or malformed responses
+stop the attempt. Esc cancels; use R to refresh retry state. The last PIN
+attempt is reserved. These paths still need real hardware validation.
+
+## PIN-free diagnostics
 
 1. Boot the diagnostic USB drive from the one-time firmware menu without
    a YubiKey. At `Insert your YubiKey`, insert one key. The probe rescans
@@ -55,17 +107,25 @@ Do not put the test records or other secrets on the diagnostic drive.
    requires a matching nonce, non-reserved channel and CBOR capability bit.
    `Key capabilities confirmed` means the key also advertised FIDO2, ES256,
    `hmac-secret`, `credProtect`, PIN/UV protocol 2 and a configured client
-   PIN with no forced change. Expect `PASS. P256 public key valid` and
+   PIN with no forced change. If the key reports `maxCredentialCountInList`,
+   it must allow both credential IDs in a single assertion request. An absent
+   limit is inconclusive, not proof that both IDs work.
+   Expect `PASS. Protocol two keys derived` and
    the same remaining retry count reported by
    `keytest status` in OpenBSD. The query does not submit a PIN or consume
    a retry. A temporary block requires reinsertion; at zero retries, use
    another key. Do not deliberately block a key for this test.
-3. At `PASS`, press A for the combined test. Type `0000`, press Enter and
-   touch the flashing key. Never enter a real PIN. After keyboard input the
-   probe rescans, repeats the full preflight, requests touch and checks that
-   the retry count did not change. Expect `All checks passed`. Swap keys,
-   press R to rescan and repeat with A. No reboot is required if firmware
-   supports hotplug. Esc at the results screen returns to firmware.
+3. At `PASS`, press B for both keys. Type `0000`, press Enter and touch the
+   flashing key. Never enter a real PIN. The probe checks ECDH and HKDF
+   against known outputs, then runs preflight, touch and a retry count
+   comparison for each key. Before touch, a 116-byte CTAPHID PING checks
+   that two full USB reports round-trip in order with every byte intact.
+   When prompted, remove the first key and wait
+   for `Insert the second YubiKey` before inserting the backup. Touch it
+   and expect `Both runs passed`. The probe observes removal, not identity:
+   it cannot tell if you reinserted the same key. If hotplug is unavailable,
+   boot separately with each key and press A for the single-key version.
+   Expect `All checks passed`. Esc at the results screen returns to firmware.
 4. To test the keyboard alone, press M at the results screen.
    Type two zeros, press Backspace, then Enter. Expect one X and no
    submission. Type three more zeros and press Enter. Expect `Keyboard

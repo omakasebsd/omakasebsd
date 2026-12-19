@@ -204,12 +204,9 @@ with a key whose PIN is unknown. It does not protect a running machine or
 a compromised enrollment host. A substituted loader can capture the PIN
 and unwrapped secret. Record authentication alone cannot prevent this.
 
-For production, require owner-controlled UEFI Secure Boot enforcement for
-both normal and rescue paths. Authenticate the loader before PIN entry and
-verify boot policy, configuration and the kernel before use. Reject unsigned
-alternatives. Test signing and rollback controls across updates, including
-OpenBSD kernel relinking. Do not claim resistance to boot tampering without
-these checks and trusted firmware. TPM binding is outside this design.
+Normal and rescue paths assume trusted firmware and boot media. Secure Boot
+is optional. Physical tampering with the boot chain (an evil maid attack)
+and TPM binding are outside the current scope.
 
 The current project confines OpenBSD patches to the installer. Prototype
 as a separately built, opt-in EFI artifact on removable media, not a change
@@ -249,7 +246,7 @@ keys only for destructive cases. No test should log secrets.
 | All keys absent or blocked, offline records present | Neither normal nor rescue boot unlocks |
 | All matching records lost | Keys alone cannot unlock; independent data restore succeeds |
 | Interrupted enrollment, rotation or ESP update | Pre-change or staged state remains usable without exporting secrets |
-| Modified loader, policy or kernel | Verified boot rejects the altered component before use |
+| Secure Boot disabled | Normal and rescue paths still require a verified YubiKey assertion |
 | Enrollment and rotation | No internal secret in output, logs, persistent files or crash dumps |
 | Lost A, rotate with B and C | B and C work; A's old wrapper cannot unlock current metadata |
 | FIDO PIN change, then test-key reset | PIN change preserves access; reset requires re-enrollment |

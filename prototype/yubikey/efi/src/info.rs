@@ -1,4 +1,5 @@
 use minicbor::Decoder;
+use zeroize::Zeroizing;
 
 const CBOR: u8 = 0x90;
 const KEEPALIVE: u8 = 0xbb;
@@ -52,11 +53,88 @@ pub fn agreement_request(channel: [u8; 4]) -> [u8; 64] {
     packet
 }
 
-pub fn agreement(channel: [u8; 4], read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
-    response(channel, read, validate_key)
+pub fn agreement(
+    channel: [u8; 4],
+    read: impl FnMut(&mut [u8; 64]) -> Check,
+    mut random: impl FnMut(&mut [u8; 32]) -> Check,
+    pair: Option<&omakase_unlock::Pair<'_>>,
+    max_message: usize,
+) -> Result<Option<super::auth::Session>, &'static str> {
+    let peer = response(channel, read, validate_key)?;
+    let seed = checked_seed(&mut random)?;
+    let keys = derive_keys(&peer, &seed)?;
+    if keys[0] == keys[1] || keys.contains(&[0; 32]) {
+        return Err("Invalid derived keys");
+    }
+    if let Some(pair) = pair {
+        let private = p256::SecretKey::from_slice(&*seed).map_err(|_| "Invalid ephemeral key")?;
+        let mut entropy = Zeroizing::new([0; 32]);
+        random(&mut entropy)?;
+        if entropy[..16] == [0; 16] || entropy[..16] == seed[..16] {
+            return Err("Invalid salt IV");
+        }
+        let mut challenge = [0; 32];
+        random(&mut challenge)?;
+        if challenge == [0; 32] || challenge == *seed || challenge == *entropy {
+            return Err("Invalid assertion challenge");
+        }
+        if entropy[16..] == [0; 16] || entropy[..16] == entropy[16..] {
+            return Err("Invalid PIN IV");
+        }
+        let mut inputs = Zeroizing::new([0; 2560]);
+        inputs[0] = 2;
+        let length = super::enrollment::assertion_inputs(
+            pair,
+            &private.public_key(),
+            &keys,
+            entropy.first_chunk().unwrap(),
+            &challenge,
+            &mut inputs[1..],
+        )?;
+        if length + 38 > max_message || length + 38 > inputs.len() {
+            return Err("Pair exceeds key message limit");
+        }
+        return Ok(Some(super::auth::Session {
+            keys,
+            challenge,
+            public: private.public_key(),
+            iv: *entropy.last_chunk().unwrap(),
+            request: inputs,
+            length: length + 1,
+        }));
+    }
+    Ok(None)
 }
 
-fn validate_key(data: &[u8]) -> Check {
+fn checked_seed(
+    mut random: impl FnMut(&mut [u8; 32]) -> Check,
+) -> Result<Zeroizing<[u8; 32]>, &'static str> {
+    let mut first = Zeroizing::new([0; 32]);
+    let mut second = Zeroizing::new([0; 32]);
+    random(&mut first)?;
+    random(&mut second)?;
+    if *first == [0; 32] || *second == [0; 32] || first == second {
+        return Err("Zero or repeated RNG sample");
+    }
+    Ok(second)
+}
+
+fn derive_keys(
+    peer: &p256::PublicKey,
+    seed: &[u8; 32],
+) -> Result<Zeroizing<[[u8; 32]; 2]>, &'static str> {
+    let private = p256::SecretKey::from_slice(seed).map_err(|_| "Invalid ephemeral key")?;
+    let shared = p256::ecdh::diffie_hellman(private.to_nonzero_scalar(), peer.as_affine());
+    let hkdf = shared.extract::<sha2::Sha256>(None);
+    let mut keys = Zeroizing::new([[0; 32]; 2]);
+    hkdf.expand(b"CTAP2 HMAC key", &mut keys[0])
+        .map_err(|_| "HMAC key derivation failed")?;
+    hkdf.expand(b"CTAP2 AES key", &mut keys[1])
+        .map_err(|_| "AES key derivation failed")?;
+    Ok(keys)
+}
+
+fn validate_key(data: &[u8]) -> Result<p256::PublicKey, &'static str> {
     const HEADER: &[u8] = &[0xa1, 1, 0xa5, 1, 2, 3, 0x38, 24, 0x20, 1, 0x21, 0x58, 32];
     if data.len() != 80 || !data.starts_with(HEADER) || data[45..48] != [0x22, 0x58, 32] {
         return Err("Invalid key agreement reply");
@@ -65,9 +143,7 @@ fn validate_key(data: &[u8]) -> Check {
     point[0] = 4;
     point[1..33].copy_from_slice(&data[13..45]);
     point[33..].copy_from_slice(&data[48..]);
-    p256::PublicKey::from_sec1_bytes(&point)
-        .map(|_| ())
-        .map_err(|_| "Invalid P256 public key")
+    p256::PublicKey::from_sec1_bytes(&point).map_err(|_| "Invalid P256 public key")
 }
 
 pub fn retry_request(channel: [u8; 4]) -> [u8; 64] {
@@ -76,9 +152,22 @@ pub fn retry_request(channel: [u8; 4]) -> [u8; 64] {
     packet
 }
 
-pub fn receive(channel: [u8; 4], read: impl FnMut(&mut [u8; 64]) -> Check) -> Check {
-    response(channel, read, |data| parse(data).ok_or(INVALID)?.check())
+pub fn receive(
+    channel: [u8; 4],
+    read: impl FnMut(&mut [u8; 64]) -> Check,
+) -> Result<(usize, bool), &'static str> {
+    response(channel, read, |data| {
+        let info = parse(data).ok_or(INVALID)?;
+        let limit = (
+            info.max_message.unwrap_or(1024),
+            info.permissions == Some(true),
+        );
+        info.check()?;
+        Ok(limit)
+    })
 }
+
+pub const LAST_RETRY: &str = "Only one PIN retry remaining";
 
 pub fn retry_status(
     channel: [u8; 4],
@@ -94,7 +183,7 @@ pub fn retry_status(
             0 => Err("PIN blocked. Use another key"),
             9.. => Err("Invalid PIN retry count"),
             _ if blocked => Err("PIN blocked. Reinsert key"),
-            1 => Ok("Only one PIN retry remaining"),
+            1 => Ok(LAST_RETRY),
             2 => Ok("Two PIN retries remaining"),
             3 => Ok("Three PIN retries remaining"),
             4 => Ok("Four PIN retries remaining"),
@@ -108,11 +197,21 @@ pub fn retry_status(
 
 fn response<Output>(
     channel: [u8; 4],
+    read: impl FnMut(&mut [u8; 64]) -> Check,
+    decode: impl FnOnce(&[u8]) -> Result<Output, &'static str>,
+) -> Result<Output, &'static str> {
+    transaction(channel, false, read, decode)
+}
+
+pub fn transaction<Output>(
+    channel: [u8; 4],
+    allow_touch: bool,
     mut read: impl FnMut(&mut [u8; 64]) -> Check,
     decode: impl FnOnce(&[u8]) -> Result<Output, &'static str>,
 ) -> Result<Output, &'static str> {
-    let mut packet = [0; 64];
-    for count in 0..=MAX_KEEPALIVES {
+    let mut packet = Zeroizing::new([0; 64]);
+    let limit = if allow_touch { 600 } else { MAX_KEEPALIVES };
+    for count in 0..=limit {
         read(&mut packet)?;
         if packet[..4] != channel {
             return Err("Wrong CTAP2 channel");
@@ -121,7 +220,8 @@ fn response<Output>(
             CBOR => break,
             KEEPALIVE if packet[5..7] != [0, 1] => return Err("Invalid keepalive length"),
             KEEPALIVE => match packet[7] {
-                1 if count < MAX_KEEPALIVES => continue,
+                2 if allow_touch && count < limit => continue,
+                1 if count < limit => continue,
                 1 => return Err("CTAP2 processing timeout"),
                 2 => return Err("Unexpected touch request"),
                 _ => return Err("Invalid keepalive status"),
@@ -141,12 +241,17 @@ fn response<Output>(
         }
     }
     let length = u16::from_be_bytes([packet[5], packet[6]]) as usize;
-    let mut message = [0; 2048];
+    let mut message = Zeroizing::new([0; 2048]);
     if length == 0 || length > message.len() {
         return Err("Invalid CTAP2 length");
     }
     match packet[7] {
         0 => (),
+        0x2e => return Err("No matching credential"),
+        0x2d => return Err("Authentication cancelled"),
+        0x2f | 0x3a => return Err("Authentication timed out"),
+        0x31 => return Err("Incorrect PIN. Not retried"),
+        0x33 => return Err("PIN authorization failed"),
         0x32 => return Err("PIN blocked. Use another key"),
         0x34 => return Err("PIN blocked. Reinsert key"),
         _ => return Err("Key rejected CTAP2 command"),
@@ -169,7 +274,10 @@ struct Capabilities {
     hmac: bool,
     protection: bool,
     pin: Option<bool>,
+    permissions: Option<bool>,
     protocol_two: bool,
+    max_credentials: Option<u64>,
+    max_message: Option<usize>,
     force_change: bool,
     es256: bool,
 }
@@ -190,6 +298,9 @@ impl Capabilities {
         }
         if !self.protocol_two {
             return Err("PIN protocol two not advertised");
+        }
+        if matches!(self.max_credentials, Some(0 | 1)) {
+            return Err("Key cannot list two credentials");
         }
         match self.pin {
             None => Err("Client PIN not supported"),
@@ -225,16 +336,21 @@ fn parse(bytes: &[u8]) -> Option<Capabilities> {
                 for _ in 0..decoder.map().ok()?? {
                     let name = decoder.str().ok()?;
                     let value = decoder.bool().ok()?;
+                    if name == "pinUvAuthToken" && info.permissions.replace(value).is_some() {
+                        return None;
+                    }
                     if name == "clientPin" && info.pin.replace(value).is_some() {
                         return None;
                     }
                 }
             }
+            5 => info.max_message = Some(decoder.u32().ok()? as usize),
             6 => {
                 for _ in 0..decoder.array().ok()?? {
                     info.protocol_two |= decoder.u8().ok()? == 2;
                 }
             }
+            7 => info.max_credentials = Some(decoder.u64().ok()?),
             10 => {
                 for _ in 0..decoder.array().ok()?? {
                     let mut algorithm = None;
@@ -255,6 +371,28 @@ fn parse(bytes: &[u8]) -> Option<Capabilities> {
         }
     }
     (decoder.position() == bytes.len()).then_some(info)
+}
+
+pub fn self_test() -> Check {
+    let peer = p256::PublicKey::from_affine(p256::AffinePoint::GENERATOR)
+        .map_err(|_| "Invalid test point")?;
+    let mut seed = [0; 32];
+    seed[31] = 2;
+    let keys = derive_keys(&peer, &seed)?;
+    let expected = [
+        [
+            100, 202, 84, 28, 116, 115, 228, 165, 38, 164, 71, 166, 95, 36, 199, 85, 214, 9, 143,
+            131, 65, 214, 115, 24, 148, 187, 36, 30, 106, 107, 242, 137,
+        ],
+        [
+            255, 221, 17, 218, 102, 86, 102, 249, 229, 169, 155, 161, 138, 28, 246, 116, 164, 241,
+            173, 246, 138, 67, 107, 249, 215, 242, 25, 152, 9, 16, 232, 119,
+        ],
+    ];
+    if *keys != expected {
+        return Err("Protocol two self test failed");
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -281,6 +419,7 @@ mod tests {
             *buffer = *frames.next().ok_or("Timeout")?;
             Ok(())
         })
+        .map(|_| ())
     }
 
     #[test]
@@ -321,6 +460,22 @@ mod tests {
     }
 
     #[test]
+    fn check_advertised_capacity_for_primary_and_backup() {
+        assert_eq!(parse(INFO).unwrap().check(), Ok(()));
+        let index = INFO.windows(2).position(|part| part == [10, 0x81]).unwrap();
+        for limit in [0, 1, 2, 8, 0xf5] {
+            let mut data = INFO.to_vec();
+            data[0] += 1;
+            data.splice(index..index, [7, limit]);
+            if limit == 0xf5 {
+                assert!(parse(&data).is_none());
+            } else {
+                assert_eq!(parse(&data).unwrap().check().is_ok(), limit >= 2);
+            }
+        }
+    }
+
+    #[test]
     fn require_protocol_two_in_either_order() {
         let mut data = INFO.to_vec();
         let index = data
@@ -349,10 +504,20 @@ mod tests {
         frames[0][8..].copy_from_slice(&data[..56]);
         frames[1][5..29].copy_from_slice(&data[56..]);
         let mut frames = frames.into_iter();
-        agreement(CHANNEL, |packet| {
-            *packet = frames.next().ok_or("Timeout")?;
-            Ok(())
-        })
+        let mut samples = [1, 2].into_iter();
+        agreement(
+            CHANNEL,
+            |packet| {
+                *packet = frames.next().ok_or("Timeout")?;
+                Ok(())
+            },
+            |seed| {
+                seed[31] = samples.next().unwrap();
+                Ok(())
+            },
+            None,
+            1024,
+        )
         .unwrap();
         for index in [1, 4, 7, 9, 10, 12, 45, 47, 79] {
             data[index] ^= 1;
@@ -362,6 +527,38 @@ mod tests {
         assert!(validate_key(&data[..79]).is_err());
         data.push(0);
         assert!(validate_key(&data).is_err());
+    }
+
+    #[test]
+    fn protocol_two_keys_match_independent_hkdf_for_twice_the_generator() {
+        assert_eq!(self_test(), Ok(()));
+    }
+
+    #[test]
+    fn firmware_rng_rejects_zero_repeated_or_failed_reads() {
+        for values in [[0, 1], [1, 0], [7, 7]] {
+            let mut samples = values.into_iter();
+            assert!(
+                checked_seed(|buffer| {
+                    buffer.fill(samples.next().unwrap());
+                    Ok(())
+                })
+                .is_err()
+            );
+        }
+        let mut reads = [Ok(()), Err("RNG failed")].into_iter();
+        assert_eq!(
+            checked_seed(|_| reads.next().unwrap()).err(),
+            Some("RNG failed")
+        );
+    }
+
+    #[test]
+    fn reject_invalid_ephemeral_scalars() {
+        let peer = p256::PublicKey::from_affine(p256::AffinePoint::GENERATOR).unwrap();
+        for seed in [[0; 32], [255; 32]] {
+            assert!(derive_keys(&peer, &seed).is_err());
+        }
     }
 
     #[test]
@@ -434,6 +631,53 @@ mod tests {
             assert!(replay(&[invalid, first, second]).is_err());
         }
         assert!(replay(&[first, processing, second]).is_err());
+    }
+
+    #[test]
+    fn authentication_errors_stop_before_decoding_or_retrying() {
+        for (status, expected) in [
+            (0x31, "Incorrect PIN. Not retried"),
+            (0x34, "PIN blocked. Reinsert key"),
+            (0x32, "PIN blocked. Use another key"),
+            (0x2e, "No matching credential"),
+            (0x2d, "Authentication cancelled"),
+        ] {
+            let mut frame = request(CHANNEL);
+            frame[7] = status;
+            let mut reply = Some(frame);
+            let result: Check = transaction(
+                CHANNEL,
+                false,
+                |packet| {
+                    *packet = reply.take().unwrap();
+                    Ok(())
+                },
+                |_| panic!(),
+            );
+            assert_eq!(result, Err(expected));
+        }
+    }
+
+    #[test]
+    fn only_assertions_can_wait_for_presence() {
+        let mut waiting = request(CHANNEL);
+        waiting[4] = KEEPALIVE;
+        waiting[7] = 2;
+        let mut complete = request(CHANNEL);
+        complete[7] = 0;
+        for allow_touch in [true, false] {
+            let mut frames = [waiting, complete].into_iter();
+            let result = transaction(
+                CHANNEL,
+                allow_touch,
+                |packet| {
+                    *packet = frames.next().unwrap();
+                    Ok(())
+                },
+                |_| Ok(()),
+            );
+            assert_eq!(result.is_ok(), allow_touch);
+        }
     }
 
     #[test]

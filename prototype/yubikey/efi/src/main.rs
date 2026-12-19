@@ -1,7 +1,11 @@
 #![cfg_attr(target_os = "uefi", no_std)]
 #![cfg_attr(target_os = "uefi", no_main)]
 
+mod assertion;
+mod auth;
+mod disk;
 mod display;
+mod enrollment;
 #[cfg(target_os = "uefi")]
 mod firmware;
 mod info;
@@ -14,6 +18,9 @@ const INIT: u8 = 0x86;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Action {
+    Disk,
+    Authenticate,
+    Both,
     All,
     Touch,
     Keyboard,
@@ -23,6 +30,9 @@ enum Action {
 
 fn action(character: char, passed: bool) -> Action {
     match character.to_ascii_uppercase() {
+        'D' if passed => Action::Disk,
+        'U' if passed => Action::Authenticate,
+        'B' if passed => Action::Both,
         'A' if passed => Action::All,
         'T' if passed => Action::Touch,
         'M' if passed => Action::Keyboard,
@@ -38,17 +48,24 @@ enum Discovery<Device> {
 }
 
 fn wait_for_key<Device>(
+    swap: bool,
     mut scan: impl FnMut() -> Result<Discovery<Device>, &'static str>,
     mut cancelled: impl FnMut() -> Result<bool, &'static str>,
     mut prompt: impl FnMut(&str),
     mut pause: impl FnMut(),
 ) -> Result<Option<Device>, &'static str> {
     let mut previous = None;
+    let mut awaiting_removal = swap;
     loop {
         if cancelled()? {
             return Ok(None);
         }
         let message = match scan()? {
+            Discovery::Missing if swap => {
+                awaiting_removal = false;
+                "Insert the second YubiKey"
+            }
+            _ if awaiting_removal => "Remove all YubiKeys",
             Discovery::Missing => "Insert your YubiKey",
             Discovery::Multiple => "Leave just one YubiKey connected",
             Discovery::Ready(device) => return Ok(Some(device)),
@@ -93,6 +110,18 @@ fn init_packet(nonce: [u8; 8]) -> [u8; 64] {
     packet
 }
 
+fn ping_packets(channel: [u8; 4], nonce: [u8; 8]) -> [[u8; 64]; 2] {
+    let mut packets = [[0; 64]; 2];
+    let [first, second] = &mut packets;
+    first[..4].copy_from_slice(&channel);
+    first[4..7].copy_from_slice(&[0x81, 0, 116]);
+    second[..4].copy_from_slice(&channel);
+    for (index, byte) in first[7..].iter_mut().chain(&mut second[5..]).enumerate() {
+        *byte = nonce[index % nonce.len()] ^ index as u8;
+    }
+    packets
+}
+
 fn supports_cbor(reply: &[u8], nonce: [u8; 8]) -> bool {
     reply.len() == 64
         && reply[..4] == BROADCAST
@@ -112,6 +141,9 @@ mod tests {
     #[test]
     fn only_rescan_is_available_after_failed_preflight() {
         for (key, expected) in [
+            ('d', Action::Disk),
+            ('u', Action::Authenticate),
+            ('b', Action::Both),
             ('a', Action::All),
             ('T', Action::Touch),
             ('m', Action::Keyboard),
@@ -126,12 +158,32 @@ mod tests {
     }
 
     #[test]
+    fn swap_requires_an_empty_scan_before_accepting_another_key() {
+        use Discovery::*;
+        let mut scans = [Ready(1), Multiple, Ready(2), Missing, Missing, Ready(3)].into_iter();
+        let mut prompts = Vec::new();
+        let result = wait_for_key(
+            true,
+            || Ok(scans.next().unwrap()),
+            || Ok(false),
+            |message| prompts.push(message.to_owned()),
+            || (),
+        );
+        assert_eq!(result, Ok(Some(3)));
+        assert_eq!(
+            prompts,
+            ["Remove all YubiKeys", "Insert the second YubiKey"]
+        );
+    }
+
+    #[test]
     fn insertion_and_removal_refresh_only_changed_prompts() {
         use Discovery::*;
         let mut scans = [Missing, Missing, Multiple, Multiple, Ready(42)].into_iter();
         let mut prompts = Vec::new();
         let mut pauses = 0;
         let result = wait_for_key(
+            false,
             || Ok(scans.next().unwrap()),
             || Ok(false),
             |message| prompts.push(message.to_owned()),
@@ -150,6 +202,7 @@ mod tests {
         let mut keys = [false, true].into_iter();
         let mut scans = 0;
         let result = wait_for_key(
+            false,
             || {
                 scans += 1;
                 Ok(Discovery::<u8>::Missing)
@@ -167,6 +220,7 @@ mod tests {
         for scan in [Ok(Discovery::Ready(3)), Err("USB error")] {
             let mut once = Some(scan);
             let result = wait_for_key(
+                false,
                 || once.take().unwrap(),
                 || Ok(false),
                 |_| panic!(),
@@ -192,6 +246,16 @@ mod tests {
         assert!(!test.input('\r'));
         assert!(!test.input('9'));
         assert!(test.input('\r'));
+    }
+
+    #[test]
+    fn ping_spans_two_full_reports_on_the_assigned_channel() {
+        let [first, second] = ping_packets([1, 2, 3, 4], [0x55; 8]);
+        assert_eq!(first[..7], [1, 2, 3, 4, 0x81, 0, 116]);
+        assert_eq!(second[..5], [1, 2, 3, 4, 0]);
+        assert_eq!(first[63], 0x55 ^ 56);
+        assert_eq!(second[5], 0x55 ^ 57);
+        assert_eq!(second[63], 0x55 ^ 115);
     }
 
     #[test]

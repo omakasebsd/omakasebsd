@@ -8,7 +8,7 @@ use sha2::Sha256;
 use zeroize::Zeroizing;
 
 const CONTEXT: &[u8] = b"OmakaseBSD disk-unlock v1";
-const RP: &str = "unlock.omakasebsd.org";
+pub const RP: &str = "unlock.omakasebsd.org";
 const MAX_HEADER: usize = 1536;
 
 pub const MAX_PAIR: usize = 2 * (MAX_HEADER + 96) + 16;
@@ -95,6 +95,33 @@ pub enum Error {
 pub struct DiskSecret(Zeroizing<[u8; 64]>);
 
 impl DiskSecret {
+    fn validate(self) -> Result<Self, Error> {
+        if !self.0.iter().all(|byte| b"0123456789abcdef".contains(byte)) {
+            return Err(Error::InvalidRecord);
+        }
+        Ok(self)
+    }
+
+    #[cfg(target_os = "openbsd")]
+    pub fn from_passphrase(bytes: &[u8]) -> Result<Self, Error> {
+        if bytes.len() != 64 {
+            return Err(Error::InvalidRecord);
+        }
+        let mut data = Zeroizing::new([0; 64]);
+        data.copy_from_slice(bytes);
+        Self(data).validate()
+    }
+
+    pub fn unlock(
+        self,
+        consume: impl FnOnce(&[u8; 64]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        consume(&self.0)
+    }
+}
+
+#[cfg(not(target_os = "uefi"))]
+impl DiskSecret {
     pub fn generate() -> Result<Self, Error> {
         let mut random = Zeroizing::new([0u8; 32]);
         getrandom::fill(&mut *random).map_err(|_| Error::Random)?;
@@ -124,6 +151,7 @@ pub struct Record<'a> {
     tag: [u8; 16],
 }
 
+#[cfg(not(target_os = "uefi"))]
 fn random<const SIZE: usize>() -> Result<[u8; SIZE], Error> {
     let mut bytes = [0; SIZE];
     getrandom::fill(&mut bytes).map_err(|_| Error::Random)?;
@@ -162,6 +190,7 @@ impl<'a> Record<'a> {
         Ok(&buf[..length])
     }
 
+    #[cfg(not(target_os = "uefi"))]
     pub fn seal(
         volume: [u8; 16],
         generation: u64,
@@ -205,7 +234,7 @@ impl<'a> Record<'a> {
         self.cipher(output)?
             .decrypt_in_place_detached((&self.nonce).into(), header, &mut *data, (&self.tag).into())
             .map_err(|_| Error::Authentication)?;
-        Ok(DiskSecret(data))
+        DiskSecret(data).validate()
     }
 
     pub fn encode(&self, destination: &mut [u8]) -> Result<usize, Error> {
@@ -310,6 +339,31 @@ mod tests {
             assert!(saved.open(&[8; 16], 1, &[key; 32]).is_err());
             assert!(saved.open(&volume, 2, &[key; 32]).is_err());
         }
+    }
+
+    #[cfg(target_os = "openbsd")]
+    #[test]
+    fn import_only_exact_softraid_test_passphrases() {
+        for value in [&[b'0'; 63][..], &[b'0'; 65], &[b'A'; 64], &[0; 64]] {
+            assert!(DiskSecret::from_passphrase(value).is_err());
+        }
+        DiskSecret::from_passphrase(&[b'f'; 64])
+            .unwrap()
+            .unlock(|bytes| {
+                assert_eq!(bytes, &[b'f'; 64]);
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn reject_authenticated_non_hex_disk_secret() {
+        let secret = DiskSecret(Zeroizing::new([b'G'; 64]));
+        let record = Record::seal([1; 16], 1, credential(b"primary"), &[7; 32], &secret).unwrap();
+        assert!(matches!(
+            record.open(&[1; 16], 1, &[7; 32]),
+            Err(Error::InvalidRecord)
+        ));
     }
 
     #[test]

@@ -6,8 +6,18 @@ edition = "2024"
 publish = false
 
 [dependencies]
+bcrypt-pbkdf = { version = "0.10", default-features = false, features = ["zeroize"] }
+md-5 = { version = "0.10", default-features = false }
+sha1 = { version = "0.10", default-features = false }
+omakase-unlock = { path = ".." }
+aes = { version = "0.9.4", features = ["zeroize"] }
+cbc = { version = "0.2.1", features = ["zeroize"] }
+hmac = { version = "0.12.1", default-features = false }
 minicbor = { version = "2.3", default-features = false }
-p256 = { version = "0.13.2", default-features = false, features = ["arithmetic"] }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdh", "ecdsa"] }
+sha2 = { version = "0.10.9", default-features = false }
+zeroize = { version = "1.9", default-features = false }
+xts-mode = "0.6"
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.42.0", features = ["panic_handler"] }

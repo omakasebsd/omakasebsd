@@ -4,6 +4,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 mod hardware;
+#[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+mod rescue;
 use std::ptr;
 use zeroize::Zeroizing;
 
@@ -177,33 +179,47 @@ fn unlock(path: &str, record: &Record<'_>) -> Result<DiskSecret> {
         .map_err(|_| "Record authentication failed".into())
 }
 
-fn enroll(path: &str, file: &str, source: Option<&Record<'_>>) -> Result<()> {
+enum Enrollment<'a> {
+    Synthetic,
+    Backup(&'a Record<'a>),
+    #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+    Vnd(&'a str),
+}
+
+fn enroll(path: &str, file: &str, enrollment: Enrollment<'_>) -> Result<()> {
     if std::path::Path::new(file)
         .try_exists()
         .map_err(|error| error.to_string())?
     {
         return Err("Refusing to overwrite an existing file".into());
     }
-    let (volume, secret) = if let Some(record) = source {
-        eprintln!("Authenticate the original key first.");
-        let secret = unlock(path, record)?;
-        eprintln!(
-            "Disconnect the original key. Insert the backup in the same port, then press Enter."
-        );
-        let mut line = String::new();
-        if io::stdin()
-            .read_line(&mut line)
-            .map_err(|error| error.to_string())?
-            == 0
-        {
-            return Err("Cancelled".into());
+    let (volume, secret, source) = match enrollment {
+        Enrollment::Backup(record) => {
+            eprintln!("Authenticate the original key first.");
+            let secret = unlock(path, record)?;
+            eprintln!(
+                "Disconnect the original key. Insert the backup in the same port, then press Enter."
+            );
+            let mut line = String::new();
+            if io::stdin()
+                .read_line(&mut line)
+                .map_err(|error| error.to_string())?
+                == 0
+            {
+                return Err("Cancelled".into());
+            }
+            (record.volume, secret, Some(record))
         }
-        (record.volume, secret)
-    } else {
-        (
+        Enrollment::Synthetic => (
             hardware::random()?,
             DiskSecret::generate().map_err(|_| "Cannot generate test secret")?,
-        )
+            None,
+        ),
+        #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+        Enrollment::Vnd(target) => {
+            let (volume, secret) = rescue::existing(target)?;
+            (volume, secret, None)
+        }
     };
     let mut device = Device::open(path)?;
     if source.is_some() && !unsafe { fido_dev_has_pin(device.0) } {
@@ -255,11 +271,17 @@ fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
         [action, primary, backup, destination] if action == "pair" => combine(primary, backup, destination),
+        #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+        [action, path, file, target] if action == "unlock-vnd" || action == "verify-vnd" => {
+            let bytes = read_bounded(file)?;
+            let pair = Pair::decode(&bytes).map_err(|_| "Invalid manifest")?;
+            rescue::unlock(path, &pair, target, action == "unlock-vnd")
+        }
         [action, path, file] if action == "unlock" => {
             let bytes = read_bounded(file)?;
             let pair = Pair::decode(&bytes).map_err(|_| "Invalid manifest")?;
             if pair.records()[0].generation != 1 { return Err("Unexpected test generation".into()); }
-            Device::open(path)?.unlock_pair(&pair)?;
+            Device::open(path)?.unlock_pair(&pair, &pair.records()[0].volume)?;
             println!("Paired test unlock succeeded. No disk encryption settings changed.");
             Ok(())
         }
@@ -275,7 +297,9 @@ fn run() -> Result<()> {
             }
             Ok(())
         }
-        [action, path, file] if action == "enroll" => enroll(path, file, None),
+        [action, path, file] if action == "enroll" => enroll(path, file, Enrollment::Synthetic),
+        #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+        [action, path, file, target] if action == "enroll-vnd" => enroll(path, file, Enrollment::Vnd(target)),
         [action, path, file] if action == "verify" => {
             let bytes = load(file)?;
             let record = Record::decode(&bytes).map_err(|_| "Invalid test record")?;
@@ -286,10 +310,10 @@ fn run() -> Result<()> {
         [action, path, original, backup] if action == "backup" => {
             let bytes = load(original)?;
             let record = Record::decode(&bytes).map_err(|_| "Invalid test record")?;
-            enroll(path, backup, Some(&record))
+            enroll(path, backup, Enrollment::Backup(&record))
         }
         _ => Err(
-            "usage: keytest status|setup-pin|enroll|verify|backup|unlock /dev/fido/N [record [backup]]\n       keytest pair primary backup manifest"
+            "usage: keytest status|setup-pin|enroll|verify|backup|unlock /dev/fido/N [record [backup]]\n       keytest pair primary backup manifest\n       keytest enroll-vnd /dev/fido/N primary /dev/vndNa\n       keytest verify-vnd|unlock-vnd /dev/fido/N manifest /dev/vndNa (OpenBSD 8.0/amd64 only)"
                 .into(),
         ),
     }

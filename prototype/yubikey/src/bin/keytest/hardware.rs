@@ -197,11 +197,11 @@ impl Device {
         Ok(self.assertion(pin, Selection::Single(credential))?.output)
     }
 
-    pub fn unlock_pair(&self, pair: &Pair<'_>) -> Result<DiskSecret> {
+    pub fn unlock_pair(&self, pair: &Pair<'_>, volume: &[u8; 16]) -> Result<DiskSecret> {
         let pin = self.pin()?;
         let verified = self.assertion(&pin, Selection::Pair(pair))?;
         pair.records()[verified.index]
-            .open(&pair.records()[0].volume, 1, &verified.output)
+            .open(volume, 1, &verified.output)
             .map_err(|_| "Record authentication failed".into())
     }
 

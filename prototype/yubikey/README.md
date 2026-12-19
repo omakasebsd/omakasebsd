@@ -1,8 +1,9 @@
 # YubiKey unlock prototype
 
 This is a userspace experiment for the [laptop unlock proposal](../../YUBIKEY-UNLOCK.md).
-It can enroll test credentials on real keys. It cannot change a disk
-passphrase or boot a laptop. Do not use these records for real secrets.
+It can enroll test credentials on real keys and check or assemble a narrow
+class of disposable softraid images. It cannot provision a volume, change
+a disk passphrase or boot a laptop. Do not use it with real secrets.
 
 On OpenBSD/amd64 with Rust and the base system's libfido2, run here:
 
@@ -80,7 +81,61 @@ volume and generation, and distinct identifiers, keys and salts. It does
 not authenticate the set or prevent rollback. Only the selected record is
 authenticated at unlock. Verify both keys before relying on a test pair.
 
-Still required: manifest rotation and mirrored storage,
-independent test vectors, EFI entropy and USB support, verified boot,
-softraid integration and tested rescue media. The host RNG dependency is
-not a verified firmware entropy source.
+## Disposable softraid exercise (OpenBSD 8.0/amd64 only)
+
+Use an isolated test host with exclusive control of the image, disklabel,
+virtual disk mapping and controller. Use a trusted build and trusted record
+paths. The example assumes a **pre-existing, disposable** single-member
+CRYPTO volume on a RAID partition of at most 1 GiB with 512-byte sectors.
+Only `/dev/vnd0a` through `/dev/vnd3a` are accepted. The raw character device
+number is checked; no arbitrary block device path is forwarded. Use native
+v6 metadata with one AES-XTS-256 crypto option and bcrypt PBKDF (16–1024
+rounds). Mirrors, key disks, boot volumes and production disks are out of scope.
+
+Run with access to the devices. `enroll-vnd` reads the existing test
+passphrase (exactly 64 lowercase hex characters) once on a local terminal
+without echo. It checks the native encrypted key material before creating
+a credential, then binds the record to the actual array UUID. The original
+passphrase still works; this is **not** key-only custody. Never put the
+passphrase in an argument, environment variable, file or chat.
+
+```sh
+./target/debug/keytest enroll-vnd /dev/fido/0 target/vnd-primary.cbor /dev/vnd0a
+./target/debug/keytest backup /dev/fido/0 target/vnd-primary.cbor target/vnd-backup.cbor
+./target/debug/keytest pair target/vnd-primary.cbor target/vnd-backup.cbor target/vnd-pair.cbor
+./target/debug/keytest verify-vnd /dev/fido/0 target/vnd-pair.cbor /dev/vnd0a
+```
+
+Repeat `verify-vnd` with each key alone. It checks generation 1 and the
+independent array UUID before PIN entry, authenticates the selected record,
+then repeats the native bcrypt, AES-ECB and HMAC-SHA1 key check in memory.
+Neither enrollment nor verification assembles or writes to the volume.
+The native metadata checksums detect damage, not malicious replacements.
+OpenBSD 8.0 `sr_meta_init` hashes only the first 16 bytes of the chunk;
+the UUID and sizes are checked separately. Renamed chunks with stale
+checksums are rejected.
+
+**Assembly is not read-only.** Only for a detached test image that already
+has zero volume flags, with no other writer or reconfiguration possible:
+
+```sh
+./target/debug/keytest unlock-vnd /dev/fido/0 target/vnd-pair.cbor /dev/vnd0a
+```
+
+This repeats verification and re-reads metadata before submitting only the
+mask key to `softraid0`. The kernel updates normal assembly metadata and
+leaves the unlocked device attached. No filesystem is mounted. Check the
+controller state after any error before retrying. The read and ioctl are
+not atomic; do not use a shared or untrusted image.
+
+OpenBSD 8.0 shares `BIOCCREATERAID` between creation and assembly. With
+`NODEV` and only `BIOC_SCDEVT`, `sr_crypto_meta_create` refuses new
+passphrase volumes. But assembly with those flags would clear an existing
+`noautoassemble` bit. `unlock-vnd` therefore refuses such volumes before
+PIN entry, **including normally detached `bioctl` test volumes**. Use
+`verify-vnd` instead; do not edit metadata or change flags for this test.
+A general assembly-only interface preserving that bit is still needed.
+
+Still required: manifest rotation and mirrored storage, independent test
+vectors, firmware integration and tested rescue media.
+The host RNG dependency is not a verified firmware entropy source.
