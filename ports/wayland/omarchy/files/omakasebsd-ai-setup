@@ -665,7 +665,40 @@ refund() {
 	need_daemon
 	say "Sats that nodes hold for this computer (the balance of their API"
 	say "keys) go back to the wallet as ecash."
-	routstrd refund
+	say
+	before=$(balance)
+	mint=$(api /wallet/mints | jq -r '.output.activeMint // empty')
+	[ -n "$mint" ] || die "the wallet has no mint"
+	body=$(jq -nc --arg m "$mint" '{mintUrl: $m}')
+	# A node refuses while a request or a confidential connection, which
+	# holds a small deposit, is open on the key; it closes an idle
+	# connection after some minutes.
+	try=0
+	while :; do
+		out=$(curl -sS --max-time 120 -H 'Content-Type: application/json' \
+		    -d "$body" "$(base)/refund") || die "routstrd does not answer"
+		err=$(printf '%s' "$out" | jq -r '.error // empty |
+		    if type == "object" then .message // tostring else . end') ||
+		    die "routstrd gave no answer to read"
+		[ -z "$err" ] || die "$err"
+		failed=$(printf '%s' "$out" |
+		    jq -r '.output.results[]? | select(.success | not) | .baseUrl')
+		[ -n "$failed" ] || break
+		try=$((try + 1))
+		if [ $try = 1 ]; then
+			say "Not returned yet by:"
+			printf '%s\n' "$failed" | sed 's/^/  /'
+			say "Mostly a node still counts a request or an open confidential"
+			say "connection; it lets go a few minutes after the last request."
+			say "Quit the agents. Trying again every 30 seconds, up to 10"
+			say "minutes; Ctrl+C stops, and the sats stay on the node, where"
+			say "the next requests use them."
+		fi
+		[ $try -le 20 ] || die "no refund yet; try again later (details in $RD/logs)"
+		sleep 30
+	done
+	after=$(balance)
+	say "Back in the wallet: $((after - before)) sats. Balance: $after sats."
 }
 
 setup() {
