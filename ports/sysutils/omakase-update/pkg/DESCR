@@ -1,7 +1,8 @@
 omakase-update updates an OmakaseBSD system with one command: it installs
-OpenBSD's base patches with syspatch(8), then updates the packages with
-pkg_add(1), taking OmakaseBSD's own from pkg.omakasebsd.org before
-OpenBSD's mirror of the same or an older version.
+OpenBSD's base patches with syspatch(8) and the firmware its drivers load
+with fw_update(8), then updates the packages with pkg_add(1), taking
+OmakaseBSD's own from pkg.omakasebsd.org before OpenBSD's mirror of the
+same or an older version.
 
 Run in the Omarchy desktop, it keeps Hyprland from reloading its
 configuration while the packages are replaced.

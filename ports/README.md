@@ -24,7 +24,7 @@ prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
 | `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
-| `sysutils/omakase-update` | 1.0 | `omakase-update`: base patches with syspatch, then packages, ours first |
+| `sysutils/omakase-update` | 1.0 | `omakase-update`: base patches with syspatch, firmware with fw_update, then packages, ours first |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 1.1.0 | coding agent for the terminal |
@@ -183,8 +183,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   find what they ask for. What they ask of systemd, logind, UPower or
   NetworkManager still fails, as those are not there.
 - Update > OmakaseBSD, and the bar's update button, run `omakase-update`:
-  OpenBSD's base patches, then the packages. The button shows while there
-  are any; it learns of them from the mirror's list of patches and from
+  OpenBSD's base patches, the firmware drivers load, then the packages.
+  The button shows while there are any patches or package updates; it
+  learns of them from the mirror's list of patches and from
   `pkg_add -u -n`, without root. While it runs Hyprland does not reload
   its configuration by itself, which pkg_add replaces file by file; it
   reloads once at the end, and the session's setting is put back.

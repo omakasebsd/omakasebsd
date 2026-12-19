@@ -39,6 +39,7 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
    - `/etc/doas.conf` for privilege elevation (`doas(1)`).
    - `/usr/local/sbin/omakase-update` (the package `omakase-update`, from `ports/sysutils/omakase-update`) for updating base + packages:
      - Runs `syspatch` for OpenBSD base security patches.
+     - Runs `fw_update` for the firmware that drivers load.
      - Runs `pkg_add -u` with `PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'` so OmakaseBSD packages take precedence over stock OpenBSD mirrors.
    - `/usr/local/share/omarchy/default/agents/skills/omakasebsd/` (this skill), linked into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, etc. by `omarchy-agent-skills-link`.
 

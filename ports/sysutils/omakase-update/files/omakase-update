@@ -1,7 +1,7 @@
 #!/bin/sh
 #
-# Update an OmakaseBSD system: base patches from OpenBSD, then packages from
-# OmakaseBSD and OpenBSD.
+# Update an OmakaseBSD system: base patches and firmware from OpenBSD, then
+# packages from OmakaseBSD and OpenBSD.
 #
 # usage: omakase-update
 
@@ -41,6 +41,13 @@ case $_rc in
 2)	;;	# nothing to install
 *)	echo "omakase-update: syspatch failed" >&2; exit "$_rc";;
 esac
+
+# The firmware that drivers load (Wi-Fi, graphics, CPU microcode):
+# fw_update(8) installs what the machine's devices need and updates what
+# is installed. Nothing is flashed. The packages are updated even if it
+# fails.
+fw_update || echo "omakase-update: fw_update failed; going on with the" \
+    "packages" >&2
 
 if [ "$PKG_PATH" = installpath ]; then
 	# Our own packages are not there, which pkg_add reports as a
