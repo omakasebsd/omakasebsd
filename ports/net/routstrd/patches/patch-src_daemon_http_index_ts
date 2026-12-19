@@ -1,0 +1,35 @@
+Let a caller of /wallet/send/bolt11 ask for the payment's outcome: the plain
+reply says it was sent even while it is pending.
+
+Index: src/daemon/http/index.ts
+--- src/daemon/http/index.ts.orig
++++ src/daemon/http/index.ts
+@@ -1266,6 +1266,28 @@
+         const body = await readJsonBody(req, maxRequestBytes);
+         const invoice = getRequiredStringField(body, "invoice");
+         const mintUrl = optionalStringField(body, "mintUrl");
++        // "detailed": the payment's outcome (paid, pending or failed) and the
++        // limits checked before it, for callers that must not take a payment
++        // still under way for a settled one.
++        if (body.detailed === true) {
++          if (!deps.walletClient.sendBolt11Detailed) {
++            throw new WalletHttpError(501, "This wallet reports no payment state.");
++          }
++          const limit = (field: "maxFee" | "expectedAmountSats") => {
++            const value = body[field];
++            if (value === undefined) return undefined;
++            if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
++              throw new WalletHttpError(400, `'${field}' must be a number >= 0.`);
++            }
++            return value;
++          };
++          const result = await deps.walletClient.sendBolt11Detailed(invoice, {
++            mintUrl,
++            maxFee: limit("maxFee"),
++            expectedAmountSats: limit("expectedAmountSats"),
++          });
++          return { output: result };
++        }
+         const message = await deps.walletClient.sendBolt11(invoice, mintUrl);
+         return { output: { message, invoice, mintUrl } };
+       });
