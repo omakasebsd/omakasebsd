@@ -37,8 +37,7 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
 - `follow-display`, with `displaywatch.c` and the rc.d script
   `try_display`, which make the desktop follow the size of the app's
   window (see "The display size").
-- `kernel-check`, run at every boot, and `omakase-update`, see
-  "OpenBSD's updates".
+- `kernel-check`, run at every boot, see "OpenBSD's updates".
 - The packages the desktop installs the first time a feature is used
   (hyprpicker, hyprsunset, localsend-cli, localsend-gui), not installed,
   in `/usr/local/share/try-packages`; see "First use".
@@ -174,9 +173,9 @@ objects): `sysupgrade` brings OpenBSD's kernel and objects of the new
 release, and kernel-check does not link the old release's objects into
 it.
 
-`omakase-update` (from `site/`) runs syspatch and `pkg_add -u`, from
-OmakaseBSD's package repository, which has arm64 packages under
-`aarch64`, before OpenBSD's mirror. `PKG_PATH` in `/etc/profile` and
+`omakase-update` (its own package, which Omarchy depends on) runs
+syspatch and `pkg_add -u`, from OmakaseBSD's package repository, which
+has arm64 packages under `aarch64`, before OpenBSD's mirror. `PKG_PATH` in `/etc/profile` and
 `/etc/doas.conf` names the image's first-use packages and OpenBSD's
 mirror (see "First use").
 

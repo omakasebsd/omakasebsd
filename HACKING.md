@@ -249,7 +249,8 @@ OpenBSD mirror, which is GitHub Pages on the public repository
 `omakasebsd/pkg`. It is http for now: Pages has not issued a certificate for
 the domain, so https fails. `pkg_add` checks the packages' signatures. It holds only
 what `ports/` builds; everything else comes from OpenBSD's mirrors.
-`site/usr/local/sbin/omakase-update` lists ours first in `PKG_PATH`.
+`omakase-update`, a package of ours (`ports/sysutils/omakase-update`), lists
+ours first in `PKG_PATH`.
 
 It has packages for amd64 and for arm64, in `amd64/` and `aarch64/`: the
 directory is named as `arch -s` names the architecture, which `pkg_add`

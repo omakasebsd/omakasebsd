@@ -55,6 +55,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprtoolkit wayland/hyprland-guiutils wayland/hyprland
     wayland/hyprpicker wayland/hyprsunset
     net/localsend-cli net/localsend-gui
+    sysutils/omakase-update
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent devel/hermes-firewall
     www/forgejo devel/biome net/flare-messenger"

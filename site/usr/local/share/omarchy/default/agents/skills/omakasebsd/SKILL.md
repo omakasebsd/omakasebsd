@@ -37,7 +37,7 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
 
 3. **System overlay (`site/`):**
    - `/etc/doas.conf` for privilege elevation (`doas(1)`).
-   - `/usr/local/sbin/omakase-update` for updating base + packages:
+   - `/usr/local/sbin/omakase-update` (the package `omakase-update`, from `ports/sysutils/omakase-update`) for updating base + packages:
      - Runs `syspatch` for OpenBSD base security patches.
      - Runs `pkg_add -u` with `PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'` so OmakaseBSD packages take precedence over stock OpenBSD mirrors.
    - `/usr/local/share/omarchy/default/agents/skills/omakasebsd/` (this skill), linked into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, etc. by `omarchy-agent-skills-link`.
@@ -82,7 +82,7 @@ scripts/          Host-side tooling (fetch, patch stack, ports build, pkg repo)
 build/            Builds the install image inside an OpenBSD builder VM
 ports/            OpenBSD ports added by OmakaseBSD (Hyprland stack, crush)
 test/             Automated QEMU install, encrypted boot, and mirror tests
-site/             Files overlaid onto the installed system (doas.conf, omakase-update, skills)
+site/             Files overlaid onto the installed system (doas.conf, skills)
 web/              Static website source for omakasebsd.org
 ```
 

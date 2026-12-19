@@ -18,7 +18,7 @@
 #                      from try/displaywatch.c), try-follow-display,
 #                      try_display, try-display-on.lua,
 #                      try-display-size.lua, try-kernel-check,
-#                      try-growfs, omakase-update, the first-use packages
+#                      try-growfs, the first-use packages
 #                      (firstuse/) and the public key they are signed
 #                      with, which try/setup.sh installs
 #

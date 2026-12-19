@@ -2,8 +2,8 @@
 
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
-built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets, Hermes Agent and its
+built from, a newer Crush, our updater, our defaults for Firefox, the
+Zakura Zcash node, the Zingod indexer for light wallets, Hermes Agent and its
 prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
 
 | Port | Version | What it is |
@@ -24,6 +24,7 @@ prompt-injection firewall, Forgejo, Biome, Flare, signal-cli and Herdr.
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
 | `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
+| `sysutils/omakase-update` | 1.0 | `omakase-update`: base patches with syspatch, then packages, ours first |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 1.1.0 | coding agent for the terminal |
@@ -188,6 +189,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   its configuration by itself, which pkg_add replaces file by file; it
   reloads once at the end, and the session's setting is put back.
   `omakase-update` typed in a terminal of the desktop goes the same way.
+  It is a package of its own, which Omarchy depends on and a server
+  installs too.
 - Reboot and Shut Down run `shutdown`, which the group `_shutdown` may
   run; the installer puts the desktop's user in it. Suspend runs `zzz`,
   which asks apmd, enabled on desktops, and apmd takes it from the
