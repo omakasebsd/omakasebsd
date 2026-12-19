@@ -153,7 +153,6 @@ cc -O2 -Wall -o "$STAGE/packages/try-clipboard" "$ROOT/try/clipboard.c" ||
 cp "$ROOT/try/clipboard-start" "$STAGE/packages/try-clipboard-start"
 cp "$ROOT/try/clipboard.lua" "$STAGE/packages/try-clipboard.lua"
 cp "$ROOT/try/firstboot" "$STAGE/packages/try-firstboot"
-cp "$ROOT/site/usr/local/sbin/omakase-update" "$STAGE/packages/omakase-update"
 # The first-use packages, signed, since pkg_add(1) takes no unsigned
 # package without -D unsigned: with a key made for this image alone (see
 # try/README.md, "First use"). Its secret key, which has no passphrase,

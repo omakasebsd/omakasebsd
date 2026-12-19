@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	20
+REVISION =	21
 
 CATEGORIES =	wayland x11
 
@@ -31,7 +31,8 @@ MODPY_BUILDDEP =	No
 # pickers of Omarchy's terminal scripts. Themes, icons and shell plugins
 # are installed with git clone. Sound is PipeWire, which plays to sndiod, and
 # WirePlumber; xdg-desktop-portal brings them already. The bar's battery
-# is UPower's, on the system bus (messagebus), which reads apmd.
+# is UPower's, on the system bus (messagebus), which reads apmd. Updates
+# are omakase-update's, which omarchy-update runs.
 #
 # What only one feature needs is not here: it is installed the first time
 # the feature is used (omarchy-require-pkg). fastfetch for About,
@@ -58,6 +59,7 @@ RUN_DEPENDS =	devel/dconf \
 		sysutils/upower \
 		sysutils/ggrep \
 		sysutils/inotify-tools \
+		sysutils/omakase-update \
 		textproc/gsed \
 		textproc/jq \
 		wayland/grim \

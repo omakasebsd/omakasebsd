@@ -72,12 +72,10 @@ install -m 555 -o root -g bin "$DIR/try-clipboard-start" \
 echo 'inet 10.254.254.15 255.255.255.0' >/etc/hostname.52:54:00:0c:1b:0a
 chmod 640 /etc/hostname.52:54:00:0c:1b:0a
 
-# Updates: syspatch(8), then packages (site/usr/local/sbin). Our package
-# repository has no arm64 packages yet, so PKG_PATH, which pkg-setup.sh
-# set for the shells and for doas(1), names the image's first-use
-# packages and OpenBSD's mirror; omakase-update looks for ours by itself.
-install -m 555 -o root -g bin "$DIR/omakase-update" \
-    /usr/local/sbin/omakase-update
+# Updates are omakase-update's, a package Omarchy depends on: syspatch(8),
+# then packages. PKG_PATH, which pkg-setup.sh set for the shells and for
+# doas(1), names the image's first-use packages and OpenBSD's mirror;
+# omakase-update looks for ours by itself.
 sed -i 's|http://pkg.omakasebsd.org/%v/packages/%a/:installpath|/usr/local/share/try-packages/:installpath|' \
     /etc/profile /etc/doas.conf
 
