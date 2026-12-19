@@ -174,7 +174,7 @@ release, and kernel-check does not link the old release's objects into
 it.
 
 `omakase-update` (its own package, which Omarchy depends on) runs
-syspatch and `pkg_add -u`, from OmakaseBSD's package repository, which
+syspatch, `fw_update` and `pkg_add -u`, from OmakaseBSD's package repository, which
 has arm64 packages under `aarch64`, before OpenBSD's mirror. `PKG_PATH` in `/etc/profile` and
 `/etc/doas.conf` names the image's first-use packages and OpenBSD's
 mirror (see "First use").
