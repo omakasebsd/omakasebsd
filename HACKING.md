@@ -326,9 +326,6 @@ in between.
 - The parts of the native build that have not been run, see "Where to build
   and test".
 - The tests have not been run with an OmakaseBSD machine as the host.
-- The timezone: there is deliberately no question. It is UTC unless the
-  install is online and OpenBSD's mirror service guesses it; detecting it on
-  the installed system is future work.
 - Signing the image with our own key.
 - The desktop: parts of Omarchy do not work yet, see "Status" in
   `ports/README.md`.
