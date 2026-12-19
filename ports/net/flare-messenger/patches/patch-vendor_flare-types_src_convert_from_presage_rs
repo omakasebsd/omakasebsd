@@ -1,0 +1,33 @@
+Index: vendor/flare-types/src/convert/from_presage.rs
+--- vendor/flare-types/src/convert/from_presage.rs.orig
++++ vendor/flare-types/src/convert/from_presage.rs
+@@ -659,6 +659,21 @@ fn body_ranges(
+         return Ok(vec![]);
+     }
+ 
++    let utf16_string: Vec<u16> = text.encode_utf16().collect();
++    let valid_boundary = |position: u32| {
++        let position = position as usize;
++        position == utf16_string.len()
++            || matches!(utf16_string.get(position), Some(unit) if !(0xdc00..=0xdfff).contains(unit))
++    };
++    let ranges: Vec<_> = ranges
++        .iter()
++        .filter(|range| {
++            range.length() != 0
++                && valid_boundary(range.start())
++                && range.start().checked_add(range.length()).is_some_and(valid_boundary)
++        })
++        .collect();
++
+     let mut utf8_ranges: Vec<BodyRange> = ranges
+         .iter()
+         .map(|b| {
+@@ -691,7 +706,6 @@ fn body_ranges(
+ 
+     let mut utf16_current_position: usize = 0;
+     let mut utf8_current_position: usize = 0;
+-    let utf16_string: Vec<u16> = text.encode_utf16().collect();
+ 
+     for (utf16_endpoint_position, start, body_range_index) in utf16_endpoints {
+         let utf16_part = &utf16_string[utf16_current_position
