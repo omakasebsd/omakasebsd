@@ -1,6 +1,7 @@
 # Bugs in OpenBSD found by the Try image
 
-Drafts of reports for bugs@openbsd.org, not sent yet. Both bugs show up
+Reports for OpenBSD, sent to bugs@openbsd.org by e-mail; no fix upstream
+yet, so the workarounds in `try/` stay. Both bugs show up
 when the Try OmakaseBSD VM grows its root filesystem at the first boot
 (`try/mount_growfs`), on OpenBSD 8.0/arm64; they are not specific to
 arm64.
