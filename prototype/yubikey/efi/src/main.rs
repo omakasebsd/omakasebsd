@@ -1,0 +1,298 @@
+#![cfg_attr(target_os = "uefi", no_std)]
+#![cfg_attr(target_os = "uefi", no_main)]
+
+mod assertion;
+mod auth;
+mod disk;
+mod display;
+mod enrollment;
+#[cfg(target_os = "uefi")]
+mod firmware;
+#[cfg(feature = "production")]
+mod handoff;
+mod info;
+
+#[cfg(not(any(test, target_os = "uefi")))]
+compile_error!("Build the probe for x86_64-unknown-uefi");
+
+const BROADCAST: [u8; 4] = [0xff; 4];
+const INIT: u8 = 0x86;
+
+#[cfg(any(test, not(feature = "production")))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Action {
+    Disk,
+    Authenticate,
+    Both,
+    All,
+    Touch,
+    Keyboard,
+    Rescan,
+    Exit,
+}
+
+#[cfg(any(test, not(feature = "production")))]
+fn action(character: char, passed: bool) -> Action {
+    match character.to_ascii_uppercase() {
+        'D' if passed => Action::Disk,
+        'U' if passed => Action::Authenticate,
+        'B' if passed => Action::Both,
+        'A' if passed => Action::All,
+        'T' if passed => Action::Touch,
+        'M' if passed => Action::Keyboard,
+        'R' => Action::Rescan,
+        _ => Action::Exit,
+    }
+}
+
+enum Discovery<Device> {
+    Missing,
+    Multiple,
+    Ready(Device),
+}
+
+fn wait_for_key<Device>(
+    swap: bool,
+    mut scan: impl FnMut() -> Result<Discovery<Device>, &'static str>,
+    mut cancelled: impl FnMut() -> Result<bool, &'static str>,
+    mut prompt: impl FnMut(&str),
+    mut pause: impl FnMut(),
+) -> Result<Option<Device>, &'static str> {
+    let mut previous = None;
+    let mut awaiting_removal = swap;
+    loop {
+        if cancelled()? {
+            return Ok(None);
+        }
+        let message = match scan()? {
+            Discovery::Missing if swap => {
+                awaiting_removal = false;
+                "Insert the second YubiKey"
+            }
+            _ if awaiting_removal => "Remove all YubiKeys",
+            Discovery::Missing => "Insert your YubiKey",
+            Discovery::Multiple => "Leave just one YubiKey connected",
+            Discovery::Ready(device) => return Ok(Some(device)),
+        };
+        if previous != Some(message) {
+            prompt(message);
+            previous = Some(message);
+        }
+        pause();
+    }
+}
+
+#[cfg(any(test, not(feature = "production")))]
+#[derive(Default)]
+struct MaskTest {
+    count: usize,
+}
+
+#[cfg(any(test, not(feature = "production")))]
+impl MaskTest {
+    const MASK: &'static str = "XXXX";
+
+    fn display(&self) -> &'static str {
+        &Self::MASK[..self.count]
+    }
+
+    fn input(&mut self, character: char) -> bool {
+        match character {
+            '0'..='9' if self.count < Self::MASK.len() => self.count += 1,
+            '\u{8}' => self.count = self.count.saturating_sub(1),
+            '\r' => return self.count == Self::MASK.len(),
+            _ => (),
+        }
+        false
+    }
+}
+
+fn init_packet(nonce: [u8; 8]) -> [u8; 64] {
+    let mut packet = [0; 64];
+    packet[..4].copy_from_slice(&BROADCAST);
+    packet[4] = INIT;
+    packet[6] = 8;
+    packet[7..15].copy_from_slice(&nonce);
+    packet
+}
+
+fn ping_packets(channel: [u8; 4], nonce: [u8; 8]) -> [[u8; 64]; 2] {
+    let mut packets = [[0; 64]; 2];
+    let [first, second] = &mut packets;
+    first[..4].copy_from_slice(&channel);
+    first[4..7].copy_from_slice(&[0x81, 0, 116]);
+    second[..4].copy_from_slice(&channel);
+    for (index, byte) in first[7..].iter_mut().chain(&mut second[5..]).enumerate() {
+        *byte = nonce[index % nonce.len()] ^ index as u8;
+    }
+    packets
+}
+
+fn supports_cbor(reply: &[u8], nonce: [u8; 8]) -> bool {
+    reply.len() == 64
+        && reply[..4] == BROADCAST
+        && reply[4] == INIT
+        && reply[5..7] == [0, 17]
+        && reply[7..15] == nonce
+        && reply[15..19] != [0; 4]
+        && reply[15..19] != BROADCAST
+        && reply[19] == 2
+        && reply[23] & 0x04 != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_rescan_is_available_after_failed_preflight() {
+        for (key, expected) in [
+            ('d', Action::Disk),
+            ('u', Action::Authenticate),
+            ('b', Action::Both),
+            ('a', Action::All),
+            ('T', Action::Touch),
+            ('m', Action::Keyboard),
+        ] {
+            assert_eq!(action(key, true), expected);
+            assert_eq!(action(key, false), Action::Exit);
+        }
+        for passed in [true, false] {
+            assert_eq!(action('r', passed), Action::Rescan);
+            assert_eq!(action('\u{1b}', passed), Action::Exit);
+        }
+    }
+
+    #[test]
+    fn swap_requires_an_empty_scan_before_accepting_another_key() {
+        use Discovery::*;
+        let mut scans = [Ready(1), Multiple, Ready(2), Missing, Missing, Ready(3)].into_iter();
+        let mut prompts = Vec::new();
+        let result = wait_for_key(
+            true,
+            || Ok(scans.next().unwrap()),
+            || Ok(false),
+            |message| prompts.push(message.to_owned()),
+            || (),
+        );
+        assert_eq!(result, Ok(Some(3)));
+        assert_eq!(
+            prompts,
+            ["Remove all YubiKeys", "Insert the second YubiKey"]
+        );
+    }
+
+    #[test]
+    fn insertion_and_removal_refresh_only_changed_prompts() {
+        use Discovery::*;
+        let mut scans = [Missing, Missing, Multiple, Multiple, Ready(42)].into_iter();
+        let mut prompts = Vec::new();
+        let mut pauses = 0;
+        let result = wait_for_key(
+            false,
+            || Ok(scans.next().unwrap()),
+            || Ok(false),
+            |message| prompts.push(message.to_owned()),
+            || pauses += 1,
+        );
+        assert_eq!(result, Ok(Some(42)));
+        assert_eq!(pauses, 4);
+        assert_eq!(
+            prompts,
+            ["Insert your YubiKey", "Leave just one YubiKey connected"]
+        );
+    }
+
+    #[test]
+    fn escape_cancels_before_another_scan() {
+        let mut keys = [false, true].into_iter();
+        let mut scans = 0;
+        let result = wait_for_key(
+            false,
+            || {
+                scans += 1;
+                Ok(Discovery::<u8>::Missing)
+            },
+            || Ok(keys.next().unwrap()),
+            |_| (),
+            || (),
+        );
+        assert_eq!(result, Ok(None));
+        assert_eq!(scans, 1);
+    }
+
+    #[test]
+    fn attached_key_and_firmware_errors_do_not_wait() {
+        for scan in [Ok(Discovery::Ready(3)), Err("USB error")] {
+            let mut once = Some(scan);
+            let result = wait_for_key(
+                false,
+                || once.take().unwrap(),
+                || Ok(false),
+                |_| panic!(),
+                || panic!(),
+            );
+            assert!(matches!(result, Ok(Some(3)) | Err("USB error")));
+        }
+    }
+
+    #[test]
+    fn mask_test_counts_only_four_digits_and_requires_enter() {
+        let mut test = MaskTest::default();
+        for character in "\u{8}a \r".chars() {
+            assert!(!test.input(character));
+            assert_eq!(test.display(), "");
+        }
+        for character in "01234".chars() {
+            assert!(!test.input(character));
+        }
+        assert_eq!(test.display(), "XXXX");
+        assert!(!test.input('\u{8}'));
+        assert_eq!(test.display(), "XXX");
+        assert!(!test.input('\r'));
+        assert!(!test.input('9'));
+        assert!(test.input('\r'));
+    }
+
+    #[test]
+    fn ping_spans_two_full_reports_on_the_assigned_channel() {
+        let [first, second] = ping_packets([1, 2, 3, 4], [0x55; 8]);
+        assert_eq!(first[..7], [1, 2, 3, 4, 0x81, 0, 116]);
+        assert_eq!(second[..5], [1, 2, 3, 4, 0]);
+        assert_eq!(first[63], 0x55 ^ 56);
+        assert_eq!(second[5], 0x55 ^ 57);
+        assert_eq!(second[63], 0x55 ^ 115);
+    }
+
+    #[test]
+    fn broadcast_init_is_padded() {
+        let packet = init_packet([0x12; 8]);
+        assert_eq!(&packet[..7], &[255, 255, 255, 255, 0x86, 0, 8]);
+        assert_eq!(packet[7..15], [0x12; 8]);
+        assert_eq!(packet[15..], [0; 49]);
+    }
+
+    #[test]
+    fn require_matching_ctap2_reply() {
+        let nonce = [42; 8];
+        let mut reply = init_packet(nonce);
+        reply[6] = 17;
+        reply[15..24].copy_from_slice(&[1, 2, 3, 4, 2, 5, 8, 0, 5]);
+        assert!(supports_cbor(&reply, nonce));
+        for length in 0..64 {
+            assert!(!supports_cbor(&reply[..length], nonce));
+        }
+        for index in (0..15).chain([19]) {
+            reply[index] ^= 1;
+            assert!(!supports_cbor(&reply, nonce));
+            reply[index] ^= 1;
+        }
+        for reserved in [[0; 4], BROADCAST] {
+            let mut invalid = reply;
+            invalid[15..19].copy_from_slice(&reserved);
+            assert!(!supports_cbor(&invalid, nonce));
+        }
+        reply[23] = 1;
+        assert!(!supports_cbor(&reply, nonce));
+    }
+}

@@ -123,6 +123,8 @@ expect {
 		exp_continue
 	}
 	"it may have been"	{ set keyrefused 1; exp_continue }
+	"Use only YubiKeys to unlock the entire disk?"
+				{ send "\r"; exp_continue }
 	"Unlock at boot on the console, or /data over ssh?"
 				{ send "$unlock\r"; exp_continue }
 	"Password? (will not echo)"
