@@ -1,0 +1,41 @@
+From: OmakaseBSD <build@invalid>
+Date: Sun, 20 Dec 2026 19:19:08 +0100
+Subject: [PATCH] Bound patch downloads and avoid process lookups on the installer kernel
+
+---
+ distrib/miniroot/install.sub | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 8fc9e5c..dd7923f 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3098,15 +3098,17 @@ make newbsd
+ make newinstall
+ __EOT
+ 
+-	echo "Installing binary patches..."
++	echo "Checking for binary patches (60 seconds per download)..."
+ 	while :; do
+ 		_sum=$(sha256 -q /mnt/usr/sbin/syspatch)
+ 		sed -e "s,\$(sysctl -n kern.osversion),$_kernel," \
+ 		    -e "s,/usr/libexec/reorder_kernel,/bin/ksh -e /tmp/syspatch-relink," \
++		    -e '/pgrep -U 0 -qxf .*reorder_kernel.*&&$/{N;/cannot apply patches while reorder_kernel is running/d;}' \
++		    -e 's/ftp -N syspatch/timeout -k 5 60 ftp -N syspatch/g' \
+ 		    /mnt/usr/sbin/syspatch >/mnt/tmp/syspatch
+ 		# Leave a syspatch we do not know how to adapt alone.
+ 		if grep -q -e kern.osversion -e /usr/libexec/reorder_kernel \
+-		    /mnt/tmp/syspatch; then
++		    -e 'pgrep ' /mnt/tmp/syspatch; then
+ 			_rc=1
+ 			break
+ 		fi
+@@ -3120,7 +3122,7 @@ __EOT
+ 	case $_rc in
+ 	0)	echo "Binary patches installed.";;
+ 	2)	echo "No binary patches to install.";;
+-	*)	echo "Installing binary patches failed.";;
++	*)	echo "Binary patching failed. Run syspatch after boot.";;
+ 	esac
+ }
+ 

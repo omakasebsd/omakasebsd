@@ -121,9 +121,16 @@ check_net timeout 'Network interface to configure = done
 Default IPv4 route = none'
 MODE=install ARCH=amd64 http_proxy=
 mkdir -p target/usr/sbin target/usr/share/relink/kernel/GENERIC || fail target
-touch target/usr/sbin/syspatch && chmod +x target/usr/sbin/syspatch || fail syspatch
+cp /usr/sbin/syspatch target/usr/sbin/syspatch || fail syspatch
 route() { [[ $3 = "$family" ]]; }
-chroot() { touch attempted; }
+chroot() {
+    ksh -n ./syspatch || fail syntax
+    grep -q 'pgrep ' ./syspatch && fail 'ramdisk process lookup'
+    [[ $(grep -c 'timeout -k 5 60 ftp -N syspatch' ./syspatch) = 3 ]] || fail downloads
+    grep -q 'signify -Veq' ./syspatch || fail verification
+    touch attempted
+    return ${patch_status:-0}
+}
 sha256() { echo fixture; }
 family=
 install_syspatches GENERIC || fail offline
@@ -134,6 +141,11 @@ for family in -inet -inet6 proxy; do
     [[ -e attempted ]] || fail "$family syspatch"
     rm attempted
 done
+patch_status=124
+install_syspatches GENERIC >result || fail 'download timeout stopped install'
+grep -q 'Run syspatch after boot' result || fail 'missing retry instructions'
+[[ ! -e syspatch && ! -e syspatch-relink ]] || fail cleanup
+cmp /usr/sbin/syspatch target/usr/sbin/syspatch || fail 'changed installed syspatch'
 echo 'PASS autoconf handoff, wifi, dual stack, offline, desktop and syspatch'
 KSH
 /bin/ksh -n fixture
