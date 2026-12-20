@@ -40,18 +40,12 @@ done
 rm -rf "$STAGE"
 mkdir -p "$STAGE/firmware" "$STAGE/firmware-system" "$STAGE/packages"
 cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
-case ${OMAKASE_YUBIKEY:-0} in
-0) ;;
-1)
-	grep -q '^install_key_boot()' "$SRC/distrib/miniroot/install.sub" ||
-		die 'YubiKey installer patch missing; refresh work/src'
-	sh "$ROOT/build/yubikey.sh"
-	cp "$WORK/yubikey/bsd" "$STAGE/bsd.fido"
-	cp -R "$WORK/yubikey/files" "$STAGE/yubikey"
-	OUT=$WORK/out/omakasebsd$OSREV-yubikey.img
-	;;
-*) die 'OMAKASE_YUBIKEY must be 0 or 1' ;;
-esac
+grep -q '^install_key_boot()' "$SRC/distrib/miniroot/install.sub" &&
+    grep -q 'Use only YubiKeys' "$SRC/distrib/miniroot/omakase.sh" ||
+	die 'YubiKey installer patches missing; refresh work/src'
+sh "$ROOT/build/yubikey.sh"
+cp "$WORK/yubikey/bsd" "$STAGE/bsd.fido"
+cp -R "$WORK/yubikey/files" "$STAGE/yubikey"
 
 # Every package the installer is told to install must be on the image, or
 # the install fails at its end, offline. Names as in build/packages.sh.
@@ -79,10 +73,7 @@ _fw=$(firmware_files $BUNDLED_FIRMWARE | sed "s,^,$DL/,")
 _fwsys=$(firmware_files $BUNDLED_FIRMWARE_SYSTEM | sed "s,^,$DL/,")
 # shellcheck disable=SC2086
 ROOTMB=$(( $(size_mb "$DL/$UPSTREAM") + $(size_mb $_fw $_fwsys) +
-    $(size_mb "$STAGE"/packages/*.tgz) + 16 ))
-if [ -d "$STAGE/yubikey" ]; then
-	ROOTMB=$((ROOTMB + $(size_mb "$STAGE"/yubikey/*) + 2))
-fi
+    $(size_mb "$STAGE"/packages/*.tgz) + $(size_mb "$STAGE"/yubikey/*) + 18 ))
 # Only the firmware the ramdisk kernel may load is unpacked.
 # shellcheck disable=SC2086
 FWMB=$(( ($(for _f in $_fw; do gzip -dc "$_f"; done | wc -c) / 1048576 + 11) * 12 / 10 + 8 ))

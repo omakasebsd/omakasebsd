@@ -112,7 +112,8 @@ packages that go on the image, see below:
     scripts/ports.sh build
     build/packages.sh
 
-Then, with `work/src` set up:
+Install Rust, matching Rust library sources and LLVM as described in the
+[EFI build guide](prototype/yubikey/efi/README.md). Then, with `work/src` set up:
 
     build/image.sh
 
@@ -122,7 +123,7 @@ image as `vnd(4)` disks, the way OpenBSD's own release build does, and makes
 a new image with:
 
 - the EFI and BIOS boot loaders from the machine's `/usr/mdec`;
-- OpenBSD's ramdisk kernel, with the installer scripts in its ramdisk
+- the installer kernel rebuilt with `fido(4)`, with the scripts in its ramdisk
   replaced by the ones from `work/src` (the files that
   `distrib/amd64/ramdisk_cd/list` names with `SCRIPT`);
 - the sets, copied from the OpenBSD image, with OpenBSD's signed
@@ -145,18 +146,14 @@ a new image with:
   base system's, taken from the base set. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.
 
-For the experimental [YubiKey-only installer](YUBIKEY-UNLOCK.md), use
-`OMAKASE_YUBIKEY=1 build/image.sh`. It rebuilds the installer kernel with
-`fido(4)`, reuses the release ramdisk filesystem and puts the static enrollment
+The standard image offers [YubiKey-only unlock](YUBIKEY-UNLOCK.md) on UEFI.
+The build reuses the release ramdisk filesystem and puts the static enrollment
 helper and EFI binaries on partition `a`. The installer checks their hashes
 against the ramdisk before use. Run `ksh test/yubikey.sh` with `work/src`
 initialized to exercise the installer without writing any disks.
 
-In the default build the kernel and all sets are OpenBSD's binaries. This is a
-shortcut that works as long as we only change installer scripts: nothing is
-compiled. Changing the kernel configuration or the programs in the ramdisk
-needs a real build in `distrib/amd64/ramdisk_cd`, which is not set up. The
-ramdisk has about 290K of free space.
+The installed kernel, `bsd.rd` in the sets directory and all release sets
+remain OpenBSD's binaries.
 
 Firmware packages are fetched from OpenBSD's firmware mirror and checked
 against the committed `upstream/<version>/firmware/SHA256.sig`. The mirror

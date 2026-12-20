@@ -114,11 +114,12 @@ OpenBSD's base sets unmodified for now.
    starts the unattended install.
 2. **Encryption on by default**: the 8.0 installer already supports a
    passphrase-encrypted root disk in unattended mode (it feeds the passphrase
-   to `bioctl -s`), so the front-end only has to always ask for it.
+   to `bioctl -s`). This remains the default for desktops.
    For the mirror, a small patch adds one question to the unattended
    install: which disk mirrors the encrypted root disk.
-   The [experimental YubiKey image](YUBIKEY-UNLOCK.md) also offers UEFI
-   installs with no disk password fallback. It requires two YubiKeys at
+   When booted via UEFI, the standard installer also offers
+   [YubiKey-only unlock](YUBIKEY-UNLOCK.md) with no disk password fallback.
+   It requires two YubiKeys at
    installation; either key with its PIN and a touch unlocks the root.
 3. **Wifi firmware**: firmware files are bundled on the image, copied into the
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
@@ -154,8 +155,9 @@ OpenBSD's base sets unmodified for now.
 - **Build host**: building is done natively on OmakaseBSD/amd64 machines,
   no longer in VMs on a Mac. The image is put together with the machine's
   own OpenBSD tools, and our ports are built with the OpenBSD ports
-  framework. Nothing in the installer is compiled so far:
-  we replace the installer scripts inside OpenBSD's own ramdisk kernel.
+  framework. The build compiles the installer kernel with `fido(4)`,
+  the enrollment helper and the EFI loaders. The installed kernel and
+  sets are OpenBSD's unchanged binaries.
 - **Testing**: scripted QEMU installs over the serial console for regression
   tests, run on OmakaseBSD machines as well. Wifi cannot be tested in a VM
   and needs real hardware.

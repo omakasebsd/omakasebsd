@@ -30,10 +30,6 @@
 #      installer to mount on /etc/firmware so that the ramdisk kernel can
 #      load it
 #
-# The ramdisk kernel is OpenBSD's; only the installer scripts in its ramdisk
-# are replaced, by the files the ramdisk's list file names with the SCRIPT
-# keyword. The bsd.rd in the sets directory, which the installer puts on the
-# installed system, stays OpenBSD's, as do all sets.
 
 set -eu
 
@@ -104,11 +100,9 @@ sed -n 's/^SPECIAL[[:space:]]*\(chmod .*\)$/\1/p' "$LISTDIR/list" |
 while read -r _cmd; do
 	(cd $RDMNT && $_cmd)
 done
-if [ -d "$DIR/yubikey" ]; then
-	cp "$DIR/bsd.fido" "$TMP/bsd.rd"
-	(cd "$DIR/yubikey" && sha256 keytest BOOTX64.EFI OPENBSD.EFI) >"$RDMNT/etc/yubikey.sha256"
-	(cd "$RDMNT/dev" && sh /dev/MAKEDEV fido && chmod 600 fido/*)
-fi
+cp "$DIR/bsd.fido" "$TMP/bsd.rd"
+(cd "$DIR/yubikey" && sha256 keytest BOOTX64.EFI OPENBSD.EFI) >"$RDMNT/etc/yubikey.sha256"
+(cd "$RDMNT/dev" && sh /dev/MAKEDEV fido && chmod 600 fido/*)
 df -k $RDMNT | sed 1d
 umount $RDMNT
 vnconfig -u "$VND"
@@ -128,10 +122,8 @@ cp -p $SRCMNT/$OSREV/$ARCH/* $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR/SHA256.sig" $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz \
     "$DIR"/firmware-system/*.tgz $DSTMNT
-if [ -d "$DIR/yubikey" ]; then
-	mkdir "$DSTMNT/yubikey"
-	install -c -m 555 -o root -g wheel "$DIR"/yubikey/* "$DSTMNT/yubikey"
-fi
+mkdir "$DSTMNT/yubikey"
+install -c -m 555 -o root -g wheel "$DIR"/yubikey/* "$DSTMNT/yubikey"
 mkdir $DSTMNT/packages
 install -c -m 644 -o root -g wheel "$DIR"/packages/* $DSTMNT/packages
 df -k $DSTMNT | sed 1d
