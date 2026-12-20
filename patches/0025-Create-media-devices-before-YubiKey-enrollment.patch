@@ -1,0 +1,25 @@
+From: OmakaseBSD <build@invalid>
+Date: Sun, 20 Dec 2026 11:46:16 +0000
+Subject: [PATCH] Create installer disk devices before mounting YubiKey files
+
+---
+ distrib/miniroot/install.sub | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git c/distrib/miniroot/install.sub w/distrib/miniroot/install.sub
+index 1f860fb..25fe0ae 100644
+--- c/distrib/miniroot/install.sub
++++ w/distrib/miniroot/install.sub
+@@ -3352,8 +3352,10 @@ pick_keydisk() {
+ 
+ mount_key_media() {
+ 	[[ $OMA_KEY_MEDIA == @(sd|wd)+([0-9]) ]] &&
+-	    mount -o ro,nodev,nosuid /dev/${OMA_KEY_MEDIA}a /mnt2 &&
+-	    (cd /mnt2/yubikey && [[ -s /etc/yubikey.sha256 ]] &&
++	    make_dev "$OMA_KEY_MEDIA" &&
++	    mount -o ro,nodev,nosuid /dev/${OMA_KEY_MEDIA}a /mnt2 ||
++		err_exit 'Cannot mount the YubiKey install media.'
++	(cd /mnt2/yubikey && [[ -s /etc/yubikey.sha256 ]] &&
+ 	    _sums=$(sha256 keytest BOOTX64.EFI OPENBSD.EFI) &&
+ 	    [[ $_sums == "$(</etc/yubikey.sha256)" ]]) ||
+ 		err_exit 'Cannot verify the YubiKey installer files.'
