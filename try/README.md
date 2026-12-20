@@ -176,8 +176,9 @@ it.
 `omakase-update` (its own package, which Omarchy depends on) runs
 syspatch, `fw_update` and `pkg_add -u`, from OmakaseBSD's package repository, which
 has arm64 packages under `aarch64`, before OpenBSD's mirror. `PKG_PATH` in `/etc/profile` and
-`/etc/doas.conf` names the image's first-use packages and OpenBSD's
-mirror (see "First use").
+`/etc/doas.conf` names the image's first-use packages, our repository and
+OpenBSD's mirror (see "First use"). Images up to the app's 0.1.2 left our
+repository out; `omarchy-require-pkg` adds it there.
 
 ## First use
 
@@ -185,7 +186,7 @@ The desktop keeps its default packages few: what only one feature needs
 is installed the first time that feature is used (`omarchy-require-pkg`
 in the omarchy port), with `doas pkg_add`. The image carries those
 packages itself, in `/usr/local/share/try-packages`, and `PKG_PATH`
-names that directory before OpenBSD's mirror. They are not installed:
+names that directory before the repositories. They are not installed:
 first use still shows the install step, and works offline. What they
 depend on is installed already; `build/try-image.sh` checks that, and
 `TRY_FIRST_USE` there lists them.

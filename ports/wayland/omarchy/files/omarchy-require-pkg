@@ -55,8 +55,16 @@ else
 fi
 echo "It is installed now with pkg_add, as root through doas."
 echo
+# The VMs of Try OmakaseBSD up to 0.1.2 have a PKG_PATH, in /etc/profile and
+# doas.conf, without OmakaseBSD's repository: add it before OpenBSD's. env,
+# because doas.conf sets PKG_PATH over the caller's.
+path=${PKG_PATH:-installpath}
+case $path in
+*pkg.omakasebsd.org*) ;;
+*installpath) path=${path%installpath}http://pkg.omakasebsd.org/%v/packages/%a/:installpath ;;
+esac
 # Word splitting gives pkg_add one argument per package.
-doas pkg_add $need
+doas env PKG_PATH="$path" pkg_add $need
 echo
 if [ -z "$(missing)" ]; then
 	echo "Installed. Going on..."

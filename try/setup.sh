@@ -74,9 +74,9 @@ chmod 640 /etc/hostname.52:54:00:0c:1b:0a
 
 # Updates are omakase-update's, a package Omarchy depends on: syspatch(8),
 # then packages. PKG_PATH, which pkg-setup.sh set for the shells and for
-# doas(1), names the image's first-use packages and OpenBSD's mirror;
-# omakase-update looks for ours by itself.
-sed -i 's|http://pkg.omakasebsd.org/%v/packages/%a/:installpath|/usr/local/share/try-packages/:installpath|' \
+# doas(1), gets the image's first-use packages in front of our repository
+# and OpenBSD's mirror.
+sed -i 's|=http://pkg.omakasebsd.org/|=/usr/local/share/try-packages/:http://pkg.omakasebsd.org/|' \
     /etc/profile /etc/doas.conf
 
 # The packages the desktop installs on first use of a feature, signed
