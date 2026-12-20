@@ -1,9 +1,9 @@
 # YubiKey unlock prototype
 
-This is a userspace experiment for the [laptop unlock proposal](../../YUBIKEY-UNLOCK.md).
-It can enroll test credentials on real keys and check or assemble a narrow
-class of disposable softraid images. It cannot provision a volume, change
-a disk passphrase or boot a laptop. Do not use it with real secrets.
+See [YubiKey-only installation](../../YUBIKEY-UNLOCK.md) for the experimental
+fresh-install path, EFI authenticator and OpenBSD loader. The installer-only
+`keytest install` command creates a real encrypted volume and is destructive.
+The exercises below are separate diagnostics. Use disposable disks and keys.
 
 On OpenBSD/amd64 with Rust and the base system's libfido2, run here:
 

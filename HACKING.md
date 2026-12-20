@@ -88,6 +88,11 @@ patch. To change the installer:
     scripts/src.sh refresh      # rewrite patches/ from the commits
     git add patches && git commit
 
+To export a single pending patch without committing in the scratch tree,
+use `scripts/src.sh refresh --working-tree 0024-name 'Subject'`. This writes
+only the named patch from tracked changes against the scratch HEAD. Check
+that it applies in a separate clean `OMAKASE_WORK` tree.
+
 `work/src` is disposable; `patches/` is the source of truth. `src.sh init`
 refuses to overwrite an existing `work/src`, so run `refresh` before removing
 it.
@@ -140,7 +145,14 @@ a new image with:
   base system's, taken from the base set. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.
 
-The kernel itself and all sets are OpenBSD's binaries, unchanged. This is a
+For the experimental [YubiKey-only installer](YUBIKEY-UNLOCK.md), use
+`OMAKASE_YUBIKEY=1 build/image.sh`. It rebuilds the installer kernel with
+`fido(4)`, reuses the release ramdisk filesystem and puts the static enrollment
+helper and EFI binaries on partition `a`. The installer checks their hashes
+against the ramdisk before use. Run `ksh test/yubikey.sh` with `work/src`
+initialized to exercise the installer without writing any disks.
+
+In the default build the kernel and all sets are OpenBSD's binaries. This is a
 shortcut that works as long as we only change installer scripts: nothing is
 compiled. Changing the kernel configuration or the programs in the ramdisk
 needs a real build in `distrib/amd64/ramdisk_cd`, which is not set up. The

@@ -1,18 +1,50 @@
 # Unlock an encrypted laptop with an enrolled YubiKey
 
-Status: proposal, not a supported boot path. Target: OmakaseBSD on OpenBSD
-8.0/amd64, UEFI, USB FIDO2 and an encrypted softraid RAID 1C root. The
-reference laptop has two NVMe disks and a YubiKey 5 running 5.8.0 that
-advertises `hmac-secret`. Its FIDO2 PIN was unset at inspection. A second
-physical key and preboot USB support still need to be verified.
+Status: experimental fresh installs only, OpenBSD 8.0/amd64 UEFI. The
+combined enrollment and cold boot path still needs physical validation.
+Use expendable disks, two test YubiKeys (USB 1050:0407, FIDO2 PIN protocol
+2, `credProtect`, `hmac-secret`) and trusted installation media.
+
+## Build and install
+
+Prepare `work/src` and bundled packages as in [HACKING.md](HACKING.md).
+Install the Rust and LLVM toolchain described in the [EFI build guide](prototype/yubikey/efi/README.md).
+Run on native OpenBSD 8.0/amd64:
+
+```sh
+sh build/yubikey.sh
+ksh test/yubikey.sh
+OMAKASE_YUBIKEY=1 build/image.sh
+```
+
+The first command builds and checks the components without making an image.
+The last produces `work/out/omakasebsd80-yubikey.img`. Only its installer
+kernel is rebuilt with OpenBSD's `fido(4)` driver. The installed kernel,
+sets and softraid format are unchanged. Ordinary builds omit this option.
+
+Boot that image in UEFI mode, choose OmakaseBSD and answer **yes** to
+YubiKey-only unlock and the lockout warning. The account password is only
+for login. Select a disk (CRYPTO) or a mirror (RAID 1C). The erase prompt
+is destructive: partitioning precedes enrollment. Follow the console prompts
+to enroll the primary, disconnect it, enroll the backup, and verify each in
+isolation. A key without a PIN needs first-time PIN setup. Reusing the first
+credential's authenticator is rejected via CTAP exclusion. Failure stops the
+installation, not a switch to password encryption.
+
+Each member receives the [EFI authenticator](prototype/yubikey/efi/README.md)
+at both the fallback and OpenBSD boot paths, the [key-only OpenBSD loader](prototype/yubikey/loader/README.md)
+and `EFI/BOOT/KEYS.CBR`. Back up the entire EFI directory offline. Test both
+keys separately after a full power-off before trusting any data to the disk.
+A stock `installboot` or OS upgrade can replace the authenticator. Preserve
+and verify those files before rebooting. Key rotation, migration, rescue and
+upgrade automation below are design goals, not implemented commands.
 
 ## What the owner gets
 
 Carry one key and keep the other somewhere safe. At a cold boot, insert
 **either** key, enter that key's FIDO2 PIN and touch it. Neither key needs
 its partner, a network connection or a service on the installed system.
-Enroll at least two independent keys. An optional third key stored offsite
-has the same authority as the others. One key suffices, not a quorum.
+Enrollment requires two independent keys. One key suffices at boot.
 
 **There is no emergency passphrase.** After shutdown, unlocking requires
 one usable enrolled key, its PIN, a touch and its matching encrypted record.
@@ -22,9 +54,11 @@ from an independent encrypted data backup, not from the mirror.
 The feature is opt-in. It unlocks the disk, not the user's login session,
 screen lock or resume from suspend. It does not provision OTP or PIV, reset
 a key, change the FIDO PIN at boot or change other FIDO credentials.
-Passphrase-only machines, the installer and server boot stay unchanged.
+Declining the option preserves the usual desktop and server choices.
 
-## Boot experience
+## Design and acceptance criteria
+
+### Boot experience
 
 1. Show `Insert an enrolled security key` and offer `Esc: cancel`
    before asking for any PIN. If several keys are attached,

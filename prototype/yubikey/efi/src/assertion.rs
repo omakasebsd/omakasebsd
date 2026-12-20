@@ -2,7 +2,7 @@ use aes::cipher::{BlockModeDecrypt, KeyIvInit, block_padding::NoPadding};
 use omakase_unlock::{DiskSecret, Pair, RP};
 use p256::ecdsa::{Signature, VerifyingKey, signature::DigestVerifier};
 use sha2::{Digest, Sha256};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 struct Assertion<'a> {
     id: &'a [u8],
@@ -90,9 +90,9 @@ pub fn verify(
     cbc::Decryptor::<aes::Aes256>::new((&keys[1]).into(), iv.into())
         .decrypt_padded_b2b::<NoPadding>(ciphertext, &mut *outputs)
         .map_err(|_| "Cannot decrypt hmac-secret")?;
-    record
-        .open(volume, generation, &outputs.as_chunks::<32>().0[index])
-        .map_err(|_| "Disk secret authentication failed")
+    let result = record.open(volume, generation, &outputs.as_chunks::<32>().0[index]);
+    outputs.zeroize();
+    result.map_err(|_| "Disk secret authentication failed")
 }
 
 #[cfg(test)]

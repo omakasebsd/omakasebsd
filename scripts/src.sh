@@ -95,6 +95,18 @@ init() {
 
 refresh() {
 	[ -d "$SRC/.git" ] || die "$SRC does not exist; run 'init' first"
+	if [ "${2-}" = --working-tree ]; then
+		[ $# -eq 4 ] || die 'usage: refresh --working-tree filename subject'
+		case $3 in */*|'') die 'expected a patch filename';; esac
+		src_git diff --check HEAD
+		src_git diff --quiet HEAD && die 'no tracked changes'
+		{
+			printf 'From: OmakaseBSD <build@invalid>\nDate: %s\nSubject: [PATCH] %s\n\n---\n' \
+			    "$(date -R)" "$4"
+			src_git diff --stat --patch HEAD
+		} >"$PATCHES/$3.patch"
+		return
+	fi
 	[ -z "$(src_git status --porcelain)" ] ||
 		die "uncommitted changes in $SRC; commit them first"
 
@@ -112,6 +124,7 @@ status() {
 }
 
 case ${1-} in
-init|refresh|status)	"$1";;
+refresh)		refresh "$@";;
+init|status)		"$1";;
 *)			die "usage: src.sh [-s stack] init | refresh | status";;
 esac

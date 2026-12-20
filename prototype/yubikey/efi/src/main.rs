@@ -8,6 +8,8 @@ mod display;
 mod enrollment;
 #[cfg(target_os = "uefi")]
 mod firmware;
+#[cfg(feature = "production")]
+mod handoff;
 mod info;
 
 #[cfg(not(any(test, target_os = "uefi")))]
@@ -16,6 +18,7 @@ compile_error!("Build the probe for x86_64-unknown-uefi");
 const BROADCAST: [u8; 4] = [0xff; 4];
 const INIT: u8 = 0x86;
 
+#[cfg(any(test, not(feature = "production")))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Action {
     Disk,
@@ -28,6 +31,7 @@ enum Action {
     Exit,
 }
 
+#[cfg(any(test, not(feature = "production")))]
 fn action(character: char, passed: bool) -> Action {
     match character.to_ascii_uppercase() {
         'D' if passed => Action::Disk,
@@ -78,11 +82,13 @@ fn wait_for_key<Device>(
     }
 }
 
+#[cfg(any(test, not(feature = "production")))]
 #[derive(Default)]
 struct MaskTest {
     count: usize,
 }
 
+#[cfg(any(test, not(feature = "production")))]
 impl MaskTest {
     const MASK: &'static str = "XXXX";
 

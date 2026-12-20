@@ -1,0 +1,219 @@
+From: OmakaseBSD <build@invalid>
+Date: Sat, 19 Dec 2026 23:45:48 +0000
+Subject: [PATCH] Offer YubiKey-only root encryption with two required keys
+
+---
+ distrib/miniroot/install.sub | 74 ++++++++++++++++++++++++++++++++++++++++----
+ distrib/miniroot/omakase.sh  | 44 ++++++++++++++++++++------
+ 2 files changed, 103 insertions(+), 15 deletions(-)
+
+diff --git c/distrib/miniroot/install.sub w/distrib/miniroot/install.sub
+index 2248d47..1f860fb 100644
+--- c/distrib/miniroot/install.sub
++++ w/distrib/miniroot/install.sub
+@@ -3287,6 +3287,8 @@ __EOT
+ 		fi
+ 	fi
+ 
++	[[ -z $OMA_KEY_MEDIA ]] || install_key_boot
++
+ 	# Update seed files.
+ 	store_random
+ 
+@@ -3348,9 +3350,51 @@ pick_keydisk() {
+ 	KEYDISK=$_disk$_label
+ }
+ 
++mount_key_media() {
++	[[ $OMA_KEY_MEDIA == @(sd|wd)+([0-9]) ]] &&
++	    mount -o ro,nodev,nosuid /dev/${OMA_KEY_MEDIA}a /mnt2 &&
++	    (cd /mnt2/yubikey && [[ -s /etc/yubikey.sha256 ]] &&
++	    _sums=$(sha256 keytest BOOTX64.EFI OPENBSD.EFI) &&
++	    [[ $_sums == "$(</etc/yubikey.sha256)" ]]) ||
++		err_exit 'Cannot verify the YubiKey installer files.'
++}
++
++install_key_boot() {
++	local _disk _file _src _esp=/tmp/keyesp _dir=/tmp/keyesp/efi _hash
++
++	mount_key_media
++	mkdir -p $_esp || err_exit 'Cannot prepare EFI mount.'
++	for _disk in $KEY_DISKS; do
++		mount -t msdos /dev/${_disk}i $_esp && mkdir -p $_dir/boot $_dir/openbsd ||
++			err_exit "Cannot mount the EFI partition on $_disk."
++		for _file in boot/KEYS.CBR boot/OPENBSD.EFI boot/BOOTX64.EFI openbsd/BOOTX64.EFI; do
++			_src=/mnt2/yubikey/${_file##*/}
++			[[ $_file == boot/KEYS.CBR ]] && _src=/tmp/i/KEYS.CBR
++			cp "$_src" "$_dir/$_file" || err_exit "Cannot install $_file on $_disk."
++		done
++		umount $_esp && mount -t msdos -o ro /dev/${_disk}i $_esp ||
++			err_exit "Cannot reread EFI files on $_disk."
++		for _file in boot/KEYS.CBR boot/OPENBSD.EFI boot/BOOTX64.EFI openbsd/BOOTX64.EFI; do
++			_src=/mnt2/yubikey/${_file##*/}
++			[[ $_file == boot/KEYS.CBR ]] && _src=/tmp/i/KEYS.CBR
++			_hash=$(sha256 -q "$_src") && [[ -n $_hash && $_hash == "$(sha256 -q "$_dir/$_file")" ]] ||
++				err_exit "Cannot verify $_file on $_disk."
++		done
++		umount $_esp || err_exit "Cannot unmount EFI partition on $_disk."
++	done
++	umount /mnt2 || err_exit 'Cannot unmount install media.'
++	echo 'Back up EFI/BOOT/KEYS.CBR offline. Either enrolled YubiKey can boot this system.'
++}
++
+ encrypt_root() {
+ 	local _args _chunk=$ROOTDISK _d _level=C _mirror
+ 
++	if [[ -n $OMA_KEY_MEDIA ]]; then
++		$AI && [[ $MDEFI == y && $MDBOOTSR == y && -x /sbin/bioctl &&
++		    -z $(get_softraid_volumes) ]] || err_exit 'YubiKey encryption unavailable.'
++		mount_key_media
++	fi
++
+ 	[[ $MDBOOTSR == y ]] || return
+ 
+ 	[[ -x /sbin/bioctl ]] || return
+@@ -3368,6 +3412,7 @@ encrypt_root() {
+ 	if $AI; then
+ 		ask 'Which disk mirrors the unencrypted root disk?' none
+ 		if [[ $resp != none ]]; then
++			[[ -z $OMA_KEY_MEDIA ]] || err_exit 'An encrypted root is required.'
+ 			_mirror=$(get_dkdev_name "$resp")
+ 			[[ -n $_mirror && $_mirror != $ROOTDISK ]] ||
+ 				err_exit "$resp cannot mirror $ROOTDISK."
+@@ -3393,7 +3438,12 @@ encrypt_root() {
+ 
+ 	while :; do
+ 		ask 'Encrypt the root disk with a (p)assphrase or (k)eydisk?' no
++		if [[ -n $OMA_KEY_MEDIA ]]; then
++			[[ $resp == yubikey ]] || err_exit 'YubiKey encryption is required.'
++			break
++		fi
+ 		case $resp in
++		yubikey) err_exit 'Choose YubiKey enrollment in the OmakaseBSD installer.' ;;
+ 		# Retry on failure to allow passphrase or skip.
+ 		[kK]*)
+ 			pick_keydisk || continue
+@@ -3428,14 +3478,23 @@ encrypt_root() {
+ 	for _d in $_chunk $_mirror; do
+ 		echo "\nConfiguring the crypto chunk $_d...\n"
+ 		md_prep_fdisk $_d
+-		echo 'RAID *' | disklabel -w -A -T- $_d
++		echo 'RAID *' | disklabel -w -A -T- $_d || err_exit "Cannot label $_d."
+ 	done
+ 
+-	# Standard input is ignored in interactive mode.
+-	print -r -- "$_passphrase" |
+-		bioctl -Cforce -c$_level -l${_chunk}a${_mirror:+,${_mirror}a} \
+-		    $_args softraid0 >/dev/null
+-	unset _passphrase
++	if [[ -n $OMA_KEY_MEDIA ]]; then
++		[[ -c /dev/fido/0 ]] || err_exit 'Missing FIDO devices.'
++		rm -f /tmp/i/KEYS.CBR
++		/mnt2/yubikey/keytest install /tmp/i/KEYS.CBR ${_chunk}a ${_mirror:+${_mirror}a} \
++		    </dev/console >/dev/console 2>&1 && [[ -s /tmp/i/KEYS.CBR ]] ||
++			err_exit 'Two-key enrollment failed. Installation stopped.'
++		umount /mnt2 || err_exit 'Cannot unmount install media.'
++		KEY_DISKS="$_chunk${_mirror:+ $_mirror}"
++	else
++		print -r -- "$_passphrase" |
++			bioctl -Cforce -c$_level -l${_chunk}a${_mirror:+,${_mirror}a} \
++			    $_args softraid0 >/dev/null
++		unset _passphrase
++	fi
+ 
+ 	# No volumes existed before asking, but we just created one.
+ 	ROOTDISK=$(get_softraid_volumes)
+@@ -3504,6 +3563,9 @@ do_install() {
+ 	get_rootinfo
+ 
+ 	encrypt_root
++	if [[ -n $OMA_KEY_MEDIA ]]; then
++		[[ -n $KEY_DISKS && $ROOTDISK == sd+([0-9]) ]] || err_exit 'No encrypted root.'
++	fi
+ 
+ 	DISKS_DONE=
+ 	FSENT=
+diff --git c/distrib/miniroot/omakase.sh w/distrib/miniroot/omakase.sh
+index d50ae8f..99ed27b 100644
+--- c/distrib/miniroot/omakase.sh
++++ w/distrib/miniroot/omakase.sh
+@@ -734,6 +734,22 @@ ask_user() {
+ # encrypted. It keeps running, and still starts, if one disk fails.
+ ask_unlock() {
+ 	UNLOCK=console
++	if [[ -s /etc/yubikey.sha256 ]] && dmesg | grep -q '^efi0 at bios0'; then
++		while :; do
++			ask "Use only YubiKeys to unlock the entire disk? (yes or no)" no
++			case $resp in
++			no) break ;;
++			yes)
++				echo "Experimental: enroll two different FIDO2 YubiKeys, one at a time."
++				echo "Either key, its PIN and a touch unlock the disk. No recovery password."
++				echo "Lose both keys or all matching EFI records and your data is lost."
++				ask "Accept permanent lockout risk and enroll both keys? (yes or no)" no
++				[[ $resp == yes ]] || exit 1
++				UNLOCK=yubikey
++				return ;;
++			esac
++		done
++	fi
+ 	[[ $PROFILE == server ]] || return
+ 	if $SAMESIZE; then
+ 		UNLOCK=ssh
+@@ -774,11 +790,11 @@ ask_password() {
+ 	local _what="the encrypted disk when the computer starts"
+ 
+ 	[[ $UNLOCK == ssh ]] && _what="the encrypted /data"
+-	cat <<__EOT
+-
+-Choose one password. It unlocks $_what
+-and is the password of $USERNAME and of root.
+-__EOT
++	if [[ $UNLOCK == yubikey ]]; then
++		echo "Choose a login password for $USERNAME and root. It cannot unlock the disk."
++	else
++		print "\nChoose one password. It unlocks $_what\nand is the password of $USERNAME and of root."
++	fi
+ 	while :; do
+ 		ask_secret "Password? (will not echo)"
+ 		PASSWORD=$resp
+@@ -823,7 +839,7 @@ ask_disk() {
+ 	MIRROR=
+ 	SYSMIRROR=
+ 	DATA=
+-	if [[ $PROFILE == server ]] && $SAMESIZE; then
++	if [[ $UNLOCK == ssh ]] && $SAMESIZE; then
+ 		SYSMIRROR=$2
+ 		DATA=mirror
+ 		echo "OmakaseBSD will be installed to $ROOTDISK and $SYSMIRROR, as a mirror,"
+@@ -938,9 +954,16 @@ Security protocol = O"
+ 	# /data most of a large disk. A mirrored server answers the question
+ 	# for the partitioning of each disk once more, as the encrypted mirror
+ 	# does.
+-	_crypt="
++	if [[ $UNLOCK == yubikey ]]; then
++		[[ $_pt == gpt ]] || exit 1
++		_crypt="
++Encrypt the root disk with a (p)assphrase or (k)eydisk = yubikey"
++	else
++		_crypt="
+ Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+-New passphrase = $PASSWORD${MIRROR:+
++New passphrase = $PASSWORD"
++	fi
++	_crypt="$_crypt${MIRROR:+
+ Which disk mirrors the encrypted root disk = $MIRROR
+ or (E)dit = $_pt}"
+ 	if [[ $PROFILE == desktop ]]; then
+@@ -1033,7 +1056,10 @@ ask_sshkey
+ ask_unlock
+ ask_password
+ ask_disk || exit 1
+-write_respfile
++write_respfile || exit 1
++if [[ $UNLOCK == yubikey ]]; then
++	export OMA_KEY_MEDIA=$MEDIA
++fi
+ unset PASSWORD
+ 
+ trap - INT

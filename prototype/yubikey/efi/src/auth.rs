@@ -47,12 +47,14 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn pin_request(&self, pin: Pin, bytes: &mut [u8]) -> Result<usize, &'static str> {
-        if pin.length < 4 {
+    pub fn pin_request(&self, pin: &mut Pin, bytes: &mut [u8]) -> Result<usize, &'static str> {
+        let length = core::mem::take(&mut pin.length);
+        if length < 4 {
+            pin.bytes.zeroize();
             return Err("PIN too short. Not sent");
         }
-        let mut digest = Sha256::digest(&pin.bytes[..pin.length]);
-        drop(pin);
+        let mut digest = Sha256::digest(&pin.bytes[..length]);
+        pin.bytes.zeroize();
         let mut encrypted = Zeroizing::new([0; 32]);
         encrypted[..16].copy_from_slice(&self.iv);
         let result = cbc::Encryptor::<aes::Aes256>::new((&self.keys[1]).into(), (&self.iv).into())
@@ -93,6 +95,10 @@ impl Session {
         if response.len() != 52 || response[..4] != [0xa1, 2, 0x58, 48] {
             return Err("Invalid PIN token reply");
         }
+        let end = self.length;
+        if end < 2 || end > self.request.len() - 37 || self.request[..2] != [2, 0xa5] {
+            return Err("Invalid assertion request");
+        }
         let mut token = Zeroizing::new([0; 32]);
         let iv = response[4..]
             .first_chunk::<16>()
@@ -103,10 +109,6 @@ impl Session {
         let mut mac = Hmac::<Sha256>::new_from_slice(&*token).map_err(|_| "Invalid PIN token")?;
         mac.update(&self.challenge);
         let mut auth = mac.finalize().into_bytes();
-        let end = self.length;
-        if end < 2 || end + 37 > self.request.len() || self.request[..2] != [2, 0xa5] {
-            return Err("Invalid assertion request");
-        }
         self.request[1] = 0xa7;
         self.request[end..end + 3].copy_from_slice(&[6, 0x58, 32]);
         self.request[end + 3..end + 35].copy_from_slice(&auth);
@@ -174,7 +176,16 @@ mod tests {
             pin.input(digit).unwrap();
         }
         let mut bytes = [0; 256];
-        let length = session.pin_request(pin, &mut bytes).unwrap();
+        let length = session.pin_request(&mut pin, &mut bytes).unwrap();
+        assert!(pin.bytes.iter().all(|&byte| byte == 0));
+        assert_eq!(pin.length, 0);
+        assert!(session.pin_request(&mut pin, &mut bytes).is_err());
+        for digit in "1234".chars() {
+            pin.input(digit).unwrap();
+        }
+        assert!(session.pin_request(&mut pin, &mut []).is_err());
+        assert!(pin.bytes.iter().all(|&byte| byte == 0));
+        assert_eq!(pin.length, 0);
         assert_eq!(bytes[..7], [6, 0xa6, 1, 2, 2, 9, 3]);
         let mut decoder = minicbor::Decoder::new(&bytes[7..length]);
         decoder.skip().unwrap();

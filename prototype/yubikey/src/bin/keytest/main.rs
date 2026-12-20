@@ -5,6 +5,8 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 mod hardware;
 #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+mod install;
+#[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
 mod rescue;
 use std::ptr;
 use zeroize::Zeroizing;
@@ -270,6 +272,8 @@ fn run() -> Result<()> {
     }
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
+        #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+        [action, file, chunks @ ..] if action == "install" => install::run(file, chunks),
         [action, primary, backup, destination] if action == "pair" => combine(primary, backup, destination),
         #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
         [action, path, file, target] if action == "unlock-vnd" || action == "verify-vnd" => {
@@ -313,7 +317,7 @@ fn run() -> Result<()> {
             enroll(path, backup, Enrollment::Backup(&record))
         }
         _ => Err(
-            "usage: keytest status|setup-pin|enroll|verify|backup|unlock /dev/fido/N [record [backup]]\n       keytest pair primary backup manifest\n       keytest enroll-vnd /dev/fido/N primary /dev/vndNa\n       keytest verify-vnd|unlock-vnd /dev/fido/N manifest /dev/vndNa (OpenBSD 8.0/amd64 only)"
+            "usage: keytest install output-manifest-path chunk [second-chunk]\n       keytest status|setup-pin|enroll|verify|backup|unlock /dev/fido/N [record [backup]]\n       keytest pair primary backup manifest\n       keytest enroll-vnd /dev/fido/N primary /dev/vndNa\n       keytest verify-vnd|unlock-vnd /dev/fido/N manifest /dev/vndNa (OpenBSD 8.0/amd64 only)"
                 .into(),
         ),
     }

@@ -1,6 +1,9 @@
-# YubiKey authentication and read-only softraid unlock for amd64 UEFI
+# YubiKey authentication and softraid unlock for amd64 UEFI
 
-This unsigned diagnostic checks whether this laptop's firmware exposes the
+The default build is a diagnostic. The separate [opt-in boot build](#opt-in-boot-build)
+requires a matching OpenBSD loader and volume-bound records.
+
+The unsigned diagnostic checks whether this laptop's firmware exposes the
 YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
 INIT packet followed by read-only CTAP2 `authenticatorGetInfo` and
 `authenticatorClientPIN` (`getPINRetries` and `getKeyAgreement`) requests.
@@ -32,6 +35,38 @@ checks the PE machine and subsystem and creates `efi/target/probe.img`,
 a 32 MiB FAT16 removable-media filesystem containing only the diagnostic
 at `EFI/BOOT/BOOTX64.EFI`. The standalone binary is at
 `efi/target/x86_64-unknown-uefi/release/unlock-efi.efi`.
+
+## Opt-in boot build
+
+Run `sh efi/build.sh production` from `prototype/yubikey` to enable the
+`production` Cargo feature. This writes `efi/target/BOOTX64.EFI`, not a
+bootable disk image. The Cargo release binary reflects the most recent
+build of either mode. The feature name selects a boot path, not a claim
+of hardware validation. Use disposable media until end-to-end tests pass.
+
+Each trusted ESP needs these three files together in `EFI/BOOT`:
+
+- `BOOTX64.EFI`: the opt-in build above.
+- `KEYS.CBR`: a generation-one pair for the intended softraid array.
+- `OPENBSD.EFI`: the **custom key-only loader**, never stock OpenBSD.
+
+The application reads the pair from its own filesystem and matches it to
+native v6 CRYPTO or RAID 1C metadata via GPT Partition Info and Block I/O.
+It accepts either surviving mirror member but rejects duplicate or
+inconsistent members. It loads the child from the same device before
+asking for a PIN. Connect one enrolled key, enter its PIN once and touch.
+The same two-ID assertion and disk checks described under U and D run
+without a diagnostic menu. R starts a fresh attempt after failure. There
+is no passphrase prompt, automatic PIN retry or alternate loader.
+
+After verification the parent sets exactly 80 writable bytes of binary
+`LoadOptions`: 16 raw array UUID bytes in on-disk order, then the 64
+lowercase ASCII hex bytes without a terminator. No EFI variable or shell
+command line is used. The custom loader must consume and immediately wipe
+the original buffer, check the UUID again and refuse fallback. `StartImage`
+does not return on successful boot; on return the parent wipes the buffer
+and treats even a success status as a failed boot. Firmware and both EFI
+images must be trusted: checking the device path does not authenticate code.
 
 ## Hardware result
 

@@ -145,11 +145,11 @@ fn read_pair(
     let mut root = filesystem
         .open_volume()
         .map_err(|_| "Cannot open boot volume")?;
-    let handle = match root.open(
-        cstr16!("\\PAIR.CBOR"),
-        FileMode::Read,
-        FileAttribute::empty(),
-    ) {
+    #[cfg(feature = "production")]
+    let path = cstr16!("\\EFI\\BOOT\\KEYS.CBR");
+    #[cfg(not(feature = "production"))]
+    let path = cstr16!("\\PAIR.CBOR");
+    let handle = match root.open(path, FileMode::Read, FileAttribute::empty()) {
         Ok(handle) => handle,
         Err(error) if error.status() == Status::NOT_FOUND => return Ok(None),
         Err(_) => return Err("Cannot open pair file"),
@@ -163,8 +163,7 @@ fn read_pair(
     .map(Some)
 }
 
-fn security_pin(retries: &str) -> Result<super::auth::Pin, &'static str> {
-    let mut pin = super::auth::Pin::new();
+fn security_pin(retries: &str, pin: &mut super::auth::Pin) -> Result<(), &'static str> {
     system::with_stdin(|input| input.reset(false)).map_err(|_| "Cannot reset keyboard")?;
     screen(&[
         "Security key PIN",
@@ -179,7 +178,7 @@ fn security_pin(retries: &str) -> Result<super::auth::Pin, &'static str> {
             Some(Key::Special(_)) => return Err("Unsupported key. PIN not sent"),
             Some(Key::Printable(character)) => {
                 if pin.input(char::from(character))? {
-                    return Ok(pin);
+                    return Ok(());
                 }
             }
         }
@@ -260,8 +259,12 @@ impl Transport<'_> {
 }
 
 enum Unlock<'a> {
+    #[cfg(not(feature = "production"))]
     Record,
+    #[cfg(not(feature = "production"))]
     Disk(&'a super::disk::Disk),
+    #[cfg(feature = "production")]
+    Boot(&'a super::disk::Disk, &'a mut super::handoff::Options),
 }
 
 fn probe(
@@ -373,11 +376,16 @@ fn probe(
         if retries == super::info::LAST_RETRY {
             return Err("Last retry. Use another key");
         }
-        let volume = match target {
+        let volume = match &target {
+            #[cfg(not(feature = "production"))]
             Unlock::Record => &pair.records()[0].volume,
+            #[cfg(not(feature = "production"))]
             Unlock::Disk(disk) => &disk.volume.uuid,
+            #[cfg(feature = "production")]
+            Unlock::Boot(disk, _) => &disk.volume.uuid,
         };
-        let pin = security_pin(retries)?;
+        let mut pin = super::auth::Pin::new();
+        security_pin(retries, &mut pin)?;
         drop(usb);
         if !matches!(scan()?, Discovery::Ready(current) if current == handle) {
             return Err("Key changed. PIN not sent");
@@ -393,7 +401,7 @@ fn probe(
             output,
         };
         let mut request = zeroize::Zeroizing::new([0; 256]);
-        let length = session.pin_request(pin, &mut *request)?;
+        let length = session.pin_request(&mut pin, &mut *request)?;
         screen(&["Verifying PIN"]);
         let length = transport.exchange(&request[..length], false, |reply| {
             session.authorize(reply).map(|command| command.len())
@@ -404,12 +412,24 @@ fn probe(
             super::assertion::verify(reply, pair, &session.challenge, &session.keys, volume, 1)
         })?;
         drop(session);
-        if let Unlock::Disk(disk) = target {
-            screen(&["Verifying softraid keys"]);
-            secret.unlock(|passphrase| disk.unlock(passphrase))?;
-            return Ok("Keys cleared. No boot attempted");
-        }
-        return Ok("PIN and assertion verified");
+        return match target {
+            #[cfg(not(feature = "production"))]
+            Unlock::Record => Ok("PIN and assertion verified"),
+            #[cfg(not(feature = "production"))]
+            Unlock::Disk(disk) => {
+                screen(&["Verifying softraid keys"]);
+                secret.unlock(|passphrase| disk.unlock(passphrase))?;
+                Ok("Keys cleared. No boot attempted")
+            }
+            #[cfg(feature = "production")]
+            Unlock::Boot(disk, options) => {
+                screen(&["Verifying softraid keys"]);
+                super::handoff::prepare(options, &disk.volume.uuid, secret, |passphrase| {
+                    disk.unlock(passphrase)
+                })?;
+                Ok("Starting OpenBSD")
+            }
+        };
     }
     if touch {
         touch_test(&mut usb, input, output, channel)?;
@@ -438,6 +458,7 @@ fn next_key() -> Option<Key> {
     })
 }
 
+#[cfg(not(feature = "production"))]
 fn mask_test() -> Status {
     let mut test = super::MaskTest::default();
     loop {
@@ -467,6 +488,54 @@ fn main() -> Status {
         return Status::ABORTED;
     }
     let _ = boot::set_watchdog_timer(0, 0x10000, None);
+    run()
+}
+
+#[cfg(feature = "production")]
+fn attempt() -> Result<(), &'static str> {
+    use super::handoff::{Loader, transfer};
+    use zeroize::Zeroizing;
+
+    screen(&["OmakaseBSD", "Locating softraid volume"]);
+    let mut buffer = [0; omakase_unlock::MAX_PAIR + 1];
+    let pair = read_pair(&mut buffer)?.ok_or("Missing KEYS.CBR")?;
+    let disk = super::disk::locate(&pair.records()[0].volume)?;
+    let loader = Loader::load()?;
+    super::info::self_test()?;
+    screen(&["Insert an enrolled security key", "Esc cancels"]);
+    let handle = wait_for_key(
+        false,
+        scan,
+        escape_pressed,
+        |message| screen(&[message, "Esc cancels"]),
+        || boot::stall(Duration::from_millis(250)),
+    )?
+    .ok_or("Cancelled")?;
+    let mut options = Zeroizing::new([0; 80]);
+    let message = probe(
+        handle,
+        false,
+        Some(Unlock::Boot(&disk, &mut options)),
+        Some(&pair),
+    )?;
+    screen(&[message]);
+    transfer(&mut options, |bytes| loader.start(bytes))
+}
+
+#[cfg(feature = "production")]
+fn run() -> Status {
+    loop {
+        let error = attempt().err().unwrap_or("OpenBSD loader returned");
+        screen(&["OmakaseBSD unlock stopped", error, "R retry. Esc exit"]);
+        match next_key() {
+            Some(Key::Printable(c)) if char::from(c).eq_ignore_ascii_case(&'r') => (),
+            _ => return Status::ABORTED,
+        }
+    }
+}
+
+#[cfg(not(feature = "production"))]
+fn run() -> Status {
     use super::{Action, action};
     'rescan: loop {
         let mut buffer = [0; omakase_unlock::MAX_PAIR + 1];

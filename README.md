@@ -117,6 +117,9 @@ OpenBSD's base sets unmodified for now.
    to `bioctl -s`), so the front-end only has to always ask for it.
    For the mirror, a small patch adds one question to the unattended
    install: which disk mirrors the encrypted root disk.
+   The [experimental YubiKey image](YUBIKEY-UNLOCK.md) also offers UEFI
+   installs with no disk password fallback. It requires two YubiKeys at
+   installation; either key with its PIN and a touch unlocks the root.
 3. **Wifi firmware**: firmware files are bundled on the image, copied into the
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
    the target. The installer scans, shows a network picker and writes

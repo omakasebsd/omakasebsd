@@ -104,6 +104,11 @@ sed -n 's/^SPECIAL[[:space:]]*\(chmod .*\)$/\1/p' "$LISTDIR/list" |
 while read -r _cmd; do
 	(cd $RDMNT && $_cmd)
 done
+if [ -d "$DIR/yubikey" ]; then
+	cp "$DIR/bsd.fido" "$TMP/bsd.rd"
+	(cd "$DIR/yubikey" && sha256 keytest BOOTX64.EFI OPENBSD.EFI) >"$RDMNT/etc/yubikey.sha256"
+	(cd "$RDMNT/dev" && sh /dev/MAKEDEV fido && chmod 600 fido/*)
+fi
 df -k $RDMNT | sed 1d
 umount $RDMNT
 vnconfig -u "$VND"
@@ -123,6 +128,10 @@ cp -p $SRCMNT/$OSREV/$ARCH/* $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR/SHA256.sig" $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz \
     "$DIR"/firmware-system/*.tgz $DSTMNT
+if [ -d "$DIR/yubikey" ]; then
+	mkdir "$DSTMNT/yubikey"
+	install -c -m 555 -o root -g wheel "$DIR"/yubikey/* "$DSTMNT/yubikey"
+fi
 mkdir $DSTMNT/packages
 install -c -m 644 -o root -g wheel "$DIR"/packages/* $DSTMNT/packages
 df -k $DSTMNT | sed 1d

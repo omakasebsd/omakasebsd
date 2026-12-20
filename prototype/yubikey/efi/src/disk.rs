@@ -12,7 +12,10 @@ const HEADER: usize = 168;
 const CHUNK: usize = 92;
 const CRYPTO: usize = 2480;
 const FS_RAID: u8 = 19;
+const BIOC_SCNOAUTOASSEMBLE: u32 = 4;
+const BIOC_SCBOOTABLE: u32 = 8;
 const BIOC_SDONLINE: u32 = 0;
+const BIOC_SDOFFLINE: u32 = 1;
 const DISKLABEL_VERSION: u16 = 1;
 const INITIAL_CHUNK_CHECKSUM_BYTES: usize = 16;
 const REBUILT_CHUNK_CHECKSUM_BYTES: usize = 72;
@@ -169,10 +172,18 @@ fn inspect(
     {
         return Err(BAD_META);
     }
+    let flags = int(data, 12);
+    if cfg!(feature = "production")
+        && (flags & !BIOC_SCNOAUTOASSEMBLE != BIOC_SCBOOTABLE || options != 2)
+    {
+        return Err("Expected a bootable softraid volume");
+    }
     let end = HEADER + count as usize * CHUNK;
     for (index, chunk) in data[HEADER..end].as_chunks::<CHUNK>().0.iter().enumerate() {
+        if index as u32 != id && int(chunk, 88) == BIOC_SDOFFLINE && chunk[..88] == [0; 88] {
+            continue;
+        }
         let capacity = long(chunk, 40);
-
         let stored = &chunk[72..88];
         let valid = [INITIAL_CHUNK_CHECKSUM_BYTES, REBUILT_CHUNK_CHECKSUM_BYTES]
             .iter()
@@ -411,9 +422,10 @@ mod tests {
         data[16..32].copy_from_slice(&UUID);
         for (at, value) in [
             (8, 6),
+            (12, BIOC_SCBOOTABLE | BIOC_SCNOAUTOASSEMBLE),
             (32, 2),
             (36, id),
-            (40, 1),
+            (40, 2),
             (44, 512),
             (52, 0x1c),
             (56, 1000),
@@ -462,7 +474,36 @@ mod tests {
         ]);
         let sum = Md5::digest(&*c);
         c[8..24].copy_from_slice(&sum);
+        let boot = &mut data[OPT + CRYPTO..OPT + CRYPTO + 168];
+        put(boot, 0, 2);
+        put(boot, 4, 168);
+        let sum = Md5::digest(&*boot);
+        boot[8..24].copy_from_slice(&sum);
         data
+    }
+
+    #[test]
+    fn production_requires_installboot_on_both_sector_sizes() {
+        for sector_size in [512, 4096] {
+            for flags in [0, 4, 8, 12, 13, 24] {
+                let mut data = member(0);
+                put(&mut data, 12, flags);
+                put(&mut data, 44, sector_size);
+                let sum = Md5::digest(&data[..96]);
+                data[96..112].copy_from_slice(&sum);
+                assert_eq!(
+                    inspect(&data, &UUID, 1528, sector_size, &mut None).is_ok(),
+                    !cfg!(feature = "production") || matches!(flags, 8 | 12)
+                );
+                put(&mut data, 40, 1);
+                let sum = Md5::digest(&data[..96]);
+                data[96..112].copy_from_slice(&sum);
+                assert_eq!(
+                    inspect(&data, &UUID, 1528, sector_size, &mut None).is_ok(),
+                    !cfg!(feature = "production")
+                );
+            }
+        }
     }
 
     #[test]
@@ -493,6 +534,52 @@ mod tests {
             disk.unlock(&[b'a'; 64]),
             Err("Keys valid. Unknown disk layout")
         );
+    }
+
+    #[test]
+    fn single_crypto_with_boot_option_matches_only_its_array_uuid() {
+        let mut data = member(0);
+        put(&mut data, 32, 1);
+        put(&mut data, 40, 2);
+        put(&mut data, 52, u32::from(b'C'));
+        let sum = Md5::digest(&data[..96]);
+        data[96..112].copy_from_slice(&sum);
+        let start = HEADER + CHUNK;
+        data.copy_within(OPT..OPT + CRYPTO, start + 168);
+        let boot = &mut data[start..start + 168];
+        boot.fill(0);
+        put(boot, 0, 2);
+        put(boot, 4, 168);
+        let sum = Md5::digest(&*boot);
+        boot[8..24].copy_from_slice(&sum);
+        let mut found = None;
+        inspect(&data, &[8; 16], 1528, 512, &mut found).unwrap();
+        assert!(found.is_none());
+        inspect(&data, &UUID, 1528, 512, &mut found).unwrap();
+        assert_eq!(found.as_ref().unwrap().volume.uuid, UUID);
+        assert!(inspect(&data, &UUID, 1528, 512, &mut found).is_err());
+        data[HEADER + 56] ^= 1;
+        assert!(inspect(&data, &UUID, 1528, 512, &mut None).is_err());
+    }
+
+    #[test]
+    fn either_surviving_mirror_member_after_degraded_assembly() {
+        for id in [0, 1] {
+            let mut data = member(id);
+            let missing = HEADER + (1 - id as usize) * CHUNK;
+            data[missing..missing + CHUNK].fill(0);
+            put(&mut data, missing + 88, BIOC_SDOFFLINE);
+            let mut found = None;
+            inspect(&data, &UUID, 1528, 512, &mut found).unwrap();
+            assert_eq!(found.unwrap().members, 1 << id);
+            data[missing] = 1;
+            assert!(inspect(&data, &UUID, 1528, 512, &mut None).is_err());
+            data[missing] = 0;
+            let own = HEADER + id as usize * CHUNK;
+            data[own..own + CHUNK].fill(0);
+            put(&mut data, own + 88, BIOC_SDOFFLINE);
+            assert!(inspect(&data, &UUID, 1528, 512, &mut None).is_err());
+        }
     }
 
     #[test]

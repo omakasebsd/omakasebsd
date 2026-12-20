@@ -5,6 +5,9 @@ edition = "2024"
 
 publish = false
 
+[features]
+production = []
+
 [dependencies]
 bcrypt-pbkdf = { version = "0.10", default-features = false, features = ["zeroize"] }
 md-5 = { version = "0.10", default-features = false }

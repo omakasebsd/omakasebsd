@@ -33,6 +33,19 @@ const OPT_FALSE: c_int = 1;
 const OPT_TRUE: c_int = 2;
 
 unsafe extern "C" {
+    fn fido_cbor_info_new() -> Handle;
+    fn fido_cbor_info_free(info: *mut Handle);
+    fn fido_dev_get_cbor_info(device: Handle, info: Handle) -> c_int;
+    fn fido_cbor_info_protocols_ptr(info: Handle) -> *const u8;
+    fn fido_cbor_info_protocols_len(info: Handle) -> usize;
+    fn fido_cbor_info_new_pin_required(info: Handle) -> bool;
+    fn fido_dev_supports_permissions(device: Handle) -> bool;
+    fn fido_dev_supports_cred_prot(device: Handle) -> bool;
+    fn fido_cbor_info_algorithm_count(info: Handle) -> usize;
+    fn fido_cbor_info_algorithm_cose(info: Handle, index: usize) -> c_int;
+    fn fido_cbor_info_algorithm_type(info: Handle, index: usize) -> *const c_char;
+    fn fido_cbor_info_extensions_len(info: Handle) -> usize;
+    fn fido_cbor_info_extensions_ptr(info: Handle) -> *const *const c_char;
     fn fido_cred_new() -> Handle;
     fn fido_cred_free(cred: *mut Handle);
     fn fido_cred_set_type(cred: Handle, kind: c_int) -> c_int;
@@ -115,7 +128,63 @@ fn require_presence(flags: u8) -> Result<()> {
     Ok(())
 }
 
+fn valid_efi_pin(bytes: &[u8]) -> bool {
+    (4..=63).contains(&bytes.len()) && bytes.iter().all(|b| (b' '..=b'~').contains(b))
+}
+
 impl Device {
+    pub(super) fn check_efi(&self) -> Result<()> {
+        unsafe {
+            let handle = Owned::new(fido_cbor_info_new, fido_cbor_info_free)?;
+            let info = handle.0;
+            check(fido_dev_get_cbor_info(self.0, info))?;
+            let protocols = fido_cbor_info_protocols_ptr(info);
+            if protocols.is_null()
+                || !slice::from_raw_parts(protocols, fido_cbor_info_protocols_len(info))
+                    .contains(&2)
+                || !fido_dev_supports_permissions(self.0)
+            {
+                return Err("EFI requires CTAP PIN/UV protocol 2 and scoped tokens".into());
+            }
+            let extensions = fido_cbor_info_extensions_ptr(info);
+            let hmac = !extensions.is_null()
+                && (0..fido_cbor_info_extensions_len(info)).any(|i| {
+                    let name = *extensions.add(i);
+                    !name.is_null() && CStr::from_ptr(name) == c"hmac-secret"
+                });
+            let es256 = (0..fido_cbor_info_algorithm_count(info)).any(|i| {
+                let name = fido_cbor_info_algorithm_type(info, i);
+                !name.is_null()
+                    && CStr::from_ptr(name) == c"public-key"
+                    && fido_cbor_info_algorithm_cose(info, i) == ES256
+            });
+            if !hmac
+                || !es256
+                || !fido_dev_supports_cred_prot(self.0)
+                || fido_cbor_info_new_pin_required(info)
+            {
+                return Err(
+                    "EFI requires ES256, credProtect, hmac-secret and no pending PIN change".into(),
+                );
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn efi_pin(&self) -> Result<Zeroizing<[u8; 128]>> {
+        let pin = self.pin()?;
+        if !valid_efi_pin(
+            CStr::from_bytes_until_nul(&*pin)
+                .map_err(|_| "Invalid PIN")?
+                .to_bytes(),
+        ) {
+            return Err(
+                "EFI requires 4-63 printable ASCII PIN characters. No PIN submitted.".into(),
+            );
+        }
+        Ok(pin)
+    }
+
     pub fn pin(&self) -> Result<Zeroizing<[u8; 128]>> {
         if !unsafe { fido_dev_has_pin(self.0) } {
             return Err("Configure a FIDO2 PIN first".into());
@@ -144,7 +213,7 @@ impl Device {
             check(fido_cred_set_rp(
                 cred,
                 RP.as_ptr(),
-                c"OmakaseBSD test".as_ptr(),
+                c"OmakaseBSD disk unlock".as_ptr(),
             ))?;
             check(fido_cred_set_user(
                 cred,
@@ -160,7 +229,7 @@ impl Device {
             check(fido_cred_set_rk(cred, OPT_FALSE))?;
             check(fido_cred_set_extensions(cred, HMAC_SECRET))?;
             check(fido_cred_set_prot(cred, UV_REQUIRED))?;
-            eprintln!("Touch the key to create a non-discoverable test credential.");
+            eprintln!("Touch the key to create a non-discoverable disk credential.");
             check(fido_dev_make_cred(self.0, cred, pin.as_ptr().cast()))?;
             require_presence(fido_cred_flags(cred))?;
             check(fido_cred_set_uv(cred, OPT_TRUE))?;
@@ -205,6 +274,19 @@ impl Device {
             .map_err(|_| "Record authentication failed".into())
     }
 
+    #[cfg(all(target_os = "openbsd", target_arch = "x86_64"))]
+    pub(super) fn verify_slot(&self, pair: &Pair<'_>, expected: usize) -> Result<DiskSecret> {
+        let pin = self.efi_pin()?;
+        let verified = self.assertion(&pin, Selection::Pair(pair))?;
+        if verified.index != expected {
+            return Err("Wrong key for this verification step".into());
+        }
+        let record = &pair.records()[expected];
+        record
+            .open(&record.volume, 1, &verified.output)
+            .map_err(|_| "Independent key verification failed".into())
+    }
+
     fn assertion(&self, pin: &[u8; 128], selection: Selection<'_>) -> Result<Verified> {
         let challenge = random::<32>()?;
         unsafe {
@@ -245,7 +327,7 @@ impl Device {
                 salts.as_ptr(),
                 salts.len(),
             ))?;
-            eprintln!("Touch the key to verify the test credential.");
+            eprintln!("Touch the key to verify the disk credential.");
             check(fido_dev_get_assert(self.0, request, pin.as_ptr().cast()))?;
             if fido_assert_count(request) != 1 {
                 return Err("Expected one assertion".into());
@@ -276,6 +358,17 @@ impl Device {
             output.copy_from_slice(&slice::from_raw_parts(secret, salts.len())[index * 32..][..32]);
             Ok(Verified { index, output })
         }
+    }
+}
+
+#[test]
+fn firmware_pin_alphabet() {
+    assert!(valid_efi_pin(b"a ~!"));
+    assert!(valid_efi_pin(&[b' '; 63]));
+    assert!(!valid_efi_pin(&[b'0'; 64]));
+    assert!(!valid_efi_pin(b"123"));
+    for byte in 0..=255 {
+        assert_eq!(valid_efi_pin(&[byte; 4]), (32..=126).contains(&byte));
     }
 }
 

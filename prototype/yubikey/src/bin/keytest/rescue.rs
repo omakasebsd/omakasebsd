@@ -58,7 +58,7 @@ unsafe extern "C" {
     fn timingsafe_bcmp(a: *const u8, b: *const u8, len: usize) -> i32;
 }
 
-fn check_release() -> Result<()> {
+pub(super) fn check_release() -> Result<()> {
     let mut release = [0; 4];
     let mut len = release.len();
     if unsafe {
@@ -94,44 +94,91 @@ fn word(bytes: &[u8], offset: usize) -> u32 {
 }
 
 fn volume(meta: &Metadata) -> Result<[u8; 16]> {
+    if word(meta, 44) != 512 || word(meta, HINT + 8) > 1024 {
+        return Err("Expected 512-byte sectors and at most 1024 bcrypt rounds".into());
+    }
+    native_volume(meta, 1, 0)
+}
+
+fn native_volume(meta: &Metadata, members: usize, index: usize) -> Result<[u8; 16]> {
     let uuid: [u8; 16] = meta[16..32].try_into().unwrap();
     if meta[..8] != 0x4d4152436372616du64.to_le_bytes()
         || word(meta, 8) != 6
         || word(meta, 12) & !BIOC_SCNOAUTOASSEMBLE != 0
-        || word(meta, 32) != 1
-        || word(meta, 36) != 0
+        || word(meta, 32) != members as u32
+        || word(meta, 36) != index as u32
         || word(meta, 40) != 1
-        || word(meta, 44) != 512
-        || word(meta, 52) != u32::from(b'C')
+        || !matches!(word(meta, 44), 512 | 4096)
+        || word(meta, 52) != if members == 1 { u32::from(b'C') } else { 0x1c }
         || meta[96..112] != checksum(&meta[..96])
         || word(meta, 148) != 528
-        || meta[240..256] != checksum(&meta[168..184])
-        || word(meta, 172) != 0
-        || meta[224..240] != uuid
-        || word(meta, 256) != 0
     {
-        return Err("Expected a native v6 single-member CRYPTO test partition".into());
+        return Err("Unexpected native v6 encrypted volume metadata".into());
+    }
+    for i in 0..members {
+        let chunk = &meta[168 + i * 92..];
+        if chunk[72..88] != checksum(&chunk[..16])
+            || word(chunk, 4) != i as u32
+            || chunk[56..72] != uuid
+            || word(chunk, 88) != 0
+        {
+            return Err("Damaged or offline softraid member".into());
+        }
     }
     if uuid == [0; 16] {
         return Err("Test volume UUID or generation mismatch".into());
     }
     let mut option = [0; 2480];
-    option.copy_from_slice(&meta[CRYPTO..CRYPTO + 2480]);
+    let start = 168 + members * 92;
+    option.copy_from_slice(&meta[start..start + 2480]);
     option[8..24].fill(0);
     if word(&option, 0) != 1
         || word(&option, 4) != 2480
-        || meta[CRYPTO + 8..CRYPTO + 24] != checksum(&option)
+        || meta[start + 8..start + 24] != checksum(&option)
         || word(&option, 24) != 2
         || word(&option, 28) != 3
         || word(&option, 32) != 1
         || word(&option, 2408) != 1
-        || word(meta, HINT) != HINT_SIZE as u32
-        || word(meta, HINT + 4) != 3
-        || !(16..=1024).contains(&word(meta, HINT + 8))
+        || word(&option, HINT - CRYPTO) != HINT_SIZE as u32
+        || word(&option, HINT - CRYPTO + 4) != 3
+        || !(16..=4096).contains(&word(&option, HINT - CRYPTO + 8))
     {
         return Err("Unsupported or damaged crypto metadata or bcrypt hint".into());
     }
     Ok(uuid)
+}
+
+fn created_volume(meta: &Metadata, members: usize, index: usize) -> Result<[u8; 16]> {
+    if word(meta, 12) != BIOC_SCNOAUTOASSEMBLE {
+        return Err("Expected passphrase volume flags before installboot".into());
+    }
+    native_volume(meta, members, index)
+}
+
+pub(super) fn created(chunks: &[String], secret: DiskSecret) -> Result<[u8; 16]> {
+    let mut first = [0; 4096];
+    let mut volume = [0; 16];
+    for (index, name) in chunks.iter().enumerate() {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(O_NOFOLLOW)
+            .open(format!("/dev/r{name}"))
+            .map_err(|_| "Cannot open raw softraid member")?;
+        let mut meta = [0; 4096];
+        file.read_exact_at(&mut meta, META_OFFSET)
+            .map_err(|_| "Cannot read softraid metadata")?;
+        let id = created_volume(&meta, chunks.len(), index)?;
+        let start = 168 + chunks.len() * 92;
+        if index == 0 {
+            volume = id;
+            first[CRYPTO..CRYPTO + 2480].copy_from_slice(&meta[start..start + 2480]);
+        } else if id != volume || first[CRYPTO..CRYPTO + 2480] != meta[start..start + 2480] {
+            return Err("Softraid members disagree".into());
+        }
+    }
+    let mut key = Zeroizing::new([0; 180]);
+    secret.unlock(|pass| derive(pass, &first, &mut key))?;
+    Ok(volume)
 }
 
 fn validate(meta: &Metadata, expected: &[u8; 16], generation: u64) -> Result<[u8; 16]> {
@@ -465,6 +512,54 @@ mod tests {
         let digest = checksum(&meta[260..2740]);
         meta[268..284].copy_from_slice(&digest);
         meta
+    }
+
+    #[test]
+    fn new_volume_flags_and_rounds_match_bioctl_and_loader() {
+        let mut meta = fixture();
+        for flags in [0, 4, 8, 12] {
+            meta[12] = flags;
+            let header = checksum(&meta[..96]);
+            meta[96..112].copy_from_slice(&header);
+            assert_eq!(created_volume(&meta, 1, 0).is_ok(), flags == 4);
+        }
+        for rounds in [15u32, 16, 1024, 4096, 4097] {
+            let mut meta = fixture();
+            meta[HINT + 8..HINT + 12].copy_from_slice(&rounds.to_le_bytes());
+            meta[268..284].fill(0);
+            let digest = checksum(&meta[260..2740]);
+            meta[268..284].copy_from_slice(&digest);
+            assert_eq!(
+                created_volume(&meta, 1, 0).is_ok(),
+                (16..=4096).contains(&rounds)
+            );
+            assert_eq!(volume(&meta).is_ok(), (16..=1024).contains(&rounds));
+        }
+    }
+
+    #[test]
+    fn mirror_requires_both_online_members_and_the_right_slot() {
+        let mut meta = fixture();
+        meta.copy_within(260..2740, 352);
+        meta.copy_within(168..260, 260);
+        meta[264] = 1;
+        meta[32] = 2;
+        meta[52] = 0x1c;
+        let checksum2 = checksum(&meta[260..276]);
+        meta[332..348].copy_from_slice(&checksum2);
+        for index in 0..2 {
+            meta[36] = index as u8;
+            let header = checksum(&meta[..96]);
+            meta[96..112].copy_from_slice(&header);
+            assert_eq!(created_volume(&meta, 2, index), Ok([5; 16]));
+            assert!(native_volume(&meta, 2, 1 - index).is_err());
+            assert!(volume(&meta).is_err());
+            for offset in [224, 256, 316, 348, 360] {
+                let mut bad = meta;
+                bad[offset] ^= 1;
+                assert!(native_volume(&bad, 2, index).is_err());
+            }
+        }
     }
 
     #[test]
