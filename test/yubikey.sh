@@ -51,6 +51,9 @@ done
 reject=not-a-disk
 mount() {
 	case "$*" in
+	*"/dev/${MEDIA}a "*)
+		[[ $media_ready == yes ]] || return 1
+		media_ready=no ;;
 	*msdos*)
 		print -r -- "$*" >>mounts
 		[[ $* != *"$reject"* ]] || return 1 ;;
@@ -58,7 +61,9 @@ mount() {
 	return 0
 }
 umount() { :; }
-make_dev() { :; }
+make_dev() {
+	if [[ $1 == "$MEDIA" ]]; then media_ready=yes; fi
+}
 md_prep_fdisk() { :; }
 disklabel() { cat >/dev/null; }
 get_dkdev_name() { echo "$1"; }
