@@ -3,6 +3,7 @@ COMMENT =	color picker for Wayland compositors
 GH_ACCOUNT =	hyprwm
 GH_PROJECT =	hyprpicker
 GH_TAGNAME =	v0.4.8
+REVISION =	0
 
 CATEGORIES =	wayland
 
@@ -11,7 +12,7 @@ HOMEPAGE =	https://github.com/hyprwm/hyprpicker
 # BSD
 PERMIT_PACKAGE =	Yes
 
-WANTLIB += ${COMPILER_LIBCXX} c cairo epoll-shim glib-2.0 gobject-2.0 harfbuzz
+WANTLIB += ${COMPILER_LIBCXX} c cairo glib-2.0 gobject-2.0 harfbuzz
 WANTLIB += hyprutils intl jpeg m pango-1.0 pangocairo-1.0 pthread
 WANTLIB += wayland-client wayland-cursor xkbcommon
 
@@ -23,8 +24,7 @@ MODULES =	devel/cmake
 BUILD_DEPENDS =	wayland/hyprwayland-scanner \
 		wayland/wayland-protocols
 
-LIB_DEPENDS =	devel/epoll-shim \
-		devel/pango \
+LIB_DEPENDS =	devel/pango \
 		graphics/cairo \
 		graphics/jpeg \
 		wayland/hyprutils \
