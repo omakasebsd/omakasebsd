@@ -111,6 +111,7 @@ if {$kind eq "server" && $hosttries == 0} {
 
 set keytries 0
 set keyrefused 0
+set yubikeyPrompt 0
 set timeout 120
 expect {
 	"Public ssh key for"	{
@@ -124,13 +125,16 @@ expect {
 	}
 	"it may have been"	{ set keyrefused 1; exp_continue }
 	"Use only YubiKeys to unlock the entire disk?"
-				{ send "\r"; exp_continue }
+				{ set yubikeyPrompt 1; send "\r"; exp_continue }
 	"Unlock at boot on the console, or /data over ssh?"
 				{ send "$unlock\r"; exp_continue }
 	"Password? (will not echo)"
 				{ send "$env(OMAKASE_TEST_PASSWORD)\r" }
 	timeout		{ fail "no password prompt" }
 	eof		{ fail "QEMU exited before the password prompt" }
+}
+if {$yubikeyPrompt != ([info exists env(OMAKASE_FIRMWARE)] && $env(OMAKASE_FIRMWARE) eq "uefi")} {
+	fail "YubiKey enrollment must be offered exactly on UEFI boots"
 }
 if {$sshkey ne "none" && !$keyrefused} {
 	fail "a cut-off ssh key was taken"

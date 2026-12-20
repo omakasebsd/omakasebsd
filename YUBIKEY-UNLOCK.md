@@ -1,6 +1,7 @@
 # Unlock an encrypted laptop with an enrolled YubiKey
 
-Status: experimental fresh installs only, OpenBSD 8.0/amd64 UEFI. The
+The standard OpenBSD 8.0/amd64 OmakaseBSD image offers YubiKey-only unlock
+on fresh UEFI installs. The
 combined enrollment and cold boot path still needs physical validation.
 Use expendable disks, two test YubiKeys (USB 1050:0407, FIDO2 PIN protocol
 2, `credProtect`, `hmac-secret`) and trusted installation media.
@@ -12,15 +13,13 @@ Install the Rust and LLVM toolchain described in the [EFI build guide](prototype
 Run on native OpenBSD 8.0/amd64:
 
 ```sh
-sh build/yubikey.sh
 ksh test/yubikey.sh
-OMAKASE_YUBIKEY=1 build/image.sh
+build/image.sh
 ```
 
-The first command builds and checks the components without making an image.
-The last produces `work/out/omakasebsd80-yubikey.img`. Only its installer
-kernel is rebuilt with OpenBSD's `fido(4)` driver. The installed kernel,
-sets and softraid format are unchanged. Ordinary builds omit this option.
+The build produces `work/out/omakasebsd80.img`. Only its installer kernel
+is rebuilt with OpenBSD's `fido(4)` driver. The installed kernel, sets and
+softraid format are unchanged.
 
 Boot that image in UEFI mode, choose OmakaseBSD and answer **yes** to
 YubiKey-only unlock and the lockout warning. The account password is only
