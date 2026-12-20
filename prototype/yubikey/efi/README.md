@@ -51,7 +51,9 @@ Each trusted ESP needs these three files together in `EFI/BOOT`:
 - `OPENBSD.EFI`: the **custom key-only loader**, never stock OpenBSD.
 
 The application reads the pair from its own filesystem and matches it to
-native v6 CRYPTO or RAID 1C metadata via GPT Partition Info and Block I/O.
+native v6 CRYPTO or RAID 1C metadata. It reads the primary GPT through
+whole-disk Block I/O, verifies the header and entry checksums and locates
+OpenBSD without requiring the firmware's Partition Info protocol.
 It accepts either surviving mirror member but rejects duplicate or
 inconsistent members. It loads the child from the same device before
 asking for a PIN. Connect one enrolled key, enter its PIN once and touch.

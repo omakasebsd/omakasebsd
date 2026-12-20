@@ -4,6 +4,8 @@ use md5::{Digest, Md5};
 use sha1::Sha1;
 use zeroize::{Zeroize, Zeroizing};
 
+mod gpt;
+
 const BAD_LABEL: &str = "Invalid OpenBSD disklabel or RAID bounds";
 const BAD_META: &str = "Invalid softraid metadata";
 const META_BYTES: usize = 64 * 512;
@@ -294,63 +296,67 @@ fn raid_partitions(
 #[cfg(target_os = "uefi")]
 pub fn locate(expected: &[u8; 16]) -> Result<Disk, &'static str> {
     use uefi::boot::{self, OpenProtocolAttributes, OpenProtocolParams, SearchType};
-    use uefi::proto::media::{block::BlockIO, partition::PartitionInfo};
+    use uefi::proto::media::block::BlockIO;
     #[repr(align(4096))]
     struct Buffer([u8; META_BYTES]);
     let mut buf = Buffer([0; META_BYTES]);
     let mut found = None;
     let mut sectors = [[0; 512]; 2];
+    let mut missing = "No readable UEFI disk";
     if *expected == [0; 16] {
         return Err("Invalid softraid UUID");
     }
     let handles = boot::locate_handle_buffer(SearchType::from_proto::<BlockIO>())
         .map_err(|_| "Cannot enumerate UEFI disks")?;
     for &handle in handles.iter() {
-        let params = || OpenProtocolParams {
+        let params = OpenProtocolParams {
             handle,
             agent: boot::image_handle(),
             controller: None,
         };
-        let Ok(info) = (unsafe {
-            boot::open_protocol::<PartitionInfo>(params(), OpenProtocolAttributes::GetProtocol)
+        let Ok(mut io) = (unsafe {
+            boot::open_protocol::<BlockIO>(params, OpenProtocolAttributes::GetProtocol)
         }) else {
             continue;
         };
-        let Some(entry) = info.gpt_partition_entry() else {
-            continue;
-        };
-        let kind = entry.partition_type_guid;
-        if kind.0 != uefi::guid!("824cc7a0-36a8-11e3-890a-952519ad3f61") {
-            continue;
-        }
-        let base = entry.starting_lba;
-        let last = entry.ending_lba.checked_sub(base).ok_or(BAD_LABEL)?;
-        let mut io = unsafe {
-            boot::open_protocol::<BlockIO>(params(), OpenProtocolAttributes::GetProtocol)
-        }
-        .map_err(|_| "Cannot open OpenBSD partition")?;
         let media = io.media();
         let block_size = media.block_size();
         let media_id = media.media_id();
         if !media.is_media_present()
-            || !media.is_logical_partition()
+            || media.is_logical_partition()
             || !matches!(block_size, 512 | 4096)
             || media.io_align() > 4096
-            || base == 0
-            || last < 1
-            || last != media.last_block()
         {
-            return Err("Unsupported OpenBSD partition geometry");
+            continue;
         }
-
+        let last = media.last_block();
+        let partition = gpt::openbsd(&mut buf.0, block_size as usize, last, |lba, output| {
+            io.read_blocks(media_id, lba, output)
+                .map_err(|_| "Cannot read GPT")
+        });
+        let (base, length) = match partition {
+            Ok(Some(bounds)) => bounds,
+            Ok(None) => {
+                if missing == "No readable UEFI disk" {
+                    missing = "No OpenBSD GPT partition";
+                }
+                continue;
+            }
+            Err(error) => {
+                missing = error;
+                continue;
+            }
+        };
+        missing = "No matching softraid volume";
         io.read_blocks(
             media_id,
-            512 / u64::from(block_size),
+            base + 512 / u64::from(block_size),
             &mut buf.0[..block_size as usize],
         )
         .map_err(|_| "Cannot read OpenBSD disklabel")?;
         let label = bytes(&buf.0, 512 % block_size as usize);
-        raid_partitions(&label, base, last + 1, block_size, |lba, blocks| {
+        raid_partitions(&label, base, length, block_size, |relative, blocks| {
+            let lba = base + relative;
             io.read_blocks(media_id, lba, &mut buf.0)
                 .map_err(|_| "Cannot read softraid metadata")?;
             let first = found.is_none();
@@ -370,7 +376,7 @@ pub fn locate(expected: &[u8; 16]) -> Result<Disk, &'static str> {
             volume: candidate.volume,
             sectors,
         })
-        .ok_or("No matching softraid volume")
+        .ok_or(missing)
 }
 
 #[cfg(test)]
