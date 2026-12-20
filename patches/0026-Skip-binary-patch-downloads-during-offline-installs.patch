@@ -1,0 +1,24 @@
+From: OmakaseBSD <build@invalid>
+Date: Sun, 20 Dec 2026 17:54:01 +0100
+Subject: [PATCH] Skip binary patch downloads during offline installs
+
+---
+ distrib/miniroot/install.sub | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 25fe0ae..8fc9e5c 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3085,6 +3085,11 @@ install_syspatches() {
+ 	    -x /mnt/usr/sbin/syspatch &&
+ 	    -d /mnt/usr/share/relink/kernel/$_kernel ]] || return 0
+ 
++	if [[ -z $http_proxy ]] && ! have_default_route; then
++		echo "No network: run syspatch after connecting."
++		return 0
++	fi
++
+ 	cat >/mnt/tmp/syspatch-relink <<__EOT
+ exec >/dev/null 2>&1
+ cd /usr/share/relink/kernel/$_kernel

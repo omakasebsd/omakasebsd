@@ -11,6 +11,6 @@ sh "$P/loader/build.sh" "$DL/sys.tar.gz"
 sh "$P/efi/build.sh" production
 sh "$P/build-install.sh"
 mkdir -p "$T/files"
-cp "$P/target/release/keytest" "$T/files/keytest"
+cp "$P/target/x86_64-unknown-openbsd/release/keytest" "$T/files/keytest"
 cp "$P/efi/target/BOOTX64.EFI" "$ROOT/work/loader/OPENBSD.EFI" "$T/files/"
 (cd "$T/files" && sha256 keytest BOOTX64.EFI OPENBSD.EFI)

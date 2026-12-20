@@ -19,12 +19,17 @@ cd "$work"
 # Keep the real response file writer, answer matching and IPv4 configuration.
 # Redirect fixed installer paths into the fixture.
 sed -n -e '/^dhcp_probe() {$/,/^}$/p' -e '/^ask_static() {$/,/^}$/p' \
+    -e '/^wifi_handover() {$/,/^}$/p' -e '/^setup_network() {$/,/^}$/p' \
     -e '/^write_respfile() {$/,/^}$/p' "$src/omakase.sh" |
-    sed 's@/tmp/i/layout@./layout@g;s@/etc/resolv.conf@./resolv.conf@g' >fixture || fail frontend
+    sed -e 's@/tmp/i/layout@./layout@g;s@/etc/resolv.conf@./resolv.conf@g' \
+        -e 's@/etc/firmware@./firmware@g;s@/dev/\${MEDIA}b@./media@g' >fixture || fail frontend
 sed -n -e '/^_autorespond() {$/,/^}$/p' -e '/^ask_until() {$/,/^}$/p' \
     -e '/^v4_config() {$/,/^}$/p' -e '/^v4_info() {$/,/^}$/p' \
     -e '/^hextodec() {$/,/^}$/p' -e '/^isin() {$/,/^}$/p' "$src/install.sub" |
     sed 's@/tmp/ai/ai.conf@./ai.conf@g' >>fixture || fail backend
+sed -n -e '/^install_syspatches() {$/,/^}$/p' -e '/^have_default_route() {$/,/^}$/p' \
+    "$src/install.sub" | sed -e 's@/mnt/tmp/@./@g;s@/mnt@./target@g' \
+        -e 's@/etc/bsd.re-config@./bsd.re-config@g;s@/tmp/syspatch@./syspatch@g' >>fixture || fail syspatch
 sed 's@/dev/null@@g' fixture >paths
 if grep -Eq '/(tmp|etc|dev)/' paths; then fail "unexpected installer path"; fi
 
@@ -100,7 +105,36 @@ grep -Eq '^/var[[:space:]]+80M-8158M[[:space:]]' layout || fail var
 bootlog=
 write_respfile || fail 'missing memory report'
 grep -Eq '^swap[[:space:]]+80M-4352M[[:space:]]' layout || fail 'swap fallback'
-echo 'PASS autoconf handoff, wifi, dual stack, offline and desktop'
+get_ifs() { echo iwn0; }
+is_wifi() { return 0; }
+mount() { :; }
+umount() { :; }
+ask_wifi() { WIFI_NWID=example WIFI_KEY=fixturekey; }
+ifconfig() { echo 'status: active'; }
+sleep() { :; }
+unconfigure() { :; }
+ask() { [[ $1 = 'IPv4 address for iwn0?'* ]] || fail prompt; resp=none; }
+FWDEV=firmware.dev
+setup_network
+[[ $resp = none && ! -e $FWDEV && -z $WIFI_KEY ]] || fail teardown
+check_net timeout 'Network interface to configure = done
+Default IPv4 route = none'
+MODE=install ARCH=amd64 http_proxy=
+mkdir -p target/usr/sbin target/usr/share/relink/kernel/GENERIC || fail target
+touch target/usr/sbin/syspatch && chmod +x target/usr/sbin/syspatch || fail syspatch
+route() { [[ $3 = "$family" ]]; }
+chroot() { touch attempted; }
+sha256() { echo fixture; }
+family=
+install_syspatches GENERIC || fail offline
+[[ ! -e attempted ]] || fail 'offline syspatch'
+for family in -inet -inet6 proxy; do
+    [[ $family = proxy ]] && http_proxy=fixture
+    install_syspatches GENERIC
+    [[ -e attempted ]] || fail "$family syspatch"
+    rm attempted
+done
+echo 'PASS autoconf handoff, wifi, dual stack, offline, desktop and syspatch'
 KSH
 /bin/ksh -n fixture
 /bin/ksh fixture
