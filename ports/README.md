@@ -635,7 +635,12 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   model no node serves confidentially gets the 400
   `no_confidential_provider` with the new text. With an empty wallet every
   inference request stops at 402 before routing, so no inference was
-  tested. Not built or run on amd64.
+  tested with that package. An upgrade from 0.6.2p3 keeps the wallet.
+  `routstrd stop` lets a running confidential request finish, and waits
+  for one whose client has left; this was tested on Node with the
+  daemon's HTTP handler and a stand-in for the node. On Node the daemon
+  ends up to about 5 seconds later than on Bun when a client keeps an
+  idle connection open.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   build machine of each architecture (the build server for amd64, the
   arm64 VM for arm64), the only places they are signed, and publishes them to

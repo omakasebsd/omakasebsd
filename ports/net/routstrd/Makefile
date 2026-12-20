@@ -4,18 +4,19 @@ COMMENT =		Routstr client: pay-per-request AI paid with Cashu
 # jooray/routstrd, branch confidential-upstream-node, which is
 # confidential-upstream with the Node runtime change on top.
 V =			0.6.2
-ROUTSTRD_COMMIT =	c3479785f87427af5baf74f4869ad37a9c7cb015
+ROUTSTRD_COMMIT =	9b8f62786bf7bb4d96090b1be9d8e2d8ea8c5f64
 DIST_TUPLE =		github jooray routstrd ${ROUTSTRD_COMMIT} .
 PKGNAME =		routstrd-${V}
-REVISION =		3
+REVISION =		4
 
 # The npm dependencies that the bundle reads, and the build of
 # jooray/routstr-sdk (branch confidential-2pc) it needs, made by
 # files/make-vendor.sh. No npm release of the SDK has the confidential
 # transport yet.
-SDK_COMMIT =		21a7783079cb5b38f3f4ae93ef5b89efeacb9386
-VENDOR =		routstrd-vendor-${V}
-SITES.vendor =		https://github.com/jooray/routstrd/releases/download/omakasebsd-${V}/
+SDK_COMMIT =		2f93c589a829350a298f01f3d1799aeddfd295f9
+VENDOR_V =		${V}.20261220
+VENDOR =		routstrd-vendor-${VENDOR_V}
+SITES.vendor =		https://github.com/jooray/routstrd/releases/download/omakasebsd-${VENDOR_V}/
 DISTFILES.vendor =	${VENDOR}.tar.gz
 
 CATEGORIES =		net
