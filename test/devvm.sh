@@ -38,7 +38,10 @@ cat >"$HOME/doas" <<'EOF'
 set -eu
 [ "$1" = vmctl ]
 case $2 in
-start) [ "$3" = -L ] && [ -f "$7" ] || exit 1; echo "7 123 running $8" >"$HOME/status";;
+start)
+	[ "$3 $4 $6 $8" = '-L -m -d -p' ] && [ -f "$7" ] || exit 1
+	echo "$5 $9" >"$HOME/resources"
+	echo "7 123 running ${10}" >"$HOME/status";;
 stop) [ "$3" = -w ] || exit 1; : >"$HOME/status";;
 *) exit 1;;
 esac
@@ -50,6 +53,7 @@ cd "$HOME/guest"
 while [ $# -gt 2 ]; do shift; done
 [ "$1" = dev@100.64.7.3 ] || exit 1
 case $2 in
+'sudo -n /usr/bin/systemctl poweroff') : >"$HOME/status";;
 *'exec crush --normal')
 	test -d project/.git
 	printf '%s\n' https://127.0.0.1 example temporary | /bin/sh -c "$2";;
@@ -117,3 +121,20 @@ rm "$HOME/down"
 "$devvm" destroy demo --discard
 test ! -e "$HOME/.devvm/demo"
 test -f "$HOME/base.qcow2"
+test "$(cat "$HOME/resources")" = '2G 1'
+for profile in ubuntu ubuntu-android; do
+	cp "$HOME/base.qcow2" "$HOME/.devvm/$profile-base.qcow2"
+	"$devvm" create linux "$profile"
+	test "$(cat "$HOME/.devvm/linux/base")" = "$HOME/.devvm/$profile-base.qcow2"
+	"$devvm" reset linux --discard
+	"$devvm" start linux
+	case $profile in ubuntu) expected='2G 2';; *) expected='8G 4';; esac
+	test "$(cat "$HOME/resources")" = "$expected"
+	"$devvm" stop linux
+	"$devvm" destroy linux --discard
+done
+"$devvm" create custom ubuntu "$HOME/base.qcow2"
+DEVVM_CPUS=3 DEVVM_MEMORY=6G "$devvm" start custom
+test "$(cat "$HOME/resources")" = '6G 3'
+"$devvm" stop custom
+"$devvm" destroy custom --discard

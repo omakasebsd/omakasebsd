@@ -56,7 +56,7 @@ __EOT
 if [ -f "$DIR/devvm" ]; then
 	install -d -m 755 -o root -g wheel /usr/local/libexec || exit 1
 	install -m 755 -o root -g wheel "$DIR/devvm-build" "$DIR/devvm-pf" \
-	    /usr/local/libexec/ || exit 1
+	    "$DIR/devvm-ubuntu" /usr/local/libexec/ || exit 1
 	install -m 755 -o root -g wheel "$DIR/devvm" /usr/local/bin/devvm || exit 1
 fi
 
