@@ -85,7 +85,7 @@
       <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-server" data-pattern="x.....o.x.....o." data-title="Server" data-status="now · on the image" data-state="active" data-text="The flavour without a GUI: no X server, no desktop packages, sshd on and your ssh key. It can boot unattended and keep /data encrypted until you unlock it over ssh. The install image holds both flavours.">
         <span class="ch-name">server</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
-      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="now · in progress" data-state="active" data-text="Crush 1.1.0 is on every install, on amd64 and arm64. Hermes Agent is a pkg_add away, and the desktop ships Omarchy's agent skills. pledge(2) and unveil(2) sandbox profiles are next.">
+      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="now · in progress" data-state="active" data-text="Crush 1.1.0 is on every install, on amd64 and arm64. Hermes Agent is a pkg_add away, and the desktop ships Omarchy's agent skills. Models come from your own API key, or from Routstr, paid in sats over Lightning. pledge(2) and unveil(2) sandbox profiles are next.">
         <span class="ch-name">agents</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">now</span>
       </button>
       <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-thin" data-pattern="x..............." data-title="Thin" data-status="planned · next" data-state="planned" data-text="Less of what a modern laptop doesn't use. Fewer services running, fewer things to keep secure.">
@@ -195,7 +195,8 @@
     <li class="course play m">
       <h3 class="course-name">Agents</h3>
       <div class="course-body">
-        <p>A workstation where AI coding harnesses are expected tenants. Crush 1.1.0 is on every desktop and server, on amd64 and arm64, and Super+Shift+Ctrl+A opens it. Hermes Agent from Nous Research and Herdr, a terminal workspace for agents, are packaged. The desktop ships Omarchy's agent skills, patched for OpenBSD, and two of its own. Bring your own API key or login to Crush and Hermes, or let Setup &gt; AI fund a Routstr wallet with one Lightning payment, no account, and point both at it, with requests encrypted to the provider by default. Kernel-enforced boundaries come next.</p>
+        <p>A workstation where AI coding harnesses are expected tenants. Crush 1.1.0 is on every desktop and server, on amd64 and arm64, and Super+Shift+Ctrl+A opens it. Hermes Agent from Nous Research and Herdr, a terminal workspace for agents, are packaged. The desktop ships Omarchy's agent skills, patched for OpenBSD, and two of its own. Kernel-enforced boundaries come next.</p>
+        <p>Setup &gt; AI gives the agents their models. Bring your own API key or login, or pay over Lightning, without an account: your sats go to a Cashu wallet on your machine, and <a href="https://routstr.com/">Routstr</a> finds a node for each request. By default requests use <a href="https://cypherpunk.today/routstr-confidential/">routstr-confidential</a>, so the node cannot read the prompt or the answer. The model's provider still can.</p>
       </div>
       <span class="course-tag">now · in progress</span>
       <dl class="course-ledger">
