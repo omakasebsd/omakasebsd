@@ -1,0 +1,150 @@
+cat >cd/meta-data <<'EOF'
+instance-id: devvm-build
+local-hostname: devvm
+EOF
+cat >cd/network-config <<'EOF'
+version: 2
+ethernets:
+  devvm:
+    match:
+      driver: virtio_net
+    dhcp4: true
+    dhcp4-overrides:
+      use-dns: false
+    nameservers:
+      addresses: [9.9.9.9]
+    accept-ra: false
+EOF
+cat >cd/user-data <<'EOF'
+#!/bin/sh
+set -eu
+systemctl mask --runtime --now serial-getty@ttyS0.service
+exec >/dev/ttyS0 2>&1
+finish() {
+	echo "$1"
+	python3 -c 'import termios; termios.tcdrain(1)'
+	systemctl --no-block poweroff
+}
+trap 'finish DEVVM-FAILED' EXIT
+grep -q '^ttyS0 ' /proc/consoles
+stty -F /dev/ttyS0 115200
+dmesg -n 8
+mkdir /run/devvm
+mount -o ro,nodev,nosuid,noexec -L CIDATA /run/devvm
+cd /run/devvm
+sh setup
+cd /
+umount /run/devvm
+sync
+finish DEVVM-PROVISIONED
+trap - EXIT
+EOF
+
+cat >cd/setup <<'EOF'
+#!/bin/sh
+set -eu
+umask 022
+. /etc/os-release
+test "$ID:$VERSION_ID:$(dpkg --print-architecture)" = ubuntu:24.04:amd64
+
+for src in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+	[ -f "$src" ] || continue
+	sed -i 's|http://|https://|g' "$src"
+done
+export DEBIAN_FRONTEND=noninteractive
+apt-get update --error-on=any
+apt-get -y --no-install-recommends upgrade
+apt-get install -y --no-install-recommends git openssh-server sudo ca-certificates
+install -m 755 crush /usr/local/bin/crush
+git --version
+crush --version
+if id ubuntu >/dev/null 2>&1; then userdel -r ubuntu; fi
+rm -f /etc/sudoers.d/90-cloud-init-users
+useradd -m -U -s /bin/bash dev
+test "$(id -Gn dev)" = dev
+install -d -o dev -g dev -m 700 /home/dev/.ssh
+install -o dev -g dev -m 600 authorized_keys /home/dev/.ssh/authorized_keys
+echo 'dev ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff' >/etc/sudoers.d/devvm
+chmod 440 /etc/sudoers.d/devvm
+visudo -c
+cat >/etc/ssh/sshd_config.d/00-devvm.conf <<'END'
+AllowUsers dev
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+HostKeyAlgorithms ssh-ed25519
+END
+
+cat >/etc/systemd/system/devvm-hostkeys.service <<'END'
+[Unit]
+Description=Generate and identify devvm SSH host keys
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+ExecStart=/usr/bin/ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+StandardOutput=tty
+TTYPath=/dev/ttyS0
+
+[Install]
+WantedBy=multi-user.target
+END
+systemctl enable devvm-hostkeys.service ssh.service
+install -d -m 755 /run/sshd
+sshd -t
+EOF
+
+if [ "$profile" = ubuntu-android ]; then
+	cat >>cd/setup <<'EOF'
+apt-get install -y --no-install-recommends openjdk-17-jdk-headless unzip
+cat >/etc/profile.d/devvm-android.sh <<'END'
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export ANDROID_HOME=/opt/android-sdk
+export ANDROID_SDK_ROOT=$ANDROID_HOME
+export PATH=$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH
+END
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+. /etc/profile.d/devvm-android.sh
+sed -i '/^PATH=/d' /etc/environment
+cat >>/etc/environment <<END
+JAVA_HOME=$JAVA_HOME
+ANDROID_HOME=$ANDROID_HOME
+ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT
+PATH=$PATH
+END
+mkdir -p "$ANDROID_HOME/cmdline-tools"
+unzip -q tools.zip -d /run/devvm-tools
+mv /run/devvm-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+set -- --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+EOF
+	if [ "${DEVVM_ACCEPT_ANDROID_LICENSES-}" = yes ]; then
+		echo 'yes | sdkmanager "$@"' >>cd/setup
+	else
+		cat >>cd/setup <<'EOF'
+test -s android-sdk-license
+install -Dm644 android-sdk-license "$ANDROID_HOME/licenses/android-sdk-license"
+sdkmanager "$@" </dev/null
+EOF
+	fi
+	cat >>cd/setup <<'EOF'
+test -s "$ANDROID_HOME/platforms/android-35/android.jar"
+javac -version
+adb version
+aapt2 version
+EOF
+fi
+
+cat >>cd/setup <<'EOF'
+apt-get clean
+test -s /etc/netplan/50-cloud-init.yaml
+test "$(findmnt -bn -o SIZE /)" -gt 10737418240
+touch /etc/cloud/cloud-init.disabled
+rm -f /etc/ssh/ssh_host_*
+systemctl stop systemd-random-seed.service
+rm -f /var/lib/systemd/random-seed /var/lib/dbus/machine-id
+: >/etc/machine-id
+mkdir -p /var/lib/dbus
+ln -s /etc/machine-id /var/lib/dbus/machine-id
+EOF

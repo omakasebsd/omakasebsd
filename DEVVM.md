@@ -1,11 +1,33 @@
 # Disposable Crush workspaces on amd64
 
-`devvm` runs Crush, its tools and the checkout in an OpenBSD guest. Each
+`devvm` runs Crush, its tools and the checkout in a disposable guest. Each
 sandbox has its own writable QCOW2 overlay and a bundle of the host's HEAD.
 No host directory is shared. Both desktop and server installers include the
 command. From a checkout use `site/usr/local/bin/devvm` directly.
 
-## Prepare the host once
+## Choose a profile
+
+| Profile | Guest | RAM | vCPUs | Sparse disk |
+| --- | --- | ---: | ---: | ---: |
+| `openbsd` (default) | OpenBSD 8.0 | 2 GiB | 1 | 20 GiB |
+| `ubuntu` | Ubuntu 24.04 LTS Minimal | 2 GiB | 2 | 20 GiB |
+| `ubuntu-android` | Ubuntu Minimal with JDK 17 and Android SDK 35 | 8 GiB | 4 | 64 GiB |
+
+For **Ubuntu**, follow the [Linux build instructions](DEVVM-BUILD.md#ubuntu-2404-lts-minimal)
+first. Unlike OpenBSD, both builds require managed direct PF and verified
+local inputs. Then select the base when creating a sandbox:
+
+    devvm create backend ubuntu
+    devvm create mobile ubuntu-android
+    devvm start mobile --direct
+    devvm console mobile
+    devvm shell mobile
+
+Use direct mode only for trusted projects needing public HTTPS, such as a
+Gradle build fetching dependencies. The profile persists across resets.
+`DEVVM_MEMORY` and `DEVVM_CPUS` override the defaults at start.
+
+## Prepare the OpenBSD base
 
 Check for `vmm0` in `dmesg`. Use a normal account with doas access for VM
 and firewall administration. Never give a host agent those privileges.
@@ -24,8 +46,9 @@ The builder runs without a guest NIC. After it finishes, stop vmd and
 [configure managed PF isolation](DEVVM-PF.md) before starting a sandbox.
 This requires a dedicated host: the policy covers every tap interface.
 Restart vmd after provisioning. A local vmd interface alone is not isolation. Start and SSH operations
-require the active policy to match the requested mode. Stop, console and
-discard remain available if a policy check fails. Do not disable PF or
+require the active policy to match the requested mode. Console and discard
+remain available if a policy check fails. OpenBSD stops through vmd;
+Ubuntu uses SSH for graceful shutdown and needs the matching policy. Do not disable PF or
 change the rules while guests run. Verify the policy on your network
 before transferring code. The checks are not a continuous monitor.
 
@@ -43,7 +66,7 @@ and plugins before starting Crush: they can execute code at startup.
 Check the SSH host key fingerprint at the guest console. Detach with `~.`
 at the beginning of a line. Compare the fingerprint at the first SSH prompt
 and again after a reset. The default vmd local prefix and VM IDs below 256
-are required. Set `DEVVM_MEMORY=4G` at start to override 2G.
+are required.
 
     devvm shell login
     devvm crush login

@@ -10,7 +10,7 @@ die() {
 }
 
 usage() {
-	die 'usage: devvm build [base.qcow2] | devvm pf ... | devvm create name [base.qcow2] | devvm start name [--direct] | devvm {stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
+	die 'usage: devvm build [openbsd|ubuntu|ubuntu-android] [base.qcow2] | devvm pf ... | devvm create name [openbsd|ubuntu|ubuntu-android] [base.qcow2] | devvm start name [--direct] | devvm {stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
 }
 
 helpers=$(dirname "$(readlink -f "$0")")/../libexec
@@ -19,7 +19,7 @@ build) shift; exec "$helpers/devvm-build" "$@";;
 pf) shift; exec "$helpers/devvm-pf" "$@";;
 esac
 
-[ $# -ge 2 ] && [ $# -le 3 ] || usage
+[ $# -ge 2 ] && [ $# -le 4 ] || usage
 action=$1
 name=$2
 case $name in
@@ -28,9 +28,10 @@ esac
 [ ${#name} -le 32 ] || die 'name exceeds 32 characters'
 case $action in
 create) ;;
-reset|destroy) [ "${3-}" = --discard ] || usage;;
+reset|destroy) [ $# = 3 ] && [ "$3" = --discard ] || usage;;
 start)
 	mode=gateway
+	[ $# -le 3 ] || usage
 	if [ $# = 3 ]; then
 		[ "$3" = --direct ] || usage
 		mode=direct
@@ -70,7 +71,11 @@ esac
 
 if [ "$action" = create ]; then
 	[ ! -e "$dir" ] || die 'name already in use'
-	base=$(readlink -f "${3:-$root/openbsd-base.qcow2}")
+	shift 2
+	profile=openbsd
+	case ${1-} in openbsd|ubuntu|ubuntu-android) profile=$1; shift;; esac
+	[ $# -le 1 ] || usage
+	base=$(readlink -f "${1:-$root/$profile-base.qcow2}")
 	[ -f "$base" ] && [ -r "$base" ] || die 'cannot read base image'
 	[ -f "$root/id_ed25519" ] || die "create an SSH key at $root/id_ed25519 first"
 	git bundle create "$lock/source.bundle" HEAD
@@ -79,6 +84,7 @@ if [ "$action" = create ]; then
 	vmctl create -b "$base" "$lock/new.qcow2"
 	mkdir "$dir"
 	printf '%s\n' "$base" >"$dir/base"
+	printf '%s\n' "$profile" >"$dir/profile"
 	printf '%s\n' "$revision" >"$dir/revision"
 	mv "$lock/source.bundle" "$dir/source.bundle"
 	mv "$lock/new.qcow2" "$disk"
@@ -87,11 +93,22 @@ if [ "$action" = create ]; then
 fi
 
 [ -f "$disk" ] || die "unknown sandbox: $name"
-status=$(vmctl status) || {
-	[ "$(printf '%s\n' "$status" | awk '{$1=$1; print}')" = \
-	    'ID PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME' ] || die 'cannot query vmd'
+profile=openbsd
+if [ -f "$dir/profile" ]; then profile=$(cat "$dir/profile"); fi
+case $profile in
+openbsd) memory=2G; cpus=1;;
+ubuntu) memory=2G; cpus=2;;
+ubuntu-android) memory=8G; cpus=4;;
+*) die 'invalid guest profile';;
+esac
+query_vm() {
+	status=$(vmctl status) || {
+		[ "$(printf '%s\n' "$status" | awk '{$1=$1; print}')" = \
+		    'ID PID VCPUS MAXMEM CURMEM TTY OWNER STATE NAME' ] || die 'cannot query vmd'
+	}
+	number=$(printf '%s\n' "$status" | awk -v vm="$vm" '$NF == vm {print $1}')
 }
-number=$(printf '%s\n' "$status" | awk -v vm="$vm" '$NF == vm {print $1}')
+query_vm
 case $action in
 start|reset|destroy)
 	[ -z "$number" ] || die 'stop the VM first';;
@@ -107,16 +124,31 @@ start)
 		die 'use a fresh sandbox or reset before changing provider mode'
 	fi
 	"$helpers/devvm-pf" start "$mode" doas vmctl start -L \
-	    -m "${DEVVM_MEMORY:-2G}" -d "$disk" "$vm"
+	    -m "${DEVVM_MEMORY:-$memory}" -d "$disk" -p "${DEVVM_CPUS:-$cpus}" "$vm"
 	printf '%s\n' "$mode" >"$dir/mode";;
-stop) doas vmctl stop -w "$vm";;
+stop)
+	if [ "$profile" = openbsd ]; then
+		doas vmctl stop -w "$vm"
+	else
+		[ "$number" -lt 256 ] || die 'unsupported local VM address'
+		address=100.64.$number.3
+		"$helpers/devvm-pf" check "$(cat "$dir/mode")" >/dev/null
+		remote -T 'sudo -n /usr/bin/systemctl poweroff' </dev/null ||
+		    [ "$?" = 255 ] || die 'guest refused shutdown'
+		for attempt in $(jot 60); do
+			query_vm
+			[ -n "$number" ] || break
+			sleep 1
+		done
+		[ -z "$number" ] || die "check console or manually stop $vm"
+	fi;;
 console) exec doas vmctl console "$vm";;
 reset)
 	vmctl create -b "$(cat "$dir/base")" "$lock/new.qcow2"
 	mv "$lock/new.qcow2" "$disk"
 	rm -f "$dir/known_hosts" "$dir/mode";;
 destroy)
-	rm -f "$disk" "$dir/mode" "$dir/source.bundle" "$dir/revision" "$dir/base" "$dir/known_hosts" "$dir/known_hosts.old"
+	rm -f "$disk" "$dir/profile" "$dir/mode" "$dir/source.bundle" "$dir/revision" "$dir/base" "$dir/known_hosts" "$dir/known_hosts.old"
 	rmdir "$dir";;
 *)
 	[ "$number" -lt 256 ] || die 'unsupported local VM address'

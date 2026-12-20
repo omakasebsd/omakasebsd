@@ -91,7 +91,8 @@ echo "$BUNDLED_PACKAGES_DESKTOP" >"$STAGE/packages/install-desktop"
 echo "$BUNDLED_PACKAGES_SERVER" >"$STAGE/packages/install-server"
 cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
 cp "$ROOT/site/usr/local/bin/devvm" "$ROOT/site/usr/local/libexec/devvm-build" \
-    "$ROOT/site/usr/local/libexec/devvm-pf" "$STAGE/packages"
+    "$ROOT/site/usr/local/libexec/devvm-pf" \
+    "$ROOT/site/usr/local/libexec/devvm-ubuntu" "$STAGE/packages"
 cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 # shellcheck disable=SC2086
 cp $_fw "$STAGE/firmware"

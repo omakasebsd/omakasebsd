@@ -8,12 +8,24 @@ die() {
 	exit 1
 }
 
-[ $# -le 1 ] || die 'usage: devvm-build [destination]'
+helpers=$(dirname "$(readlink -f "$0")")
+profile=openbsd
+case ${1-} in openbsd|ubuntu|ubuntu-android) profile=$1; shift;; esac
+[ $# -le 1 ] || die 'usage: devvm-build [openbsd|ubuntu|ubuntu-android] [destination]'
 [ "$(uname -srm)" = 'OpenBSD 8.0 amd64' ] || die 'requires OpenBSD 8.0 amd64'
 [ "$(id -u)" != 0 ] || die 'run as a normal user'
 root=$HOME/.devvm
 key=$root/id_ed25519
-dest=${1-"$root/openbsd-base.qcow2"}
+dest=${1-"$root/$profile-base.qcow2"}
+inputs=$root/inputs
+if [ "$profile" != openbsd ]; then
+	[ "$profile" != ubuntu-android ] || [ -s "$inputs/licenses/android-sdk-license" ] ||
+	    [ "${DEVVM_ACCEPT_ANDROID_LICENSES-}" = yes ] ||
+	    die 'review the Android SDK licenses first (see DEVVM-BUILD.md)'
+	[ -r "$inputs/SHA256" ] || die "missing $inputs/SHA256 (see DEVVM-BUILD.md)"
+	command -v qemu-img >/dev/null || die 'install qemu for qemu-img'
+	"$helpers/devvm-pf" check direct
+fi
 case $dest in
 ''|*/) die 'expected a file name';;
 /*) ;;
@@ -40,7 +52,7 @@ trap 'exit 1' HUP INT TERM
 work=$(mktemp -d "$(dirname "$dest")/.devvm-build.XXXXXXXXXX")
 vm=devvm-build-${work##*.}
 cd "$work"
-mkdir cd cd/packages cd/8.0 cd/8.0/amd64
+mkdir cd
 if [ ! -f "$key" ]; then
 	[ ! -e "$key.pub" ] && [ ! -L "$key" ] && [ ! -L "$key.pub" ] ||
 	    die "incomplete key pair: $key"
@@ -57,6 +69,8 @@ ssh-keygen -lf public >private-fingerprint
 [ "$(awk '{print $2}' fingerprint)" = "$(awk '{print $2}' private-fingerprint)" ] ||
     die 'SSH key pair does not match'
 
+if [ "$profile" = openbsd ]; then
+mkdir cd/packages cd/8.0 cd/8.0/amd64
 mirror=https://cdn.openbsd.org/pub/OpenBSD/8.0
 sets=$work/cd/8.0/amd64
 (
@@ -157,8 +171,31 @@ vmctl create -s 20G base.qcow2
 
 doas vmctl start -m 2G -b "$sets/bsd.rd" -r "$work/install.iso" \
     -d "$work/base.qcow2" "$vm"
+else
+	set -- noble.img crush
+	size=20G
+	if [ "$profile" = ubuntu-android ]; then
+		set -- "$@" tools.zip
+		size=64G
+	fi
+	for file do cp "$inputs/$file" "$file"; done
+	sha256 -C "$inputs/SHA256" "$@" || die 'unverified Ubuntu inputs'
+	mv crush cd/
+	if [ "$profile" = ubuntu-android ]; then
+		mv tools.zip cd/
+		if [ "${DEVVM_ACCEPT_ANDROID_LICENSES-}" != yes ]; then
+			cp "$inputs/licenses/android-sdk-license" cd/android-sdk-license
+		fi
+	fi
+	qemu-img convert -f qcow2 -O qcow2 -o compat=1.1 noble.img base.qcow2
+	qemu-img resize -f qcow2 base.qcow2 "$size"
+	. "$helpers/devvm-ubuntu"
+	mkhybrid -quiet -r -V CIDATA -o install.iso cd
+	"$helpers/devvm-pf" start direct doas vmctl start -L -B disk -m 4G -p 2 \
+	    -r "$work/install.iso" -d "$work/base.qcow2" "$vm"
+fi
 active=yes
-perl - "$vm" <<'EOF'
+perl - "$vm" "$profile" <<'EOF'
 use strict;
 use warnings;
 use IPC::Open2;
@@ -175,16 +212,20 @@ sub expect {
         $buffer .= $chunk;
         $buffer = substr($buffer, -8192);
         die "installation failed\n" if $buffer =~ /DEVVM-FAILED|Question has no answer/;
+        die "cloud-init failed\n" if $ARGV[1] ne 'openbsd' &&
+            $buffer =~ /Failed to run module scripts_user|Failed to start [^\n]*cloud-final\.service/;
     }
     alarm 0;
 }
+if ($ARGV[1] eq 'openbsd') {
 expect(qr/\(A\)utoinstall or \(S\)hell\?/, 180);
 print $in "s\r";
 expect(qr/# /, 30);
 my $cmd = '(cd /dev && sh MAKEDEV cd0) && mount -t cd9660 -o ro /dev/cd0c /mnt2 && cp /mnt2/build /tmp/build && sh /tmp/build || echo DEVVM-""FAILED; halt -p';
 for (split //, "$cmd\r") { print $in $_; select undef, undef, undef, 0.01; }
+}
 expect(qr/DEVVM-PROVISIONED/, 3600);
-expect(qr/syncing disks[^\n]* done/, 120);
+expect($ARGV[1] eq 'openbsd' ? qr/syncing disks[^\n]* done/ : qr/reboot: Power down/, 120);
 close $in;
 alarm 60;
 waitpid($pid, 0);
