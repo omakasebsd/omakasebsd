@@ -25,7 +25,7 @@ Routstr client with the helpers of its confidential requests.
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
 | `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
-| `sysutils/omakase-update` | 1.0 | `omakase-update`: base patches with syspatch, firmware with fw_update, then packages, ours first |
+| `sysutils/omakase-update` | 1.1 | `omakase-update`: base patches with syspatch, firmware with fw_update, then packages, ours first |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 1.1.0 | coding agent for the terminal |

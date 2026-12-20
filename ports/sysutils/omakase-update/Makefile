@@ -1,6 +1,6 @@
 COMMENT =	update an OmakaseBSD system: base patches, then packages
 
-PKGNAME =	omakase-update-1.0
+PKGNAME =	omakase-update-1.1
 DISTFILES =
 
 CATEGORIES =	sysutils
