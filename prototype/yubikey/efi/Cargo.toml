@@ -21,6 +21,7 @@ p256 = { version = "0.13.2", default-features = false, features = ["ecdh", "ecds
 sha2 = { version = "0.10.9", default-features = false }
 zeroize = { version = "1.9", default-features = false }
 xts-mode = "0.6"
+uefi-raw = "0.18.0"
 
 [target.'cfg(target_os = "uefi")'.dependencies]
 uefi = { version = "0.42.0", features = ["panic_handler"] }

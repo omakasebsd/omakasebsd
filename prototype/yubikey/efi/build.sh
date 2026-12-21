@@ -34,7 +34,11 @@ stage=$(mktemp -d "$PWD/target/stage.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 if [ "$#" -ne 0 ]; then
     cp "$binary" "$stage/BOOTX64.EFI"
+    digest=$(sha256 -q "$stage/BOOTX64.EFI")
+    sed "s/@SHA256@/$digest/" update.sh >"$stage/update.sh"
+    ksh -n "$stage/update.sh"
     mv "$stage/BOOTX64.EFI" target/BOOTX64.EFI
+    mv "$stage/update.sh" target/update.sh
     sha256 target/BOOTX64.EFI
     exit 0
 fi

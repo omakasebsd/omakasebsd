@@ -3,12 +3,12 @@
 The default build is a diagnostic. The separate [opt-in boot build](#opt-in-boot-build)
 requires a matching OpenBSD loader and volume-bound records.
 
-The unsigned diagnostic checks whether this laptop's firmware exposes the
-YubiKey FIDO interface, provides an RNG nonce and can exchange a CTAPHID
+The unsigned diagnostic checks whether this laptop exposes the YubiKey
+FIDO interface, provides a random nonce and can exchange a CTAPHID
 INIT packet followed by read-only CTAP2 `authenticatorGetInfo` and
 `authenticatorClientPIN` (`getPINRetries` and `getKeyAgreement`) requests.
 It validates the protocol 2 P-256 public key and requests two 32-byte
-firmware RNG samples. It rejects all-zero or identical samples before using
+random samples. It rejects all-zero or identical samples before using
 the second as an ephemeral private key. It derives HMAC and AES keys using
 ECDH and HKDF-SHA-256. Preflight and the A, B, M and T diagnostics never
 submit a PIN. Only U and D request a real PIN. The application does not
@@ -183,5 +183,8 @@ attempt is reserved. These paths still need real hardware validation.
 
 The probe deliberately limits discovery to `1050:0407`, interface 1, with
 one 64-byte interrupt endpoint per direction. It does not claim the keyboard
-interface or reset the USB bus. Boot firmware that does not expose USB I/O
-or an RNG protocol is an unresolved platform dependency, not a bad PIN.
+interface or reset the USB bus. Both the diagnostic and boot loader prefer
+UEFI RNG. Only when that protocol is absent do they use CPU RDRAND, after
+checking CPUID. Each 64-bit word gets up to ten attempts. Zero, all-ones
+or consecutive identical words within a sample stop the attempt. A firmware
+RNG error or lack of both sources stops unlock before PIN entry.

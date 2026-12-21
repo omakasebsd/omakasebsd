@@ -6,11 +6,15 @@ mod auth;
 mod disk;
 mod display;
 mod enrollment;
+#[cfg(target_arch = "x86_64")]
+mod entropy;
 #[cfg(target_os = "uefi")]
 mod firmware;
 #[cfg(feature = "production")]
 mod handoff;
 mod info;
+mod timer;
+mod usb_input;
 
 #[cfg(not(any(test, target_os = "uefi")))]
 compile_error!("Build the probe for x86_64-unknown-uefi");
@@ -114,6 +118,31 @@ fn init_packet(nonce: [u8; 8]) -> [u8; 64] {
     packet[6] = 8;
     packet[7..15].copy_from_slice(&nonce);
     packet
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OutputReport {
+    Interrupt(u8),
+    SetReport,
+}
+
+fn send_init(
+    endpoint: u8,
+    nonce: [u8; 8],
+    mut send: impl FnMut(OutputReport, &[u8; 64]) -> Result<(), &'static str>,
+    pause: impl FnOnce(),
+) -> Result<OutputReport, &'static str> {
+    let packet = init_packet(nonce);
+    let interrupt = OutputReport::Interrupt(endpoint);
+    if send(interrupt, &packet).is_ok() {
+        return Ok(interrupt);
+    }
+    pause();
+    if send(interrupt, &packet).is_ok() {
+        return Ok(interrupt);
+    }
+    send(OutputReport::SetReport, &packet)?;
+    Ok(OutputReport::SetReport)
 }
 
 fn ping_packets(channel: [u8; 4], nonce: [u8; 8]) -> [[u8; 64]; 2] {
@@ -262,6 +291,27 @@ mod tests {
         assert_eq!(first[63], 0x55 ^ 56);
         assert_eq!(second[5], 0x55 ^ 57);
         assert_eq!(second[63], 0x55 ^ 115);
+    }
+
+    #[test]
+    fn only_init_negotiates_the_output_transport() {
+        use OutputReport::{Interrupt, SetReport};
+        for success in 1..=4 {
+            let mut attempts = vec![];
+            let mut paused = false;
+            let result = send_init(2, [7; 8], |mode, packet| {
+                assert_eq!(packet, &init_packet([7; 8]));
+                attempts.push(mode);
+                if attempts.len() == success { Ok(()) } else { Err("failed") }
+            }, || paused = true);
+            assert_eq!(paused, success != 1);
+            assert_eq!(attempts, [Interrupt(2), Interrupt(2), SetReport][..success.min(3)]);
+            assert_eq!(result, match success {
+                1 | 2 => Ok(Interrupt(2)),
+                3 => Ok(SetReport),
+                _ => Err("failed"),
+            });
+        }
     }
 
     #[test]
