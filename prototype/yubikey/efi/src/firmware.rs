@@ -1,5 +1,5 @@
 use super::usb_input::{Input, Mode};
-use super::{Discovery, OutputReport, send_init, supports_cbor, wait_for_key};
+use super::{Discovery, OutputReport, init_channel, init_exchange, send_init, wait_for_key};
 use core::time::Duration;
 use uefi::boot::{OpenProtocolAttributes, OpenProtocolParams, ScopedProtocol, SearchType};
 use uefi::prelude::*;
@@ -7,10 +7,13 @@ use uefi::println;
 use uefi::proto::console::text::{Key, ScanCode};
 use uefi::proto::{rng::Rng, usb::io::UsbIo};
 
+#[cfg(not(feature = "production"))]
+mod diagnostic;
+
 pub(super) const FIDO_INTERFACE: u8 = 1;
 
 impl OutputReport {
-    fn send(self, usb: &mut UsbIo, packet: &[u8; 64], timeout: u32) -> Result<(), &'static str> {
+    pub(crate) fn send(self, usb: &mut UsbIo, packet: &[u8; 64], timeout: u32) -> Result<(), &'static str> {
         use uefi::proto::usb::io::ControlTransfer;
         match self {
             Self::Interrupt(endpoint) => match usb.sync_interrupt_send(endpoint, packet, timeout as usize) {
@@ -120,7 +123,7 @@ fn touch_test(
     screen(&["Touch your YubiKey", "Esc cancels. No PIN required"]);
     let timer = super::timer::Deadline::new()?;
     let result = (|| {
-        output.send(input.usb(), &selection_request(channel), 1500)?;
+        input.send(output, &selection_request(channel), 1500)?;
         let check = || {
             if timer.expired()? {
                 return Err("Touch timed out");
@@ -136,7 +139,7 @@ fn touch_test(
             check()
         });
         if result.is_err() {
-            let _ = output.send(input.usb(), &cancel_request(channel), 500);
+            let _ = input.send(output, &cancel_request(channel), 500);
         }
         result.map(|_| "Touch test passed")
     })();
@@ -220,7 +223,7 @@ impl Transport<'_> {
             };
             super::auth::send(self.channel, command, |packet| {
                 check()?;
-                self.output.send(self.input.usb(), packet, 500)
+                self.input.send(self.output, packet, 500)
             })?;
             super::info::transaction(
                 self.channel,
@@ -234,8 +237,8 @@ impl Transport<'_> {
             )
         })();
         if result.is_err() {
-            let _ = self.output.send(
-                self.input.usb(),
+            let _ = self.input.send(
+                self.output,
                 &super::info::cancel_request(self.channel),
                 500,
             );
@@ -289,38 +292,65 @@ fn probe(
     let mut reply = [0; 64];
     let mut input = Input::new(&mut usb, address);
     let mut mode = Mode::Sync;
-    if input.read(&mut reply, 1500).is_err() {
+    let mut channel = init_exchange(nonce, |packet, timeout| input.read(packet, timeout))?;
+    if channel.is_none() {
         screen(&["Trying asynchronous USB input"]);
-        let mut received = false;
         if input.start(Mode::Async).is_ok() {
             mode = Mode::Async;
-            received = input.poll(&mut reply, 500)?;
-            if !received {
+            channel = init_exchange(nonce, |packet, timeout| input.read(packet, timeout.min(500)))?;
+            if channel.is_none() {
                 let previous = nonce;
                 random(&mut nonce)?;
                 if nonce == [0; 8] || nonce == previous {
                     return Err("Invalid RNG output");
                 }
-                output.send(input.usb(), &super::init_packet(nonce), 1500)?;
-                received = input.poll(&mut reply, 1500)?;
+                input.send(output, &super::init_packet(nonce), 1500)?;
+                channel = init_exchange(nonce, |packet, timeout| input.read(packet, timeout))?;
             }
         }
-        if !received {
-            mode = Mode::Control;
-            input.start(mode)?;
-            screen(&["INIT. Trying HID GET REPORT"]);
-            input.read(&mut reply, 1500)?;
+    }
+    if channel.is_none() && output == OutputReport::SetReport {
+        screen(&["Trying USB host controller"]);
+        mode = Mode::Sync;
+        input.start(mode)?;
+        let device = input.usb().device_descriptor().map_err(|_| "Cannot read USB descriptor")?;
+        let previous = nonce;
+        random(&mut nonce)?;
+        if nonce == [0; 8] || nonce == previous {
+            return Err("Invalid RNG output");
+        }
+        let mut results = [[0xff; 4]; 6];
+        match super::controller::connect(handle, &device, address, endpoint, nonce, &mut results) {
+            Ok((host, assigned)) => {
+                input.use_host(host);
+                channel = Some(assigned);
+            }
+            Err(error) if results[2] != [0xff; 4] => return Err(error),
+            Err(_) => (),
         }
     }
-    if !supports_cbor(&reply, nonce) {
-        return Err("Invalid INIT reply or no CTAP2");
-    }
-    let channel = [reply[15], reply[16], reply[17], reply[18]];
+    let channel = if let Some(channel) = channel {
+        channel
+    } else {
+        mode = Mode::Control;
+        input.start(mode)?;
+        screen(&["INIT. Trying HID GET REPORT"]);
+        input.read(&mut reply, 1500)?;
+        match init_channel(&mut reply, nonce, |packet| {
+            boot::stall(Duration::from_millis(50));
+            input.read(packet, 250)
+        }) {
+            Err("INIT wrong broadcast channel") => {
+                return Err(super::control_report_error(&reply, output));
+            }
+            result => result?,
+        }
+    };
     if touch {
         screen(&["Checking multi packet USB echo"]);
         let packets = super::ping_packets(channel, nonce);
         for packet in &packets {
-            output.send(input.usb(), packet, 1500)?;
+            input.send(output, packet, 1500)?;
         }
         for expected in packets {
             input.read(&mut reply, 1500)?;
@@ -330,7 +360,7 @@ fn probe(
         }
     }
     screen(&["CTAP2 channel established", "Checking key capabilities"]);
-    output.send(input.usb(), &super::info::request(channel), 1500)?;
+    input.send(output, &super::info::request(channel), 1500)?;
     let (max_message, scoped) = super::info::receive(channel, |packet| {
         input.read(packet, 500).map_err(|_| "GetInfo USB read failed")
     })?;
@@ -338,12 +368,12 @@ fn probe(
         return Err("Scoped PIN tokens required");
     }
     screen(&["Key capabilities confirmed", "Checking PIN retry count"]);
-    output.send(input.usb(), &super::info::retry_request(channel), 1500)?;
+    input.send(output, &super::info::retry_request(channel), 1500)?;
     let retries = super::info::retry_status(channel, |packet| {
         input.read(packet, 500).map_err(|_| "PIN retry query read failed")
     })?;
     screen(&[retries, "Checking key agreement public key"]);
-    output.send(input.usb(), &super::info::agreement_request(channel), 1500)?;
+    input.send(output, &super::info::agreement_request(channel), 1500)?;
     let session = super::info::agreement(
         channel,
         |packet| input.read(packet, 500).map_err(|_| "Key agreement USB read failed"),
@@ -368,6 +398,7 @@ fn probe(
             #[cfg(feature = "production")]
             Unlock::Boot(disk, _) => &disk.volume.uuid,
         };
+        let host = input.take_host();
         drop(input);
         let mut pin = super::auth::Pin::new();
         security_pin(retries, &mut pin)?;
@@ -380,7 +411,13 @@ fn probe(
             return Err("USB interface changed");
         }
         let mut input = Input::new(&mut usb, address);
-        input.start(mode)?;
+        if let Some(mut host) = host {
+            let device = input.usb().device_descriptor().map_err(|_| "Key disconnected")?;
+            host.verify(&device)?;
+            input.use_host(host);
+        } else {
+            input.start(mode)?;
+        }
         let mut transport = Transport {
             channel,
             input,
@@ -420,7 +457,7 @@ fn probe(
     }
     if touch {
         touch_test(&mut input, output, channel)?;
-        output.send(input.usb(), &super::info::retry_request(channel), 1500)?;
+        input.send(output, &super::info::retry_request(channel), 1500)?;
         if super::info::retry_status(channel, |packet| input.read(packet, 500))? != retries {
             return Err("PIN retry count changed");
         }
@@ -541,7 +578,16 @@ fn run() -> Status {
         let pair = pair.ok().flatten();
         let outcome = match selection {
             Ok(None) => return Status::ABORTED,
-            Ok(Some(handle)) => probe(handle, false, None, pair.as_ref()),
+            Ok(Some(handle)) => {
+                let result = probe(handle, false, None, pair.as_ref());
+                if result.is_err() && pair.is_none() {
+                    if let Err(error) = diagnostic::show(handle) {
+                        screen(&["USB diagnostic stopped", error, "Any key to continue"]);
+                        let _ = next_key();
+                    }
+                }
+                result
+            }
             Err(error) => Err(error),
         };
         let (status, result, detail) = match outcome {

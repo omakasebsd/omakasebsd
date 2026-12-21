@@ -115,15 +115,32 @@ mod firmware {
         usb: &'a mut UsbIo,
         endpoint: u8,
         mode: Mode,
+        host: Option<crate::controller::Session>,
     }
 
     impl<'a> Input<'a> {
         pub fn new(usb: &'a mut UsbIo, endpoint: u8) -> Self {
-            Self { usb, endpoint, mode: Mode::Sync }
+            Self { usb, endpoint, mode: Mode::Sync, host: None }
         }
 
         pub fn usb(&mut self) -> &mut UsbIo {
             self.usb
+        }
+
+        pub fn use_host(&mut self, session: crate::controller::Session) {
+            self.stop();
+            self.host = Some(session);
+        }
+
+        pub fn take_host(&mut self) -> Option<crate::controller::Session> {
+            self.host.take()
+        }
+
+        pub fn send(&mut self, output: crate::OutputReport, packet: &[u8; 64], timeout: u32) -> Result<(), &'static str> {
+            match &mut self.host {
+                Some(host) => host.send(packet, timeout as usize),
+                None => output.send(self.usb, packet, timeout),
+            }
         }
 
         fn register(&mut self, start: bool) -> Status {
@@ -155,6 +172,9 @@ mod firmware {
         }
 
         pub fn read(&mut self, packet: &mut [u8; 64], timeout: usize) -> Result<(), &'static str> {
+            if let Some(host) = &mut self.host {
+                return host.read(packet, timeout);
+            }
             if self.mode == Mode::Control {
                 use uefi::proto::usb::io::ControlTransfer;
                 return control_read(packet, timeout, |buffer| {

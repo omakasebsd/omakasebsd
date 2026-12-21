@@ -3,6 +3,7 @@
 
 mod assertion;
 mod auth;
+mod controller;
 mod disk;
 mod display;
 mod enrollment;
@@ -157,16 +158,85 @@ fn ping_packets(channel: [u8; 4], nonce: [u8; 8]) -> [[u8; 64]; 2] {
     packets
 }
 
-fn supports_cbor(reply: &[u8], nonce: [u8; 8]) -> bool {
-    reply.len() == 64
-        && reply[..4] == BROADCAST
-        && reply[4] == INIT
-        && reply[5..7] == [0, 17]
-        && reply[7..15] == nonce
-        && reply[15..19] != [0; 4]
-        && reply[15..19] != BROADCAST
-        && reply[19] == 2
-        && reply[23] & 0x04 != 0
+fn control_report_error(reply: &[u8; 64], output: OutputReport) -> &'static str {
+    if reply[1..5] == BROADCAST && reply[5] == INIT {
+        return "HID GET REPORT shifted INIT";
+    }
+    if reply[4..7] == [INIT, 0, 17] {
+        return "HID GET REPORT wrong INIT channel";
+    }
+    if reply[1..].iter().all(|byte| *byte == 0) {
+        return "HID GET REPORT empty payload";
+    }
+    match output {
+        OutputReport::Interrupt(_) => "Interrupt OUT. HID GET unrelated",
+        OutputReport::SetReport => "HID SET and GET. Unrelated reply",
+    }
+}
+
+fn init_exchange(
+    nonce: [u8; 8],
+    mut read: impl FnMut(&mut [u8; 64], usize) -> Result<(), &'static str>,
+) -> Result<Option<[u8; 4]>, &'static str> {
+    let mut reply = [0; 64];
+    if read(&mut reply, 1500).is_err() {
+        return Ok(None);
+    }
+    match init_channel(&mut reply, nonce, |packet| read(packet, 250)) {
+        Ok(channel) => Ok(Some(channel)),
+        Err("INIT wrong broadcast channel" | "INIT nonce mismatch" | "INIT request echoed"
+            | "INIT unexpected command" | "INIT wrong reply length") => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn init_channel(
+    reply: &mut [u8; 64],
+    nonce: [u8; 8],
+    mut next: impl FnMut(&mut [u8; 64]) -> Result<(), &'static str>,
+) -> Result<[u8; 4], &'static str> {
+    for attempt in 0..=4 {
+        let reason = if reply[..4] != BROADCAST {
+            "INIT wrong broadcast channel"
+        } else if reply[4] == 0xbf && reply[5..7] == [0, 1] {
+            return Err(match reply[7] {
+                0x01 => "INIT command rejected",
+                0x03 => "INIT length rejected",
+                0x06 => "INIT channel busy",
+                0x0b => "INIT channel rejected",
+                _ => "INIT device error",
+            });
+        } else if reply[4] != INIT {
+            "INIT unexpected command"
+        } else if reply[5..7] == [0, 8] && reply[7..15] == nonce {
+            "INIT request echoed"
+        } else if reply[5..7] != [0, 17] {
+            "INIT wrong reply length"
+        } else if reply[7..15] != nonce {
+            "INIT nonce mismatch"
+        } else {
+            let channel = [reply[15], reply[16], reply[17], reply[18]];
+            if channel == [0; 4] || channel == BROADCAST {
+                return Err("INIT reserved channel");
+            }
+            if reply[19] != 2 {
+                return Err("INIT unexpected HID version");
+            }
+            if reply[23] & 0x04 == 0 {
+                return Err("INIT missing CBOR capability");
+            }
+            return Ok(channel);
+        };
+        if attempt == 4 {
+            return Err(reason);
+        }
+        let mut packet = [0; 64];
+        if next(&mut packet).is_err() {
+            return Err(reason);
+        }
+        *reply = packet;
+    }
+    unreachable!()
 }
 
 #[cfg(test)]
@@ -328,21 +398,86 @@ mod tests {
         let mut reply = init_packet(nonce);
         reply[6] = 17;
         reply[15..24].copy_from_slice(&[1, 2, 3, 4, 2, 5, 8, 0, 5]);
-        assert!(supports_cbor(&reply, nonce));
-        for length in 0..64 {
-            assert!(!supports_cbor(&reply[..length], nonce));
-        }
+        let check = |mut packet| init_channel(&mut packet, nonce, |_| Err("timeout"));
+        assert_eq!(check(reply), Ok([1, 2, 3, 4]));
         for index in (0..15).chain([19]) {
             reply[index] ^= 1;
-            assert!(!supports_cbor(&reply, nonce));
+            assert!(check(reply).is_err());
             reply[index] ^= 1;
         }
         for reserved in [[0; 4], BROADCAST] {
             let mut invalid = reply;
             invalid[15..19].copy_from_slice(&reserved);
-            assert!(!supports_cbor(&invalid, nonce));
+            assert_eq!(check(invalid), Err("INIT reserved channel"));
         }
         reply[23] = 1;
-        assert!(!supports_cbor(&reply, nonce));
+        assert_eq!(check(reply), Err("INIT missing CBOR capability"));
+    }
+
+    #[test]
+    fn distinguish_unrelated_control_reports() {
+        let mut packet = [0; 64];
+        packet[0] = 1;
+        let error = |packet: &[u8; 64]| control_report_error(packet, OutputReport::SetReport);
+        assert_eq!(error(&packet), "HID GET REPORT empty payload");
+        packet[1..5].fill(255);
+        packet[5] = INIT;
+        assert_eq!(error(&packet), "HID GET REPORT shifted INIT");
+        packet[4..7].copy_from_slice(&[INIT, 0, 17]);
+        assert_eq!(error(&packet), "HID GET REPORT wrong INIT channel");
+    }
+
+    #[test]
+    fn unrelated_reports_do_not_select_a_transport() {
+        let nonce = [42; 8];
+        let mut valid = init_packet(nonce);
+        valid[6] = 17;
+        valid[15..24].copy_from_slice(&[1, 2, 3, 4, 2, 5, 8, 0, 5]);
+        let mut other = valid;
+        other[..4].copy_from_slice(&[1, 2, 3, 4]);
+        let mut reads = 0;
+        assert_eq!(init_exchange(nonce, |packet, _| {
+            reads += 1;
+            *packet = other;
+            Ok(())
+        }), Ok(None));
+        assert_eq!(reads, 5);
+        let mut packets = [other, valid].into_iter();
+        assert_eq!(init_exchange(nonce, |packet, _| {
+            *packet = packets.next().unwrap();
+            Ok(())
+        }), Ok(Some([1, 2, 3, 4])));
+        valid[23] = 0;
+        assert_eq!(init_exchange(nonce, |packet, _| {
+            *packet = valid;
+            Ok(())
+        }), Err("INIT missing CBOR capability"));
+    }
+
+    #[test]
+    fn init_drains_stale_reports_but_requires_current_nonce() {
+        let nonce = [42; 8];
+        let mut valid = init_packet(nonce);
+        valid[6] = 17;
+        valid[15..24].copy_from_slice(&[1, 2, 3, 4, 2, 5, 8, 0, 5]);
+        let mut stale = valid;
+        stale[7] ^= 1;
+        let mut packets = [stale, valid].into_iter();
+        assert_eq!(init_channel(&mut init_packet(nonce), nonce, |packet| {
+            *packet = packets.next().unwrap();
+            Ok(())
+        }), Ok([1, 2, 3, 4]));
+        let mut reads = 0;
+        let repeated = stale;
+        assert_eq!(init_channel(&mut stale, nonce, |packet| {
+            reads += 1;
+            *packet = repeated;
+            Ok(())
+        }), Err("INIT nonce mismatch"));
+        assert_eq!(reads, 4);
+        assert_eq!(init_channel(&mut init_packet(nonce), nonce, |_| Err("timeout")),
+            Err("INIT request echoed"));
+        valid[4..8].copy_from_slice(&[0xbf, 0, 1, 6]);
+        assert_eq!(init_channel(&mut valid, nonce, |_| panic!()), Err("INIT channel busy"));
     }
 }
