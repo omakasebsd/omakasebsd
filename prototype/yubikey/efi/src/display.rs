@@ -30,14 +30,32 @@ const LETTERS: [[u8; 5]; 26] = [
 fn glyph(byte: u8) -> [u8; 5] {
     match byte.to_ascii_uppercase() {
         letter @ b'A'..=b'Z' => LETTERS[(letter - b'A') as usize],
+        b'0' => [62, 81, 73, 69, 62],
+        b'1' => [0, 66, 127, 64, 0],
         b'2' => [98, 81, 73, 73, 70],
+        b'3' => [33, 65, 69, 75, 49],
+        b'4' => [24, 20, 18, 127, 16],
         b'5' => [39, 69, 69, 69, 57],
         b'6' => [62, 73, 73, 73, 50],
+        b'7' => [1, 113, 9, 5, 3],
+        b'8' => [54, 73, 73, 73, 54],
+        b'9' => [38, 73, 73, 73, 62],
         b' ' => [0; 5],
         b'.' => [0, 96, 96, 0, 0],
         b'/' => [32, 16, 8, 4, 2],
         _ => [2, 1, 81, 9, 6],
     }
+}
+
+#[cfg(any(test, all(target_os = "uefi", not(feature = "production"))))]
+pub fn hex(bytes: [u8; 4]) -> [u8; 8] {
+    let digits = b"0123456789ABCDEF";
+    let mut output = [0; 8];
+    for (pair, byte) in output.chunks_exact_mut(2).zip(bytes) {
+        pair[0] = digits[usize::from(byte >> 4)];
+        pair[1] = digits[usize::from(byte & 15)];
+    }
+    output
 }
 
 fn scale(width: usize, height: usize, lines: &[&str]) -> usize {
@@ -126,7 +144,10 @@ mod tests {
         for byte in 0..=255 {
             assert!(glyph(byte).iter().all(|column| *column < 128));
         }
+        assert_eq!(hex([0, 0x81, 0xab, 0xff]), *b"0081ABFF");
         assert_eq!(glyph(b'a'), glyph(b'A'));
-        assert_ne!(glyph(b'2'), glyph(b'?'));
+        for digit in b'0'..=b'9' {
+            assert_ne!(glyph(digit), glyph(b'?'));
+        }
     }
 }
