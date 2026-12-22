@@ -1,0 +1,14 @@
+Index: crates/zinder-segments/Cargo.toml
+--- crates/zinder-segments/Cargo.toml.orig
++++ crates/zinder-segments/Cargo.toml
+@@ -25,8 +25,8 @@ serde_json.workspace = true
+ sha2.workspace = true
+ subtle.workspace = true
+ thiserror.workspace = true
+-zinder-core = { workspace = true, default-features = false }
+-zinder-proto = { workspace = true, default-features = false }
++zinder-core.workspace = true
++zinder-proto.workspace = true
+ zstd = { workspace = true, optional = true }
+ 
+ [dev-dependencies]

@@ -3,7 +3,7 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
-Zakura Zcash node, the Zingod indexer for light wallets, Hermes Agent and its
+Zakura Zcash node, the Zingod and Zinder indexers, Hermes Agent and its
 prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr, YubiKey
 Manager and the Routstr client with the helpers of its confidential requests.
 
@@ -32,6 +32,7 @@ Manager and the Routstr client with the helpers of its confidential requests.
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.0, default preferences |
 | `net/zakura` | 1.10.2 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
+| `net/zinder` | 0.44.0 | Zcash indexer for wallets and block explorers, not bundled |
 | `devel/hermes-agent` | 1.0.8 | AI agent for the terminal, from Nous Research |
 | `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
 | `www/forgejo` | 15.0.14 | self-hosted Git forge, not bundled |
@@ -488,6 +489,20 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   the package readme has `zakurad`'s RPC on loopback without cookie
   authentication. A login class raises its open-file limit to 4096: it
   refuses to start below 1280. User and group `_zingod`, ID 989.
+- `net/zinder` is the Zcash Foundation's indexer. The `zinder` service
+  runs as `_zinder` (ID 985) and stores its indexes in `/var/zinder`.
+  The wallet preset follows a local `zakurad` over authenticated JSON-RPC
+  and serves lightwalletd and native gRPC on loopback. The package readme
+  covers the RPC cookie and space needed for the initial sync. Upstream
+  specifies Rust 1.100. For OpenBSD 8.0's 1.98.1 the port overrides the
+  version check, lets `zinder-segments` inherit the workspace features
+  already enabled by the server and narrows a Rust re-export. OpenBSD's
+  `renameat(2)` can publish a snapshot over an empty directory but not
+  over a file or a populated directory. For backups and restores, which
+  require an absent destination, the port reserves the name with a
+  private directory first. Tested on amd64 against Zakura on Regtest:
+  all three presets reached readiness and the wallet preset followed a
+  new block and reopened its indexes after a restart.
 - `devel/hermes-agent` is Hermes Agent from Nous Research, which neither
   OpenBSD nor any other port has. Upstream runs it from its source tree
   and builds no wheels outside Nix, so the port installs the tree under

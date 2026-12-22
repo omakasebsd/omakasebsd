@@ -1,0 +1,14 @@
+#!/bin/ksh
+
+daemon="${TRUEPREFIX}/bin/zinder"
+daemon_flags="serve --config ${SYSCONFDIR}/zinder.toml"
+daemon_user="_zinder"
+daemon_logger="daemon.info"
+daemon_timeout="120"
+
+. /etc/rc.d/rc.subr
+
+rc_bg=YES
+rc_reload=NO
+
+rc_cmd $1

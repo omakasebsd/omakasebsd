@@ -1,0 +1,15 @@
+[network]
+name = "zcash-mainnet"
+
+[deployment]
+profile = "wallet"
+
+[storage]
+data_dir = "${LOCALSTATEDIR}/zinder"
+
+[node]
+json_rpc_addr = "http://127.0.0.1:8232"
+
+[node.auth]
+method = "cookie"
+path = "${SYSCONFDIR}/zinder.cookie"

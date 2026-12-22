@@ -1,0 +1,15 @@
+Index: crates/zinder-wallet-rocksdb/src/transition.rs
+--- crates/zinder-wallet-rocksdb/src/transition.rs.orig
++++ crates/zinder-wallet-rocksdb/src/transition.rs
+@@ -19,9 +19,8 @@ use zinder_store::{
+     BoundedRocksDbOpen, CanonicalEventFence, CanonicalEventKind, CanonicalRetainedEvent,
+     CanonicalStoreError, MAX_CANONICAL_INCREMENTAL_REPLAY_BLOCKS,
+ };
+-pub use zinder_wallet_projection::{
+-    MAX_WALLET_PROJECTION_TRANSITION_LOGICAL_BYTES, spending_inputs,
+-};
++pub use zinder_wallet_projection::MAX_WALLET_PROJECTION_TRANSITION_LOGICAL_BYTES;
++pub(crate) use zinder_wallet_projection::spending_inputs;
+ use zinder_wallet_projection::{
+     PlannedWalletTransition, StoredWalletSpentOutput, StoredWalletUnspentOutput,
+     WALLET_STORE_CONTROL_KEY, WalletAddressBalance, WalletAddressTransaction,

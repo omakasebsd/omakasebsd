@@ -1,0 +1,14 @@
+Index: services/zinder/tests/integration/query_grpc_healthcheck.rs
+--- services/zinder/tests/integration/query_grpc_healthcheck.rs.orig
++++ services/zinder/tests/integration/query_grpc_healthcheck.rs
+@@ -118,7 +118,9 @@ async fn grpc_healthcheck_times_out_when_an_accepted_s
+ async fn grpc_healthcheck_fails_when_the_socket_refuses_the_connection() -> eyre::Result<()> {
+     let socket = TcpSocket::new_v4()?;
+     socket.bind(SocketAddr::from(([127, 0, 0, 1], 0)))?;
+-    let output = probe(socket.local_addr()?).await?;
++    let address = socket.local_addr()?;
++    drop(socket);
++    let output = probe(address).await?;
+     assert_eq!(output.status.code(), Some(1));
+     assert!(String::from_utf8_lossy(&output.stderr).contains("could not connect"));
+     Ok(())
