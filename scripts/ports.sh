@@ -59,6 +59,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod devel/hermes-agent devel/hermes-firewall
     www/forgejo devel/biome net/flare-messenger
+    security/yubico/yubikey-manager
     security/routstr-confidential-provers net/routstrd"
 if [ "$OPENBSD_ARCH" = amd64 ]; then
 	PORTS="$PORTS net/signal-cli sysutils/herdr"
@@ -177,6 +178,9 @@ build() {
 			    sqlite3 desktop-file-utils gtk4-update-icon-cache"
 		elif [ "$_p" = net/signal-cli ]; then
 			DEPS="$DEPS jdk%25 sqlite-jdbc llvm%22 zip"
+		elif [ "$_p" = security/yubico/yubikey-manager ]; then
+			DEPS="$DEPS py3-build py3-installer py3-poetry-core py3-click
+			    py3-fido2 py3-keyring py3-python-pskc py3-pyscard pcsc-lite ccid"
 		fi
 	done
 	if try_build; then

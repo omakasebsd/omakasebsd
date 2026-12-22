@@ -1,0 +1,12 @@
+Index: ykman/hid/__init__.py
+--- ykman/hid/__init__.py.orig
++++ ykman/hid/__init__.py
+@@ -50,6 +50,8 @@ elif sys.platform == "win32":
+     from .windows import list_devices
+ elif sys.platform == "darwin":
+     from .macos import list_devices
++elif sys.platform.startswith("openbsd"):
++    from .openbsd import list_devices
+ elif sys.platform == "freebsd":
+     from .freebsd import list_devices
+ else:
