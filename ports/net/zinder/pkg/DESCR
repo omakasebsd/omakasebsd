@@ -1,0 +1,4 @@
+Zinder is the Zcash Foundation's indexer for wallets and block explorers.
+It follows a Zebra or Zakura node over JSON-RPC, maintains a local
+RocksDB index and serves both the lightwalletd and native gRPC APIs.
+The zinder command runs the services together or as separate processes.

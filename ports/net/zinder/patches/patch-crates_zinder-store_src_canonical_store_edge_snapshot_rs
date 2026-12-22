@@ -1,0 +1,29 @@
+Index: crates/zinder-store/src/canonical_store/edge_snapshot.rs
+--- crates/zinder-store/src/canonical_store/edge_snapshot.rs.orig
++++ crates/zinder-store/src/canonical_store/edge_snapshot.rs
+@@ -1136,23 +1136,8 @@ fn rename_no_replace_at(
+     target_parent: &File,
+     target_name: &OsStr,
+ ) -> io::Result<()> {
+-    use rustix::{
+-        fs::{AtFlags, RenameFlags, renameat_with, unlinkat},
+-        io::Errno,
+-    };
+-
+-    match unlinkat(target_parent, target_name, AtFlags::REMOVEDIR) {
+-        Ok(()) | Err(Errno::NOENT) => {}
+-        Err(error) => return Err(error.into()),
+-    }
+-    renameat_with(
+-        source_parent,
+-        source_name,
+-        target_parent,
+-        target_name,
+-        RenameFlags::NOREPLACE,
+-    )
+-    .map_err(io::Error::from)
++    rustix::fs::renameat(source_parent, source_name, target_parent, target_name)
++        .map_err(io::Error::from)
+ }
+ 
+ fn publish(source: &Path, target: &Path) -> Result<(), EdgeSnapshotError> {

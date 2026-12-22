@@ -1,0 +1,40 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The zinder service runs as _zinder. It reads ${SYSCONFDIR}/zinder.toml,
+keeps its RocksDB indexes in ${LOCALSTATEDIR}/zinder and logs to syslog(3)
+as daemon.info. The wallet preset serves lightwalletd at 127.0.0.1:9067
+and the native gRPC API at 127.0.0.1:9102.
+
+Following a local Zakura node
+=============================
+
+The first sync needs a synced archive node, built without fast sync.
+Allow about 100 GB of free space for the wallet preset's initial build,
+in addition to the node's storage. Check the available space on the
+filesystem holding ${LOCALSTATEDIR}/zinder before starting.
+
+Add this line to the [rpc] section of ${SYSCONFDIR}/zakura.toml, leaving
+cookie authentication enabled:
+
+    listen_addr = "127.0.0.1:8232"
+
+Restart zakurad and give _zinder a private copy of its RPC cookie:
+
+    # rcctl restart zakurad
+    # install -o root -g _zinder -m 640 ${LOCALSTATEDIR}/zakura/.cookie \
+        ${SYSCONFDIR}/zinder.cookie
+
+Repeat the install command whenever zakurad replaces its cookie,
+including after a reboot. Zinder rereads the file on reconnection.
+For another node, change [node] and [node.auth] in ${SYSCONFDIR}/zinder.toml.
+
+    # zinder config validate --config ${SYSCONFDIR}/zinder.toml
+    # rcctl enable zinder
+    # rcctl start zinder
+    # zinder healthcheck --ready --config ${SYSCONFDIR}/zinder.toml
+
+Readiness can take hours while the indexes catch up. The login class
+in ${SYSCONFDIR}/login.conf.d/zinder raises the data and open-file limits
+for each process supervised by zinder.

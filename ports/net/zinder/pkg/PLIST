@@ -1,0 +1,15 @@
+@newgroup _zinder:985
+@newuser _zinder:985:985::Zinder Account:${LOCALSTATEDIR}/zinder:/sbin/nologin
+@rcscript ${RCDIR}/zinder
+@bin bin/zinder
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/login.conf.d/zinder
+@sample ${SYSCONFDIR}/login.conf.d/zinder
+share/examples/zinder/
+share/examples/zinder/zinder.toml
+@mode 0640
+@group _zinder
+@sample ${SYSCONFDIR}/zinder.toml
+@mode 0750
+@owner _zinder
+@sample ${LOCALSTATEDIR}/zinder/

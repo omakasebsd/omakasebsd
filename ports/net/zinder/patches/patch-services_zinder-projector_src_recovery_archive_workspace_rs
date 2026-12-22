@@ -1,0 +1,26 @@
+Index: services/zinder-projector/src/recovery_archive/workspace.rs
+--- services/zinder-projector/src/recovery_archive/workspace.rs.orig
++++ services/zinder-projector/src/recovery_archive/workspace.rs
+@@ -55,12 +55,17 @@ pub(super) fn publish_directory(
+ 
+ #[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+ pub(super) fn publish_directory(
+-    _source: &Path,
+-    _destination: &Path,
++    source: &Path,
++    destination: &Path,
+ ) -> Result<(), RecoveryArchiveError> {
+-    Err(RecoveryArchiveError::contract(
+-        "atomic no-overwrite recovery publication is unsupported on this platform",
+-    ))
++    let parent = destination.parent().ok_or_else(|| {
++        RecoveryArchiveError::contract("publication requires a destination parent")
++    })?;
++    super::require_absent(destination, "private recovery destination")?;
++    create_private_directory(destination)?;
++    fs::rename(source, destination)
++        .map_err(|error| RecoveryArchiveError::io(destination, error))?;
++    sync_directory(parent)
+ }
+ 
+ pub(super) fn with_private_workspace<T>(
