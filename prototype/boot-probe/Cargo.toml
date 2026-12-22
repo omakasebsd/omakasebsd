@@ -1,0 +1,18 @@
+[package]
+name = "omakaseboot-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+minicbor = { version = "2.3", default-features = false }
+uefi-raw = "0.18.0"
+
+[target.'cfg(target_os = "uefi")'.dependencies]
+uefi = { version = "0.42.0", features = ["panic_handler"] }
+
+[profile.release]
+panic = "abort"
+lto = true
+opt-level = "s"
+strip = true
