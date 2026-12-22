@@ -1,0 +1,9 @@
+OTP over USB needs read/write access to the YubiKey's /dev/uhidN node.
+With the default permissions, use "doas ykman otp info" to check the
+slots. Do not grant general access to /dev/uhid*; other devices use it too.
+
+For smart card (CCID) applications, enable and start pcscd as root:
+    rcctl enable pcscd
+    rcctl start pcscd
+
+If a FIDO command stalls, unplug and reconnect the YubiKey.

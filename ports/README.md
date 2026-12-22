@@ -4,8 +4,8 @@ OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
 Zakura Zcash node, the Zingod indexer for light wallets, Hermes Agent and its
-prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr and the
-Routstr client with the helpers of its confidential requests.
+prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr, YubiKey
+Manager and the Routstr client with the helpers of its confidential requests.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -39,6 +39,7 @@ Routstr client with the helpers of its confidential requests.
 | `net/flare-messenger` | 0.23.1 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
+| `security/yubico/yubikey-manager` | 5.9.1p0 | `ykman` with OpenBSD USB OTP support, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
 | `net/routstrd` | 0.6.2 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
 
@@ -577,6 +578,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Learn > Herdr and Super+Ctrl+K show the terminal program's keybindings.
   Opening Herdr or asking for its keybindings installs it on first use.
   The separate Herdr Desktop app has Linux binaries only and stays out.
+- `security/yubico/yubikey-manager` adds an OTP backend to OpenBSD 8.0's
+  `ykman`. It uses `uhid(4)` feature reports, leaving FIDO and CCID on
+  their existing backends. With the default `/dev/uhidN` permissions, run
+  `doas ykman otp info` to check the slots. For CCID, run `doas rcctl
+  enable pcscd` and `doas rcctl start pcscd`. The port tests exercise
+  `ykman info` and `ykman otp info` against simulated USB reports from a
+  YubiKey 5C NFC. Tested on amd64, not yet with a physical key.
 - `security/routstr-confidential-provers` builds `cu-prover` and `cu-2pc`
   from jooray/routstr-confidential at commit 1318fbb (2026-12-08), the
   commit the nodes' `cu-sidecar` runs: protocol 3, 2PC `split-public-3`.
