@@ -1,7 +1,7 @@
 Index: packages/zingod-grpc/src/lib.rs
 --- packages/zingod-grpc/src/lib.rs.orig
 +++ packages/zingod-grpc/src/lib.rs
-@@ -26,6 +26,7 @@
+@@ -28,6 +28,7 @@
  mod service;
  mod stall;
  mod summary;

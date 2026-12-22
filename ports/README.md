@@ -29,14 +29,14 @@ Routstr client with the helpers of its confidential requests.
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 1.1.0 | coding agent for the terminal |
-| `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
-| `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
-| `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
-| `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
+| `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.0, default preferences |
+| `net/zakura` | 1.10.2 | Zcash full node (`zakurad`) |
+| `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
+| `devel/hermes-agent` | 1.0.8 | AI agent for the terminal, from Nous Research |
 | `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
-| `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
-| `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
-| `net/flare-messenger` | 0.23.1 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
+| `www/forgejo` | 15.0.14 | self-hosted Git forge, not bundled |
+| `devel/biome` | 2.6.12 | formatter, linter and language server for web projects, not bundled |
+| `net/flare-messenger` | 0.23.2 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
@@ -452,7 +452,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   already sets in `distribution/policies.json` and
   `browser/defaults/preferences/all-openbsd.js`. To move to a
   newer uBlock Origin, change `UBO_V` and `UBO_FILE` (the number in the
-  file's download URL on addons.mozilla.org) and run `make makesum`.
+  file's download URL on addons.mozilla.org), bump `REVISION` and run
+  `make makesum`.
 - `net/zakura` is Zakura, a Zcash full node forked from Zebra, built
   from its crate on crates.io with the Rust of OpenBSD 8.0 (1.98.1; it
   needs 1.97). It builds, packages and runs on amd64; `portcheck` and
@@ -465,8 +466,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   pkg_create(1) checks; `ports/user.list` has our users and the build
   scripts add them to the tree's list.
 - `net/zingod` is Zingod, Zingo Labs' Zcash indexer for light wallets,
-  built from its 1.2.0 tag on GitHub; it is not on crates.io. Five of
-  its dependencies are forks that its Cargo.lock takes from git, which
+  built from its 1.3.0 tag on GitHub. Upgrading from 1.2.0 requires
+  resyncing the transparent-address and compact-block indexes. See the
+  [package readme](net/zingod/pkg/README) before restarting the service.
+  Two of its dependencies are forks that its Cargo.lock takes from git, which
   the cargo module cannot fetch. They come as distfiles of their own,
   unpacked to `modcargo-git/`, and the patches turn the git entries in
   Cargo.toml into path entries and drop their sources from Cargo.lock.
@@ -528,9 +531,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   images; it is not a dependency, because it pulls in ICU, Pango and
   Leptonica for something only image results need, and without it
   images are logged as not fully scanned. Built, packaged and installed
-  on arm64; `portcheck` is clean. Upstream's 76 plugin tests pass on
-  arm64 (one of them against the installed Hermes 1.0.3), and with a
-  fake OpenAI-compatible server a `hermes chat -q` that runs a
+  on arm64; `portcheck` is clean. Upstream's 76 plugin tests passed on
+  arm64 with the installed Hermes 1.0.3 and on amd64 with the staged
+  Hermes 1.0.8. With a fake OpenAI-compatible server a `hermes chat -q` that runs a
   `terminal` tool call goes through the plugin, which logs
   `passed-unavailable` without a key and passes the result unchanged.
 - `www/forgejo` builds the Forgejo 15 LTS release with SQLite and embedded
