@@ -1,9 +1,8 @@
 COMMENT =		unofficial GUI client for Signal instant messenger
 
-V =			0.23.1
+V =			0.23.2
 DISTNAME =		flare-${V}
 PKGNAME =		flare-messenger-${V}
-REVISION =		0
 CATEGORIES =		net
 
 HOMEPAGE =		https://mobile.schmidhuberj.de/flare
@@ -43,7 +42,9 @@ MAKE_ENV +=		CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${MAKE_JOBS} \
 
 post-patch:
 	cd ${WRKSRC}/vendor/flare-types && \
-	    sed -i 's/a6388d4deccde58a75d1f68f57eaf2452ffc2e00cdd6c37065a634a5e7a5adb4/df53714ab727fd843f0f767ebe7b97fbf084b944a4f8666db0736c5c3232f2fe/' \
+	    file=src/convert/from_presage.rs && \
+	    hash=$$(sha256 -q $$file) && \
+	    sed -i "s|\"$$file\":\"[0-9a-f]*\"|\"$$file\":\"$$hash\"|" \
 	    .cargo-checksum.json
 
 pre-configure:

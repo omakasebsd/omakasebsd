@@ -40,7 +40,9 @@ SHA256 (cargo/bit-vec-0.10.1.tar.gz) = VyexX6l9T0/uCjt8PVUO0CafVDKSB7hjiN6RhgTjE
 SHA256 (cargo/bit-vec-0.9.1.tar.gz) = txeY/KLB/hCGRFpyWKS8gebknc0kyNDdmh5XOVtgP1E=
 SHA256 (cargo/bitflags-1.3.2.tar.gz) = vvONRRY8Lx3eCUp9/TPM9ZXJKQXI+PT9wY0G+xA3cYo=
 SHA256 (cargo/bitflags-2.13.0.tar.gz) = tDiL7oaD49BK90fHNCKvUxAtK9JNnq22y8EAuu9LQ/g=
+SHA256 (cargo/bitflags-serde-legacy-0.1.1.tar.gz) = W2TmDCi20lrZLos2eAH/mqErQdBfyHmAVdKWus5KYMw=
 SHA256 (cargo/bitvec-1.1.1.tar.gz) = 3c7D0SxXnUCJj+Cpo1ioA8I+nFLKPEJXB/gclDYhGDc=
+SHA256 (cargo/blake2-0.10.6.tar.gz) = RlAq1FjJpStp1NTTJ3XHiLehuF6LydSC2SJQ/A4/jv4=
 SHA256 (cargo/blake2b_simd-1.0.4.tar.gz) = t5g0ZW9xMyV3I0tQv8AJmW90SeDAVohOagJJLe0MovM=
 SHA256 (cargo/blake2s_simd-1.0.4.tar.gz) = 7imSi60eP5TJ0VKNop4HodPQSBeugzLeHouEbIQ59LM=
 SHA256 (cargo/block-buffer-0.10.4.tar.gz) = MHjHYpti0/BDlRf6OUmWrKzFy8kcWiDYxljner1QOnE=
@@ -107,6 +109,7 @@ SHA256 (cargo/defmt-parser-1.0.0.tar.gz) = ENYDNLOy58nZHvgVCr+2+kwcOeu89KgcLjRqr
 SHA256 (cargo/der-0.8.2.tar.gz) = qHjIUOnkIbICYum0H5yGDkeF+gdUHCZrYv+dHvmYqAo=
 SHA256 (cargo/der-parser-10.0.0.tar.gz) = B9pQFkFdWjxN05sR7Sb5FfUvxODcGX2HkIvJFuUbwaY=
 SHA256 (cargo/deranged-0.5.8.tar.gz) = fNgSzCvB1p1HZL2A34i0MX6u+edzx1ImQH2bwIdrIRw=
+SHA256 (cargo/derive-getters-0.5.0.tar.gz) = dO9DVD5wHAGtd9OlkidVxqHXGyLZQsuAQr5JlLOAyv8=
 SHA256 (cargo/digest-0.10.7.tar.gz) = ntmigfe8m3V25hRoumFaZqXIz9/0JCCnCqgnAaOx4pI=
 SHA256 (cargo/digest-0.11.3.tar.gz) = 8d1tu1hBk3lAeBhm+hKBof9707+CcJFECHn5mUmD1cI=
 SHA256 (cargo/dirs-6.0.0.tar.gz) = w+iqlNdRQSKEgClafQ5/62ILGlrZ8SvEC+YkEeOMzk4=
@@ -161,7 +164,7 @@ SHA256 (cargo/h2-0.4.20.tar.gz) = fSkCAjLWqj+x2spkwRJ89mLPl/JUrhbBjAW4q2NfwRg=
 SHA256 (cargo/halo2_gadgets-0.6.0.tar.gz) = iGLH8tmZZHYAFlFhA/zGITUud6UFsisPwlFA8J5Li7A=
 SHA256 (cargo/halo2_legacy_pdqsort-0.1.0.tar.gz) = R3Fv4a5nlpxeCy74JvMtuMO+cr4yXhqjwZUdBrVXXsU=
 SHA256 (cargo/halo2_poseidon-0.2.0.tar.gz) = gA92+kIVFeJykZLjhjuwpY8w/hepoWXqXneKFXretXk=
-SHA256 (cargo/halo2_proofs-0.4.0.tar.gz) = 9a8qlFf0lPhizQe4HC6YoZ9QsGogV7dWlFDXwmsWfRw=
+SHA256 (cargo/halo2_proofs-0.4.2.tar.gz) = xMkhSfPBf9CUfKAlAJFa7TkY+Buyxm2rg/9upf/Amsk=
 SHA256 (cargo/hashbag-0.1.13.tar.gz) = cEChD1LLpJPdsJkm4V0QqdiigENwikBZMf5Mbxn6wGQ=
 SHA256 (cargo/hashbrown-0.12.3.tar.gz) = ip7nDEOq9BfJFDlmRaD6hSYkgBsk67eueP6CcoiayIg=
 SHA256 (cargo/hashbrown-0.15.5.tar.gz) = kinP5T39afBgmkn2VGG9kwAeoe+InNVSndF2WT9TOKE=
@@ -198,6 +201,7 @@ SHA256 (cargo/imbl-7.0.2.tar.gz) = RrrYMrm0Y+2TmLhQZIjMLjuJep1E8TrxFfOCqscfT+w=
 SHA256 (cargo/imbl-sized-chunks-0.2.0.tar.gz) = KggTvjMlU/hXlTKYdJ+hlUnothuAWJdXwptOKoBPqcY=
 SHA256 (cargo/impl-codec-0.6.0.tar.gz) = umonADliZhVhfz820V/IJwQd87eMQ52iyt+kdFWnfy8=
 SHA256 (cargo/impl-trait-for-tuples-0.2.3.tar.gz) = oOtaM0Or+EjAmE/kYEsrEF2pU5N24k/Ao7AAdBGuT9k=
+SHA256 (cargo/incrementalmerkletree-0.9.2.tar.gz) = KjIZr5fiOzUPqIrFYKmCDPcYwAiqDusS0xoOrrlGXiM=
 SHA256 (cargo/incrementalmerkletree-testing-0.4.0.tar.gz) = 6RCfUakNdTOmRazviZNKB4k+JRbdfXwlBFlkPHFQ0Q8=
 SHA256 (cargo/indenter-0.3.4.tar.gz) = lk3m6G1UWyRthLrcD+9SeSSs5RNPMGQcID71K6g/WNU=
 SHA256 (cargo/indexmap-1.9.3.tar.gz) = vQcOOTNTeW6AHSCa0znolZbrTI1DDRjt5qHM7Y+vvZk=
@@ -267,6 +271,7 @@ SHA256 (cargo/oid-registry-0.8.1.tar.gz) = EvQM/z3eG2CHzF1fXU1lcS80AWoD7WDpwI3MO
 SHA256 (cargo/once_cell-1.21.4.tar.gz) = n3w+S+sz+F1Frj46F5IYVwbI4W0EMjjFkzMcx80xO1A=
 SHA256 (cargo/once_cell_polyfill-1.70.2.tar.gz) = OEuKttNyFfPFMBqVpKzLXWSqYH8fyyahG1MDh4RRtP4=
 SHA256 (cargo/option-ext-0.2.0.tar.gz) = BHRPSerpmreODVwLYDqyGPUV6oz+WkVtdimtiDo7bn0=
+SHA256 (cargo/orchard-0.17.0.tar.gz) = NSzJLCyIiKCqqNrnTHGM26vnK3UymvlFcXSI1SjFXYI=
 SHA256 (cargo/ordered-float-5.5.0.tar.gz) = jHyeDZsjWJ8mBwcgusckF0v+wQg+gveFTN0CZ1GDQ8A=
 SHA256 (cargo/owo-colors-4.4.0.tar.gz) = E8RbtKauEoDsCAOx7500VetQ8B77vhRHqwIPHVT7qdg=
 SHA256 (cargo/pairing-0.24.0.tar.gz) = M/ZBM5czaALRajQuaaW9nIuMwvqfySmARM00Q/d/EBA=
@@ -274,7 +279,7 @@ SHA256 (cargo/parity-scale-codec-3.7.5.tar.gz) = eZeBrmedealI4T1IJKQJcL+lAAWNJFd
 SHA256 (cargo/parity-scale-codec-derive-3.7.5.tar.gz) = NLRlMWi1YxURU8nkwI6+1X+4Jivr+nlxFVL6mDxiPno=
 SHA256 (cargo/parking_lot-0.12.5.tar.gz) = k4V0UyUOMHe9cf+YtqZepmIaGbsPVZqFJIlVrBLEWho=
 SHA256 (cargo/parking_lot_core-0.9.12.tar.gz) = JiFoWYWi6/HFFogcAmAyrH3q/NoaLJt4UNyB49/LZME=
-SHA256 (cargo/pasta_curves-0.6.0.tar.gz) = fsL4IFHQbqUtfsakdUbFkvxSOStgQOUD4Fp2TdEN0d4=
+SHA256 (cargo/pasta_curves-0.6.4.tar.gz) = 5GAERvYAGESXvrfb5u38em7bXJmadfT9SAj0dXBjFS8=
 SHA256 (cargo/pathdiff-0.2.3.tar.gz) = 35TOIQ5bwTy2ZRR5+kjRT2AdmFjP4EZ/Q64VcCO5ONM=
 SHA256 (cargo/pem-4.0.0.tar.gz) = 01Spij0SUVVd6Z6P3Yr9oFVzwxuC9ZBjp7Cim1Un8SA=
 SHA256 (cargo/pem-rfc7468-1.0.0.tar.gz) = pjBUI+Dnc4FGQ0hD0WlNYhzOdnJisqhpEL6rcF5Ek9k=
@@ -356,6 +361,7 @@ SHA256 (cargo/rustls-webpki-0.103.15.tar.gz) = 88PPHYsefUkn4tFUw/ywKXmvuZOWKcYs2
 SHA256 (cargo/rustversion-1.0.22.tar.gz) = s5ze8PqAD8RFJchMy1SgKZYaghX5YZdTY1qcDSU41G0=
 SHA256 (cargo/rusty-fork-0.3.1.tar.gz) = zGv3n/JOZI9tofjR8BHpysJkkbYZ5rkoDytH8XdObuI=
 SHA256 (cargo/safe_arch-0.7.4.tar.gz) = lrAt6C3b4bY25hcMIb5iIiOuoYjvLhOb4KWyGewhUyM=
+SHA256 (cargo/sapling-crypto-0.10.0.tar.gz) = 0Hcs735IqgXthN2Exg6m3SsBs4DpaceUl8NkVVE1pWY=
 SHA256 (cargo/schemars-0.9.0.tar.gz) = TNGR+Tl9V9WBzd0xAUdyUgqkSPZe+ZEFXX9hWCxlFl8=
 SHA256 (cargo/schemars-1.2.2.tar.gz) = aHJ00pO2zcbnPg/uUgvyBJZQCQ1xZPh2ctISo8Uwz0o=
 SHA256 (cargo/schemars_derive-1.2.2.tar.gz) = 2YxncWtGry8LjPdSq8kw9vmuz79nHs+1MduKMdvk4ro=
@@ -364,6 +370,7 @@ SHA256 (cargo/scopeguard-1.2.0.tar.gz) = lBQ/N3JRCfksJi7Sz15ZvOdJjAG8wVAte5r+Q5p
 SHA256 (cargo/sd-notify-0.5.0.tar.gz) = Pk73NZ5pS/rx3SejD512C1TADfrp8ZvQwFo5vJEo/nY=
 SHA256 (cargo/secp256k1-0.33.1.tar.gz) = 1/QEqNq3p6WmMedB2Gmaqcjh1on8Jsz4l8cYdWVJC2k=
 SHA256 (cargo/secp256k1-sys-0.14.1.tar.gz) = 9rKZLUo80kRTmn1dCWaq2+XKf7hopdfjjClJm55wm70=
+SHA256 (cargo/secrecy-0.8.0.tar.gz) = m9HFTqBs/S9rYyGXBN4Lm09y3MK4/e+CC+bNeZeA6R4=
 SHA256 (cargo/semver-1.0.28.tar.gz) = inhS0C/ISJguDBZ+8WOq/5zZHcZAuoXiY8sc5G+uUc0=
 SHA256 (cargo/serde-1.0.228.tar.gz) = mo6U6n83i9Msu9NxmKSpFDYYDFu0ckEeSLXsLiEkrp4=
 SHA256 (cargo/serde-big-array-0.5.1.tar.gz) = Efx8wsdtc+DyfuUqu9ZO7ITUbzcMiDcRIEMxlpNOS38=
@@ -384,7 +391,8 @@ SHA256 (cargo/shlex-2.0.1.tar.gz) = +PrdWchV7yCA3s3vj/Fh62ZhuGkzydguW6KdxgKlWro=
 SHA256 (cargo/signal-hook-registry-1.4.8.tar.gz) = xNtpy6ERCv/A6fe81Iu/h7P0/Hxh/JFVr9TEaes9bBs=
 SHA256 (cargo/signature-3.0.0.tar.gz) = KNVn3LrwBJy4rCYIp2zZX/nkQS4YmdOJ7kAJGMp1N/U=
 SHA256 (cargo/similar-2.7.0.tar.gz) = u7tdllkUFkauZHtC/glNr2xhktFiCHC0SdlVf3SLLao=
-SHA256 (cargo/sinsemilla-0.2.0.tar.gz) = cnRHOLdkuzu3u13PcbYtGcLeign4UKc4j2CI8kQDcpk=
+SHA256 (cargo/sinsemilla-0.2.1.tar.gz) = rovkd2PmiDAyKiH2957T9pkQ92E9GQhE8FRCXFdAYV0=
+SHA256 (cargo/siphasher-1.0.5.tar.gz) = VLlooF2ytuR3UIPazmZlWMXrtfzmAjhQBsSN/o1oRU4=
 SHA256 (cargo/sketches-ddsketch-0.3.1.tar.gz) = DG9zrrktZx4MxNyhZ+WbLetjh8N1ORvJnudD8yaZSis=
 SHA256 (cargo/slab-0.4.12.tar.gz) = DHkN4jEk+atEVE16wF1gRArcWGR5zlAcHW19o82MnPU=
 SHA256 (cargo/smallvec-1.15.2.tar.gz) = jtamPwLIU5yRqGhahvQJlmG6PaAXky9uu+pt4/D6fJA=
@@ -435,6 +443,7 @@ SHA256 (cargo/tonic-0.14.6.tar.gz) = rCpVGMcPqENCOFcy2zP7P0S8TMdIk261gz0t801kRe8
 SHA256 (cargo/tonic-build-0.14.6.tar.gz) = xo9hh1rFKTz3LmyM8BWAhkKMgsNyKemMhAh48XBrAyI=
 SHA256 (cargo/tonic-prost-0.14.6.tar.gz) = UISfaIU75FKs9ZDN4LFGZluNUHs7ivFyYd9H4CwgnqA=
 SHA256 (cargo/tonic-prost-build-0.14.6.tar.gz) = ZU5WQ+/3XX+MmRl84UQO0Zo0dOradMErusSIssr9ric=
+SHA256 (cargo/tonic-reflection-0.14.6.tar.gz) = rMzRNqS/GYEKH96cdO3GEptCpmtE0MHIqqZ660mhRqc=
 SHA256 (cargo/tonic-web-0.14.6.tar.gz) = teahtjGcpLYaTA8MlNQ5yPPtNEzKVv4N9A4f5L4ROAs=
 SHA256 (cargo/tower-0.4.13.tar.gz) = uPqb4N5s9J5TbOGFH5h70hpDt3GwlHPDVJpshT2zfBw=
 SHA256 (cargo/tower-0.5.3.tar.gz) = 6+XvY1EVlfE0Ti1c+mNtlzKSrcDuwfCtRfrp8IUasdQ=
@@ -506,15 +515,15 @@ SHA256 (cargo/winnow-1.0.3.tar.gz) = BZLhydFR+FTm/TgldMOghVJQ4dmy+Z2SgcbmORrzUvE
 SHA256 (cargo/wit-bindgen-0.57.1.tar.gz) = Hr+UToenwlMjOtZ2bgguPNcUtdA4EqzCTDGPVJYUU24=
 SHA256 (cargo/writeable-0.6.3.tar.gz) = H/rlEjstP8CGQ2+INK46sFOig8+sj+CguOquBEdopMQ=
 SHA256 (cargo/wyz-0.5.1.tar.gz) = BfNg/AskKWMpx4/ahSoemugt6c97J9rkt/YvEY93ue0=
+SHA256 (cargo/x25519-dalek-3.0.0.tar.gz) = 5+gTGgMZASf7ImOvxysyLsra5Gtv+Mbzmf9dAvVVmvY=
 SHA256 (cargo/x509-parser-0.18.1.tar.gz) = 1DsPcc4FfaBrwIUbI+4k8/hhkLByA92PVn0LcGoYUgI=
 SHA256 (cargo/xattr-1.6.1.tar.gz) = MuRa1CBvbSR5CFFH8CvC74NKyFiGYkojV1rhN8iqgVY=
 SHA256 (cargo/xorf-0.13.0.tar.gz) = DxOEbJAJwOVQaX3d6FHpNLXfr7znV6XvXt/bJ+oggD4=
 SHA256 (cargo/yasna-0.6.0.tar.gz) = tfZ2XoUrm03I4qdoQ+TWTRzqjnm83gtpAa6o58fwgoI=
 SHA256 (cargo/yoke-0.8.3.tar.gz) = cJ/iOgQktqQ12CFSsb0/37CDNIfV+pDQXUJ2KpiR/vU=
 SHA256 (cargo/yoke-derive-0.8.2.tar.gz) = 3oRMJiyISIFhcs71UCiOfcbHt4FLTuVrPhVT8nXxhY4=
-SHA256 (cargo/zcash_history-0.6.0.tar.gz) = 2j3E+RXv6E1Hk0P7ZVUFz9Jq/P2WX0Z4rV7jOTU6zWI=
 SHA256 (cargo/zcash_note_encryption-0.5.1.tar.gz) = SBLRM5COvxockdJBGhCfY6hjoVJjPbH8f7sPd07erjA=
-SHA256 (cargo/zcash_script-0.6.0.tar.gz) = EBBoWdCKKkEZr4oPqNtyr+NWR3aLVi+Ut6ISStrUEnU=
+SHA256 (cargo/zcash_script-0.7.1.tar.gz) = K5h4wDC9PyNNEsXgyjCA51hcGOBhWPiXjILbOX9a0qQ=
 SHA256 (cargo/zcash_spec-0.2.1.tar.gz) = 3tP1i5NIaqebhay6EAH1KY8npGSJhZk0lU0mJTPuKRU=
 SHA256 (cargo/zerocopy-0.8.52.tar.gz) = zhAimV/1/12EGtfZlPrMIwmM1AFS8sHRHNYHxvUwZT8=
 SHA256 (cargo/zerocopy-derive-0.8.52.tar.gz) = Gufzi3LsKiVOK4fvJ3zyzU+5fL6/lE+qbzM1TaCGeTA=
@@ -527,15 +536,13 @@ SHA256 (cargo/zerovec-0.11.6.tar.gz) = kPkRy8NZq2rxc3fSQiJfTXURmuyH6nEaiAmHsYzXs
 SHA256 (cargo/zerovec-derive-0.11.3.tar.gz) = Yl3EJcqw3KbcPDMZUG5lk9ywip84fqOyhNvVKpLEBVU=
 SHA256 (cargo/zip32-0.3.0.tar.gz) = YBq0vF+DEvo59UEeB+tmtThocGTG6TazTqp48emevk0=
 SHA256 (cargo/zmij-1.0.21.tar.gz) = uISO5n7Miu268+QSIhev+JJjkjG+/GobWNKf/0wsq6o=
+SHA256 (cargo/zpq-blake2-160-0.4.0.tar.gz) = B8qYe4+lMr10Q6MOj9UENhfPTMuyER7PDpE38T0QAwg=
 SHA256 (cargo/zstd-0.14.0.tar.gz) = vwa9gWKvBzSzRHgN61W0KiQprkMIcNE/zBLyOOiA/m4=
 SHA256 (cargo/zstd-safe-8.0.0.tar.gz) = rkLAVVBVeExwBY0Zuo4nVSjoqZpwZoSGis5dpOcWpKs=
 SHA256 (cargo/zstd-sys-2.1.0+zstd.1.5.7.tar.gz) = DvCoAn7D7nEwCrO8vNA5P0NKpyuRym1jWjmUHero7qA=
-SHA256 (elicbarbieri-incrementalmerkletree-d5e07689456e0be0154934aa39d347a9e5f18765.tar.gz) = DS2ZudS97vXiZlpGCMNneBkwRkr3r5DT20j/UUMR/ZY=
-SHA256 (elicbarbieri-librustzcash-605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7.tar.gz) = ijDiq2/eogBfwV/MVpcVm/NPr//FKyc9ynyO5FA4BZM=
-SHA256 (elicbarbieri-orchard-426f5c77a7e1eab302f1088db6ac7679865d7ee4.tar.gz) = 1PRtjx9xx3igntAzmYvzMBU9Xq6hHJlIXw32DhD4Ko4=
-SHA256 (elicbarbieri-sapling-crypto-3c14da616116271fdf48ec032bbf31195e5f6c7f.tar.gz) = 2oNQxDyFX2E5fJd+RdtVdcmHg60sGFZeXhGbOtstIDE=
-SHA256 (elicbarbieri-zebra-ebabeee504850bb9dc0b9a76de158dbc68503220.tar.gz) = QAnMeh9ikEQQOyyYT3kRDdukOl4MVaK+UTYWixnir7U=
-SHA256 (zingolabs-zingod-v1.2.0.tar.gz) = LhmNTRlOefzckJZTq0WpLwsLNASzVIesw6S4lqT6vO8=
+SHA256 (elicbarbieri-librustzcash-5e1a6bba72146c40976dd464525125a4338e3e7a.tar.gz) = hSW0WC8OFv0TKPf4my93DGQcktL/RodXLsD5cSbq4o0=
+SHA256 (elicbarbieri-zebra-a7cf40f2ce8b23189c0a3d1f4da7ba28e2246f90.tar.gz) = 6Wp3s4lD+TQlqDVdIJgXgY6/k5XhORXnmWgeRXr8CtU=
+SHA256 (zingolabs-zingod-v1.3.0.tar.gz) = i5LG2jzPsTlHAgRU/g08q0SLcFfqvaw9DgmL0c2wsjQ=
 SIZE (cargo/addchain-0.3.0.tar.gz) = 10328
 SIZE (cargo/addr2line-0.25.1.tar.gz) = 43134
 SIZE (cargo/adler2-2.0.1.tar.gz) = 13366
@@ -578,7 +585,9 @@ SIZE (cargo/bit-vec-0.10.1.tar.gz) = 30095
 SIZE (cargo/bit-vec-0.9.1.tar.gz) = 29177
 SIZE (cargo/bitflags-1.3.2.tar.gz) = 23021
 SIZE (cargo/bitflags-2.13.0.tar.gz) = 51280
+SIZE (cargo/bitflags-serde-legacy-0.1.1.tar.gz) = 7248
 SIZE (cargo/bitvec-1.1.1.tar.gz) = 225850
+SIZE (cargo/blake2-0.10.6.tar.gz) = 47234
 SIZE (cargo/blake2b_simd-1.0.4.tar.gz) = 34878
 SIZE (cargo/blake2s_simd-1.0.4.tar.gz) = 34401
 SIZE (cargo/block-buffer-0.10.4.tar.gz) = 10538
@@ -645,6 +654,7 @@ SIZE (cargo/defmt-parser-1.0.0.tar.gz) = 10881
 SIZE (cargo/der-0.8.2.tar.gz) = 120967
 SIZE (cargo/der-parser-10.0.0.tar.gz) = 66186
 SIZE (cargo/deranged-0.5.8.tar.gz) = 26885
+SIZE (cargo/derive-getters-0.5.0.tar.gz) = 15257
 SIZE (cargo/digest-0.10.7.tar.gz) = 19557
 SIZE (cargo/digest-0.11.3.tar.gz) = 28955
 SIZE (cargo/dirs-6.0.0.tar.gz) = 14190
@@ -699,7 +709,7 @@ SIZE (cargo/h2-0.4.20.tar.gz) = 180331
 SIZE (cargo/halo2_gadgets-0.6.0.tar.gz) = 277364
 SIZE (cargo/halo2_legacy_pdqsort-0.1.0.tar.gz) = 15602
 SIZE (cargo/halo2_poseidon-0.2.0.tar.gz) = 46590
-SIZE (cargo/halo2_proofs-0.4.0.tar.gz) = 199509
+SIZE (cargo/halo2_proofs-0.4.2.tar.gz) = 211634
 SIZE (cargo/hashbag-0.1.13.tar.gz) = 23413
 SIZE (cargo/hashbrown-0.12.3.tar.gz) = 102968
 SIZE (cargo/hashbrown-0.15.5.tar.gz) = 140908
@@ -736,6 +746,7 @@ SIZE (cargo/imbl-7.0.2.tar.gz) = 155700
 SIZE (cargo/imbl-sized-chunks-0.2.0.tar.gz) = 53686
 SIZE (cargo/impl-codec-0.6.0.tar.gz) = 1823
 SIZE (cargo/impl-trait-for-tuples-0.2.3.tar.gz) = 16398
+SIZE (cargo/incrementalmerkletree-0.9.2.tar.gz) = 47890
 SIZE (cargo/incrementalmerkletree-testing-0.4.0.tar.gz) = 19900
 SIZE (cargo/indenter-0.3.4.tar.gz) = 11101
 SIZE (cargo/indexmap-1.9.3.tar.gz) = 54653
@@ -805,6 +816,7 @@ SIZE (cargo/oid-registry-0.8.1.tar.gz) = 16668
 SIZE (cargo/once_cell-1.21.4.tar.gz) = 35010
 SIZE (cargo/once_cell_polyfill-1.70.2.tar.gz) = 7448
 SIZE (cargo/option-ext-0.2.0.tar.gz) = 7345
+SIZE (cargo/orchard-0.17.0.tar.gz) = 667070
 SIZE (cargo/ordered-float-5.5.0.tar.gz) = 34706
 SIZE (cargo/owo-colors-4.4.0.tar.gz) = 30904
 SIZE (cargo/pairing-0.24.0.tar.gz) = 9748
@@ -812,7 +824,7 @@ SIZE (cargo/parity-scale-codec-3.7.5.tar.gz) = 63227
 SIZE (cargo/parity-scale-codec-derive-3.7.5.tar.gz) = 15947
 SIZE (cargo/parking_lot-0.12.5.tar.gz) = 46735
 SIZE (cargo/parking_lot_core-0.9.12.tar.gz) = 34110
-SIZE (cargo/pasta_curves-0.6.0.tar.gz) = 354843
+SIZE (cargo/pasta_curves-0.6.4.tar.gz) = 600056
 SIZE (cargo/pathdiff-0.2.3.tar.gz) = 7495
 SIZE (cargo/pem-4.0.0.tar.gz) = 18770
 SIZE (cargo/pem-rfc7468-1.0.0.tar.gz) = 25267
@@ -894,6 +906,7 @@ SIZE (cargo/rustls-webpki-0.103.15.tar.gz) = 87465
 SIZE (cargo/rustversion-1.0.22.tar.gz) = 21096
 SIZE (cargo/rusty-fork-0.3.1.tar.gz) = 21108
 SIZE (cargo/safe_arch-0.7.4.tar.gz) = 74564
+SIZE (cargo/sapling-crypto-0.10.0.tar.gz) = 207224
 SIZE (cargo/schemars-0.9.0.tar.gz) = 80032
 SIZE (cargo/schemars-1.2.2.tar.gz) = 94320
 SIZE (cargo/schemars_derive-1.2.2.tar.gz) = 31436
@@ -902,6 +915,7 @@ SIZE (cargo/scopeguard-1.2.0.tar.gz) = 11619
 SIZE (cargo/sd-notify-0.5.0.tar.gz) = 13248
 SIZE (cargo/secp256k1-0.33.1.tar.gz) = 116334
 SIZE (cargo/secp256k1-sys-0.14.1.tar.gz) = 2464608
+SIZE (cargo/secrecy-0.8.0.tar.gz) = 11916
 SIZE (cargo/semver-1.0.28.tar.gz) = 33064
 SIZE (cargo/serde-1.0.228.tar.gz) = 83652
 SIZE (cargo/serde-big-array-0.5.1.tar.gz) = 6618
@@ -922,7 +936,8 @@ SIZE (cargo/shlex-2.0.1.tar.gz) = 19332
 SIZE (cargo/signal-hook-registry-1.4.8.tar.gz) = 21668
 SIZE (cargo/signature-3.0.0.tar.gz) = 15027
 SIZE (cargo/similar-2.7.0.tar.gz) = 53928
-SIZE (cargo/sinsemilla-0.2.0.tar.gz) = 130361
+SIZE (cargo/sinsemilla-0.2.1.tar.gz) = 159126
+SIZE (cargo/siphasher-1.0.5.tar.gz) = 15701
 SIZE (cargo/sketches-ddsketch-0.3.1.tar.gz) = 15792
 SIZE (cargo/slab-0.4.12.tar.gz) = 19080
 SIZE (cargo/smallvec-1.15.2.tar.gz) = 34899
@@ -973,6 +988,7 @@ SIZE (cargo/tonic-0.14.6.tar.gz) = 111304
 SIZE (cargo/tonic-build-0.14.6.tar.gz) = 15204
 SIZE (cargo/tonic-prost-0.14.6.tar.gz) = 6932
 SIZE (cargo/tonic-prost-build-0.14.6.tar.gz) = 15483
+SIZE (cargo/tonic-reflection-0.14.6.tar.gz) = 20825
 SIZE (cargo/tonic-web-0.14.6.tar.gz) = 722017
 SIZE (cargo/tower-0.4.13.tar.gz) = 106906
 SIZE (cargo/tower-0.5.3.tar.gz) = 110488
@@ -1044,15 +1060,15 @@ SIZE (cargo/winnow-1.0.3.tar.gz) = 187990
 SIZE (cargo/wit-bindgen-0.57.1.tar.gz) = 71227
 SIZE (cargo/writeable-0.6.3.tar.gz) = 26685
 SIZE (cargo/wyz-0.5.1.tar.gz) = 18790
+SIZE (cargo/x25519-dalek-3.0.0.tar.gz) = 96305
 SIZE (cargo/x509-parser-0.18.1.tar.gz) = 102625
 SIZE (cargo/xattr-1.6.1.tar.gz) = 15952
 SIZE (cargo/xorf-0.13.0.tar.gz) = 31365
 SIZE (cargo/yasna-0.6.0.tar.gz) = 40598
 SIZE (cargo/yoke-0.8.3.tar.gz) = 33132
 SIZE (cargo/yoke-derive-0.8.2.tar.gz) = 15077
-SIZE (cargo/zcash_history-0.6.0.tar.gz) = 57562
 SIZE (cargo/zcash_note_encryption-0.5.1.tar.gz) = 19377
-SIZE (cargo/zcash_script-0.6.0.tar.gz) = 82511
+SIZE (cargo/zcash_script-0.7.1.tar.gz) = 140570
 SIZE (cargo/zcash_spec-0.2.1.tar.gz) = 8989
 SIZE (cargo/zerocopy-0.8.52.tar.gz) = 284102
 SIZE (cargo/zerocopy-derive-0.8.52.tar.gz) = 98218
@@ -1065,12 +1081,10 @@ SIZE (cargo/zerovec-0.11.6.tar.gz) = 128583
 SIZE (cargo/zerovec-derive-0.11.3.tar.gz) = 22115
 SIZE (cargo/zip32-0.3.0.tar.gz) = 23234
 SIZE (cargo/zmij-1.0.21.tar.gz) = 26665
+SIZE (cargo/zpq-blake2-160-0.4.0.tar.gz) = 320599
 SIZE (cargo/zstd-0.14.0.tar.gz) = 33824
 SIZE (cargo/zstd-safe-8.0.0.tar.gz) = 29475
 SIZE (cargo/zstd-sys-2.1.0+zstd.1.5.7.tar.gz) = 781981
-SIZE (elicbarbieri-incrementalmerkletree-d5e07689456e0be0154934aa39d347a9e5f18765.tar.gz) = 173023
-SIZE (elicbarbieri-librustzcash-605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7.tar.gz) = 2861742
-SIZE (elicbarbieri-orchard-426f5c77a7e1eab302f1088db6ac7679865d7ee4.tar.gz) = 666317
-SIZE (elicbarbieri-sapling-crypto-3c14da616116271fdf48ec032bbf31195e5f6c7f.tar.gz) = 188240
-SIZE (elicbarbieri-zebra-ebabeee504850bb9dc0b9a76de158dbc68503220.tar.gz) = 7155235
-SIZE (zingolabs-zingod-v1.2.0.tar.gz) = 3666287
+SIZE (elicbarbieri-librustzcash-5e1a6bba72146c40976dd464525125a4338e3e7a.tar.gz) = 4274945
+SIZE (elicbarbieri-zebra-a7cf40f2ce8b23189c0a3d1f4da7ba28e2246f90.tar.gz) = 8123494
+SIZE (zingolabs-zingod-v1.3.0.tar.gz) = 3735088

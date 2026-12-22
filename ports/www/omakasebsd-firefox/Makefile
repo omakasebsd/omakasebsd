@@ -2,11 +2,12 @@ COMMENT =	OmakaseBSD's defaults for Firefox, with uBlock Origin
 
 # The newest uBlock Origin on addons.mozilla.org, signed by Mozilla. It only
 # seeds new profiles: from there Firefox keeps it up to date on its own.
-UBO_V =		1.77.4
-UBO_FILE =	5316374
+UBO_V =		1.78.0
+UBO_FILE =	5440433
 
 DISTNAME =	ublock_origin-${UBO_V}
 PKGNAME =	omakasebsd-firefox-1.0
+REVISION =	0
 EXTRACT_SUFX =	.xpi
 EXTRACT_ONLY =
 WRKDIST =	${WRKDIR}

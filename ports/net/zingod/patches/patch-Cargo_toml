@@ -10,41 +10,41 @@ Index: Cargo.toml
  
  # Use the edition 2021 dependency resolver in the workspace, to match the crates
  resolver = "2"
-@@ -114,9 +116,9 @@
- zingod-grpc-snapshot = { path = "packages/zingod-grpc-snapshot", version = "1.2.0" }
- zingod-grpc = { path = "packages/zingod-grpc", version = "1.2.0" }
- # p2p layer (zingod-peers): zebra v7.0.0 (mainnet NU7) on the same librustzcash/orchard/sapling forks patched below
--zebra-chain = { git = "https://github.com/elicbarbieri/zebra.git", rev = "ebabeee504850bb9dc0b9a76de158dbc68503220", version = "15.0.0" }
--zebra-network = { git = "https://github.com/elicbarbieri/zebra.git", rev = "ebabeee504850bb9dc0b9a76de158dbc68503220", version = "15.0.0" }
--zebra-test = { git = "https://github.com/elicbarbieri/zebra.git", rev = "ebabeee504850bb9dc0b9a76de158dbc68503220", version = "5.0.0" }
-+zebra-chain = { path = "modcargo-git/zebra/zebra-chain", version = "15.0.0" }
-+zebra-network = { path = "modcargo-git/zebra/zebra-network", version = "15.0.0" }
-+zebra-test = { path = "modcargo-git/zebra/zebra-test", version = "5.0.0" }
+@@ -119,9 +121,9 @@
+ zingod-grpc-snapshot = { path = "packages/zingod-grpc-snapshot", version = "1.3.0" }
+ zingod-grpc = { path = "packages/zingod-grpc", version = "1.3.0" }
+ # p2p layer (zingod-peers): zebra fork `lazy-network-v8.0.0` (8.0.0), on the librustzcash rev patched below
+-zebra-chain = { git = "https://github.com/elicbarbieri/zebra.git", rev = "a7cf40f2ce8b23189c0a3d1f4da7ba28e2246f90", version = "20.0.0" }
+-zebra-network = { git = "https://github.com/elicbarbieri/zebra.git", rev = "a7cf40f2ce8b23189c0a3d1f4da7ba28e2246f90", version = "21.0.0" }
+-zebra-test = { git = "https://github.com/elicbarbieri/zebra.git", rev = "a7cf40f2ce8b23189c0a3d1f4da7ba28e2246f90", version = "6.2.0" }
++zebra-chain = { path = "modcargo-git/zebra/zebra-chain", version = "20.0.0" }
++zebra-network = { path = "modcargo-git/zebra/zebra-network", version = "21.0.0" }
++zebra-test = { path = "modcargo-git/zebra/zebra-test", version = "6.2.0" }
  # Height → gRPC-framed compact block, served as contiguous mmap spans
- zingod-index-compact-block = { path = "packages/zingod-index-compact-block", version = "1.2.0" }
+ zingod-index-compact-block = { path = "packages/zingod-index-compact-block", version = "1.3.0" }
  # Block hash <-> height: the locator every by-hash request resolves through.
-@@ -159,15 +161,15 @@
- # - Forks on the releases zebra v7.0.0 uses (orchard 0.16, sapling-crypto 0.9, incrementalmerkletree 0.9)
- # - drop each once released
+@@ -163,15 +165,15 @@
+ # - rev = `TransactionBytes::check_v7_encoded_rules` (ZIP 248 rules w/o curve arithmetic)
+ # - drop once `CompressedTransaction` ships in a zcash_primitives release
  [patch.crates-io]
--incrementalmerkletree = { git = "https://github.com/elicbarbieri/incrementalmerkletree.git", rev = "d5e07689456e0be0154934aa39d347a9e5f18765" }
--orchard = { git = "https://github.com/elicbarbieri/orchard.git", rev = "426f5c77a7e1eab302f1088db6ac7679865d7ee4" }
--sapling-crypto = { git = "https://github.com/elicbarbieri/sapling-crypto.git", rev = "3c14da616116271fdf48ec032bbf31195e5f6c7f" }
--zcash_primitives = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
--zcash_protocol = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
--zcash_transparent = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
--zcash_address = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
--zcash_encoding = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
--equihash = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "605917a30e76ca2bfe8eda7d6bfef8b0314fb7e7" }
-+incrementalmerkletree = { path = "modcargo-git/incrementalmerkletree/incrementalmerkletree" }
-+orchard = { path = "modcargo-git/orchard" }
-+sapling-crypto = { path = "modcargo-git/sapling-crypto" }
+-zcash_primitives = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_protocol = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_transparent = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_address = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_encoding = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_keys = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-zcash_history = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-equihash = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
+-f4jumble = { git = "https://github.com/elicbarbieri/librustzcash.git", rev = "5e1a6bba72146c40976dd464525125a4338e3e7a" }
 +zcash_primitives = { path = "modcargo-git/librustzcash/zcash_primitives" }
 +zcash_protocol = { path = "modcargo-git/librustzcash/components/zcash_protocol" }
 +zcash_transparent = { path = "modcargo-git/librustzcash/zcash_transparent" }
 +zcash_address = { path = "modcargo-git/librustzcash/components/zcash_address" }
 +zcash_encoding = { path = "modcargo-git/librustzcash/components/zcash_encoding" }
++zcash_keys = { path = "modcargo-git/librustzcash/zcash_keys" }
++zcash_history = { path = "modcargo-git/librustzcash/zcash_history" }
 +equihash = { path = "modcargo-git/librustzcash/components/equihash" }
++f4jumble = { path = "modcargo-git/librustzcash/components/f4jumble" }
  
  # Release codegen a profiler can attribute to source lines (`release` stays lean)
  # - Frame pointers = other half, no Cargo key for them: pass

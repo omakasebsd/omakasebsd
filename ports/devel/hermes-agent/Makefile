@@ -2,10 +2,9 @@ COMMENT =		self-improving AI agent for the terminal
 
 GH_ACCOUNT =		NousResearch
 GH_PROJECT =		hermes-agent
-GH_TAGNAME =		v1.0.3
-REVISION =		1
+GH_TAGNAME =		v1.0.8
 # the commit the tag points to, for the install stamp
-HERMES_COMMIT =		0d1146454c1f98757ec420f14ab480c29dc8367e
+HERMES_COMMIT =		a6a705983d77be85fa50121eb5f7768f4f6c321d
 
 CATEGORIES =		devel
 
@@ -78,8 +77,8 @@ HERMES_SKIP =		.[!.]* AGENTS.md CONTRIBUTING*.md Dockerfile README.*.md \
 			contributors docker docker-compose*.yml evals flake.lock \
 			flake.nix justfile lefthook.yml nix oxlint.config.shared.mts \
 			package.json pnpm-lock.yaml pnpm-workspace.yaml ruff.toml \
-			setup-hermes.ps1 setup-hermes.sh setup.py tests tests-js \
-			ui-tui uv.lock web website
+			scripts/desktop_rig setup-hermes.ps1 setup-hermes.sh setup.py \
+			tests tests-js ui-tui uv.lock web website
 
 HERMES_DIR =		${PREFIX}/libexec/hermes-agent
 HERMES_VENV =		${HERMES_DIR}/venv

@@ -7,6 +7,27 @@ ${LOCALSTATEDIR}/zingod. The configuration is ${SYSCONFDIR}/zingod.toml;
 it follows a zakurad on this machine and serves light wallets on
 127.0.0.1:8137. Its log goes to syslog(3) as daemon.info.
 
+Upgrading to 1.3.0
+==================
+
+The compact-block and transparent-address indexes must resync. zingod
+1.3.0 uses format 2 for both and refuses to start with format 1.
+
+Stop zingod before upgrading. Move just those two index directories
+aside, keeping them as backups. With the packaged configuration and
+both indexes present:
+
+    # rcctl stop zingod
+    # backup=$(mktemp -d ${LOCALSTATEDIR}/zingod-format1.XXXXXXXX) && \
+        mv ${LOCALSTATEDIR}/zingod/indexes/compact_block \
+           ${LOCALSTATEDIR}/zingod/indexes/transparent_address "$backup/"
+
+If you changed the paths, use the ones under [index.compact_block] and
+[index.transparent_address] in ${SYSCONFDIR}/zingod.toml. Leave the other
+indexes and state in place. Allow space for both the backups and the
+new indexes. After upgrading, run 'rcctl start zingod' and let it
+rebuild the missing indexes from the validator before serving wallets.
+
 Following a local zakurad
 =========================
 

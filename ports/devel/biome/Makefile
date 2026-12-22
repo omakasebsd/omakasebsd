@@ -1,8 +1,8 @@
 COMMENT =		formatter, linter and language server for web projects
 
-V =			2.6.11
+V =			2.6.12
 DIST_TUPLE +=		github biomejs biome \
-			522d2c6b2754ca231033724e250a231de2c1bd87 .
+			691c06857888c5107cf320e5441cf38f5b6ec0dc .
 DIST_TUPLE +=		github react react \
 			78c2d377d79a7284339fc24b560dd503daf314cc \
 			modcargo-git/react

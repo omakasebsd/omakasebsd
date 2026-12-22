@@ -3,7 +3,7 @@ ONLY_FOR_ARCHS =	${LP64_ARCHS}
 
 COMMENT =		Zcash full node
 
-V =			1.10.0
+V =			1.10.2
 CRATE =			zakura
 DISTNAME =		${CRATE}-${V}
 
@@ -24,6 +24,8 @@ MODULES =		devel/cargo
 CONFIGURE_STYLE =	cargo
 SEPARATE_BUILD =	Yes
 DPB_PROPERTIES =	parallel
+
+MODCARGO_ENV +=		GIT_CEILING_DIRECTORIES=${WRKDIR}
 
 # RocksDB and libsecp256k1 are built from the sources in their
 # crates; RocksDB is built without bzip2 and zlib compression

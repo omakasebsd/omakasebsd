@@ -1,6 +1,6 @@
 COMMENT =		self-hosted Git forge
 
-VERSION =		15.0.13
+VERSION =		15.0.14
 DISTNAME =		forgejo-src-${VERSION}
 PKGNAME =		forgejo-${VERSION}
 CATEGORIES =		www devel

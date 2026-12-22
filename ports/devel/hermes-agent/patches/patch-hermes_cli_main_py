@@ -1,7 +1,8 @@
 Index: hermes_cli/main.py
 --- hermes_cli/main.py.orig
 +++ hermes_cli/main.py
-@@ -3156,5 +3156,6 @@ def _default_to_chat(args) -> None:
+@@ -3035,6 +3035,7 @@ def _default_to_chat(args) -> None:
+ @survives_full_disk
  def main():
      """Main entry point for hermes CLI."""
 -    _set_process_title()
