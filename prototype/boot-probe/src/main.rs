@@ -27,6 +27,28 @@ fn main() -> Status {
     Status::SUCCESS
 }
 
+fn software_sha256() -> bool {
+    use sha2::{Digest, Sha256};
+    let expected = [
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22,
+        0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00,
+        0x15, 0xad,
+    ];
+    Sha256::digest(b"abc")[..] == expected
+}
+
+fn rng_check(mut fill: impl FnMut(&mut [u8]) -> bool) -> &'static str {
+    let mut first = [0; 32];
+    let mut second = [0; 32];
+    if !fill(&mut first) || !fill(&mut second) {
+        "read failed"
+    } else if first == second || first == [0; 32] || second == [0; 32] {
+        "invalid samples"
+    } else {
+        "two samples OK"
+    }
+}
+
 fn request(algorithm: u16, index: u8) -> [u8; 20] {
     let mut command = [0; 20];
     command[0..2].copy_from_slice(&0x8001u16.to_be_bytes());
@@ -71,6 +93,20 @@ fn measurement<'buf>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checks_hash_and_rng_samples() {
+        assert!(software_sha256());
+        assert_eq!(rng_check(|_| false), "read failed");
+        for samples in [[0, 1], [1, 0], [1, 1], [1, 2]] {
+            let mut values = samples.into_iter();
+            let result = rng_check(|buffer| {
+                buffer.fill(values.next().unwrap());
+                true
+            });
+            assert_eq!(result == "two samples OK", samples == [1, 2]);
+        }
+    }
 
     #[test]
     fn read_only_command() {

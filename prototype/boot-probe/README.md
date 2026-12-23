@@ -12,6 +12,10 @@ The overview and PCR pages use the YubiKey unlock screen's white-on-black font. 
 
 On dedicated removable FAT media, place the standalone executable at `EFI/BOOT/BOOTX64.EFI` without replacing an existing file. Do not use the internal EFI partition. If Secure Boot enforces signatures, use a trusted signing process; do not disable it to test enforcement. Connect the YubiKey and choose the removable device from the one-time UEFI boot menu.
 
-The overview shows firmware variables, protocol availability, FIDO GetInfo results, TPM capabilities and event log access. `P` reads PCRs 0 through 23, eight at a time per active supported bank. Enter advances, `R` rescans and Esc exits to firmware. Photograph the results if needed; nothing is saved. The firmware may continue its normal boot sequence after exit.
+Photograph the overview and `U` pages. Enter advances, `R` rescans and Esc exits to firmware. Nothing is saved. Firmware may continue its normal boot sequence after exit.
+
+- `U` lists the USB interfaces visible to UEFI, six per page, even without a TPM. Compare with `usbdevs` in OpenBSD. For the YubiKey `1050:0407`, look for interface 1, class `03/00/00`, and the FIDO endpoints. OUT `00` means no interrupt output endpoint. If the key is missing, try a direct port before power-on. If it is present, distinguish a rejected interface from an INIT or GetInfo failure on the overview.
+- The overview checks whether PK, KEK, db and dbx are populated, not which keys they contain. It compares two 32-byte RNG samples for zero or repeated output, not entropy quality. A passing software SHA256 test means hashing is available without firmware Hash or Hash2 services.
+- The probe reads SHA256 PCRs 0, 2, 4 and 7 when active. `OK` means a nonzero digest was returned, not that the boot is trusted. `P` displays PCRs 0 through 23, eight at a time per supported active bank. Check event log availability and truncation separately.
 
 A missing protocol or failed USB transfer does not prove the hardware lacks the feature. FIDO discovery depends on firmware exposing USB I/O and supporting synchronous interrupt input. The probe does not replay the log, certify firmware integrity or verify that custom key enrollment is allowed.
