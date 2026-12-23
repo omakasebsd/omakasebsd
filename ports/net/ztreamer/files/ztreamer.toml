@@ -1,0 +1,9 @@
+[network]
+cache_dir = "${LOCALSTATEDIR}/ztreamer"
+identity_dir = "${LOCALSTATEDIR}/ztreamer/identity"
+
+[rpc]
+cookie_dir = "${LOCALSTATEDIR}/ztreamer"
+
+[state]
+cache_dir = "${LOCALSTATEDIR}/ztreamer"

@@ -1,0 +1,4 @@
+Ztreamer is a Zcash indexer and light wallet server from Zcash Labs.
+It builds a compact LMDB index from an embedded Zakura node or follows
+a separate node over JSON-RPC. It serves the lightwallet protocol over
+gRPC and exports Prometheus metrics.

@@ -1,0 +1,48 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The ztreamerd service runs as _ztreamer and keeps its compact index in
+${LOCALSTATEDIR}/ztreamer/index. It serves light wallets over plaintext
+gRPC on 127.0.0.1:9067 and Prometheus metrics on 127.0.0.1:9999. Keep
+metrics private. To serve wallets off-host, configure --tls-cert and
+--tls-key along with --grpc-listen. See ztreamerd --help for the flags.
+
+Embedded node (default)
+=======================
+
+The service starts its own Zakura node. It reads ${SYSCONFDIR}/ztreamer.toml
+and stores the chain under ${LOCALSTATEDIR}/ztreamer. Allow several hundred
+GB for the chain in addition to the index. The index file is sparse and
+has a default logical size of 64 GiB. Check free space before starting.
+
+    # rcctl enable ztreamerd
+    # rcctl start ztreamerd
+
+Indexing starts once the embedded node is near the chain tip. Check
+syslog for progress. This build embeds Zakura 1.10.0, which supports
+Mainnet through height 3728739. Upgrade before that height.
+
+Following a separate zakurad instead
+=====================================
+
+To avoid running two nodes on the same host, add the following to the
+[rpc] section of ${SYSCONFDIR}/zakura.toml, keeping cookie authentication on:
+
+    listen_addr = "127.0.0.1:8232"
+
+Give _ztreamer a private copy of the cookie. Repeat the install command
+whenever zakurad replaces its cookie, including after a reboot.
+
+    # rcctl restart zakurad
+    # install -o root -g _ztreamer -m 640 ${LOCALSTATEDIR}/zakura/.cookie \
+        ${SYSCONFDIR}/ztreamer.cookie
+    # rcctl enable ztreamerd
+    # rcctl set ztreamerd flags --index-dir ${LOCALSTATEDIR}/ztreamer/index \
+        --remote-rpc http://127.0.0.1:8232 \
+        --remote-rpc-cookie ${SYSCONFDIR}/ztreamer.cookie
+    # rcctl restart ztreamerd
+
+On Mainnet, remote mode imports a signed snapshot by default and checks
+it against the node. The node and ztreamerd must agree on the Mainnet
+NU8 activation height. Use a separate index directory for each network.

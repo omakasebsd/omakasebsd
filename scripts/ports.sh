@@ -57,8 +57,9 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     net/localsend-cli net/localsend-gui
     sysutils/omakase-update
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
-    net/zakura net/zingod net/zinder devel/hermes-agent devel/hermes-firewall
-    www/forgejo devel/biome net/flare-messenger
+    net/zakura net/zingod net/zinder net/ztreamer
+    devel/hermes-agent devel/hermes-firewall www/forgejo devel/biome
+    net/flare-messenger
     security/yubico/yubikey-manager
     security/routstr-confidential-provers net/routstrd"
 if [ "$OPENBSD_ARCH" = amd64 ]; then

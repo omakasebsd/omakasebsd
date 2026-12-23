@@ -1,0 +1,14 @@
+@newgroup _ztreamer:984
+@newuser _ztreamer:984:984::Ztreamer Account:${LOCALSTATEDIR}/ztreamer:/sbin/nologin
+@rcscript ${RCDIR}/ztreamerd
+@bin bin/ztreamerd
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/login.conf.d/ztreamerd
+@sample ${SYSCONFDIR}/login.conf.d/ztreamerd
+share/examples/ztreamer/
+share/examples/ztreamer/ztreamer.toml
+@sample ${SYSCONFDIR}/ztreamer.toml
+@mode 0750
+@owner _ztreamer
+@group _ztreamer
+@sample ${LOCALSTATEDIR}/ztreamer/
