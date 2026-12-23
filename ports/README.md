@@ -3,9 +3,10 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
-Zakura Zcash node, the Zingod and Zinder indexers, Hermes Agent and its
-prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr, YubiKey
-Manager and the Routstr client with the helpers of its confidential requests.
+Zakura Zcash node, the Zingod, Zinder and Ztreamer indexers, Hermes Agent
+and its prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr,
+YubiKey Manager and the Routstr client with the helpers of its confidential
+requests.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -33,6 +34,7 @@ Manager and the Routstr client with the helpers of its confidential requests.
 | `net/zakura` | 1.11.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
 | `net/zinder` | 0.44.0 | Zcash indexer for wallets and block explorers, not bundled |
+| `net/ztreamer` | 0.4.4pre20261218 | Zcash light wallet server with embedded or remote Zakura, not bundled |
 | `devel/hermes-agent` | 1.1.0 | AI agent for the terminal, from Nous Research |
 | `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
 | `www/forgejo` | 15.0.15 | self-hosted Git forge, not bundled |
@@ -505,6 +507,17 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   new block and reopened its indexes after a restart. On arm64, where
   RocksDB needs its includes reordered to build, the wallet preset
   followed Zakura 1.11.0 on Mainnet for a minute during the initial sync.
+- `net/ztreamer` is Zcash Labs' indexer and light wallet server. The
+  December 18 snapshot embeds Zakura 1.10.0; the nodes in the tagged
+  releases had already reached their Mainnet stop height. The `ztreamerd`
+  service runs as `_ztreamer` (ID 984) and stores its index and node data
+  in `/var/ztreamer`. The [package readme](net/ztreamer/pkg/README) also
+  covers following an existing `zakurad` over authenticated JSON-RPC.
+  As in OpenBSD's `databases/lmdb`, the bundled LMDB uses `MDB_WRITEMAP`
+  so reads and writes go through the same mapping on a system without a
+  unified buffer cache. Tested on OpenBSD 8.0/amd64 on Regtest: embedded
+  and remote modes served the same genesis block over gRPC, and the
+  embedded node reopened its index after a restart.
 - `devel/hermes-agent` is Hermes Agent from Nous Research, which neither
   OpenBSD nor any other port has. Upstream runs it from its source tree
   and builds no wheels outside Nix, so the port installs the tree under
