@@ -3,6 +3,7 @@ COMMENT =		unofficial GUI client for Signal instant messenger
 V =			0.23.2
 DISTNAME =		flare-${V}
 PKGNAME =		flare-messenger-${V}
+REVISION =		0
 CATEGORIES =		net
 
 HOMEPAGE =		https://mobile.schmidhuberj.de/flare
@@ -41,6 +42,8 @@ MAKE_ENV +=		CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=${MAKE_JOBS} \
 			GETTEXT_DIR=${LOCALBASE} LIBSQLITE3_SYS_USE_PKG_CONFIG=1
 
 post-patch:
+	sed -i 's/^DBusActivatable=true$$/DBusActivatable=false/' \
+	    ${WRKSRC}/data/de.schmidhuberj.Flare.desktop.in.in
 	cd ${WRKSRC}/vendor/flare-types && \
 	    file=src/convert/from_presage.rs && \
 	    hash=$$(sha256 -q $$file) && \
