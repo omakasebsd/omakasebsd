@@ -125,15 +125,19 @@ mod firmware {
         output: Option<u8>,
     }
 
-    fn identify(usb: &mut UsbIo) -> Option<Interface> {
-        let hid = usb.interface_descriptor().ok()?;
+    fn identify(usb: &mut UsbIo) -> Reply<Interface> {
+        let hid = usb
+            .interface_descriptor()
+            .map_err(|_| "interface read failed")?;
         if hid.interface_class != 3 || hid.interface_subclass != 0 || hid.interface_protocol != 0 {
-            return None;
+            return Err("not FIDO HID");
         }
         let mut input = None;
         let mut output = None;
         for index in 0..hid.num_endpoints {
-            let ep = usb.endpoint_descriptor(index).ok()?;
+            let ep = usb
+                .endpoint_descriptor(index)
+                .map_err(|_| "endpoint read failed")?;
             let addr = ep.endpoint_address;
             if ep.attributes & 3 != 3 || ep.max_packet_size != 64 || addr & 15 == 0 {
                 continue;
@@ -144,8 +148,8 @@ mod firmware {
                 output = Some(addr);
             }
         }
-        let input = input?;
-        let device = usb.device_descriptor().ok()?;
+        let input = input.ok_or("no 64-byte interrupt IN")?;
+        let device = usb.device_descriptor().map_err(|_| "device read failed")?;
         let (vendor, product, number) = (device.id_vendor, device.id_product, hid.interface_number);
         if (vendor, product, number) != (0x1050, 0x0407, 1) {
             let mut report = [0; 7];
@@ -157,12 +161,12 @@ mod firmware {
                 ControlTransfer::DataIn(&mut report),
                 500,
             )
-            .ok()?;
+            .map_err(|_| "HID report read failed")?;
             if report != [0x06, 0xd0, 0xf1, 0x09, 1, 0xa1, 1] {
-                return None;
+                return Err("unrecognized HID report");
             }
         }
-        Some(Interface {
+        Ok(Interface {
             vendor,
             product,
             number,
@@ -239,13 +243,28 @@ mod firmware {
         }
     }
 
-    pub fn show(screen: &mut crate::screen::Screen) {
+    pub fn show(screen: &mut crate::screen::Screen, page: Option<usize>) -> bool {
         let handles = match boot::locate_handle_buffer(SearchType::from_proto::<UsbIo>()) {
             Ok(handles) => handles,
-            Err(e) => return line!(screen, "USB scan: {:?}", e.status()),
+            Err(error) => {
+                line!(screen, "USB I/O: {:?}", error.status());
+                return false;
+            }
         };
         let mut found = false;
-        for &handle in handles.iter() {
+        let mut failed = 0;
+        let start = page.unwrap_or(0) * 6;
+        let limit = if page.is_some() {
+            line!(
+                screen,
+                "USB interfaces: {} | YubiKey 1050:0407",
+                handles.len()
+            );
+            6
+        } else {
+            handles.len()
+        };
+        for (index, &handle) in handles.iter().enumerate().skip(start).take(limit) {
             let params = OpenProtocolParams {
                 handle,
                 agent: boot::image_handle(),
@@ -254,9 +273,40 @@ mod firmware {
             let Ok(mut usb) = (unsafe {
                 boot::open_protocol::<UsbIo>(params, OpenProtocolAttributes::GetProtocol)
             }) else {
+                failed += 1;
+                if page.is_some() {
+                    line!(screen, "{index}: USB open failed");
+                }
                 continue;
             };
-            let Some(mut key) = identify(&mut usb) else {
+            if page.is_some() {
+                let (Ok(device), Ok(hid)) = (usb.device_descriptor(), usb.interface_descriptor())
+                else {
+                    line!(screen, "{index}: descriptor read failed");
+                    continue;
+                };
+                let (vendor, product) = (device.id_vendor, device.id_product);
+                line!(
+                    screen,
+                    "{index}: {vendor:04x}:{product:04x} if={} class={:02x}/{:02x}/{:02x} ep={}",
+                    hid.interface_number,
+                    hid.interface_class,
+                    hid.interface_subclass,
+                    hid.interface_protocol,
+                    hid.num_endpoints
+                );
+                match identify(&mut usb) {
+                    Ok(key) => line!(
+                        screen,
+                        "   FIDO IN={:02x} OUT={:02x}",
+                        key.input,
+                        key.output.unwrap_or(0)
+                    ),
+                    Err(reason) => line!(screen, "   {reason}"),
+                }
+                continue;
+            }
+            let Ok(mut key) = identify(&mut usb) else {
                 continue;
             };
             found = true;
@@ -297,9 +347,17 @@ mod firmware {
                 Err(e) => line!(screen, "  {e}"),
             }
         }
-        if !found {
-            line!(screen, "USB: no FIDO HID interface found");
+        if page.is_some() {
+            return handles.len() > start + limit;
         }
+        if !found {
+            line!(
+                screen,
+                "USB: {} handles, {failed} open failures, no FIDO",
+                handles.len()
+            );
+        }
+        false
     }
 }
 

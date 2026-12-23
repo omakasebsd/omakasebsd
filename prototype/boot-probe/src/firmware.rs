@@ -33,6 +33,26 @@ fn available(protocol: Guid) -> &'static str {
     }
 }
 
+fn variable(name: &CStr16, vendor: &VariableVendor) -> &'static str {
+    match runtime::get_variable(name, vendor, &mut []) {
+        Ok(_) => "empty",
+        Err(error) if error.status() == Status::BUFFER_TOO_SMALL => "present",
+        Err(error) if error.status() == Status::NOT_FOUND => "absent",
+        Err(_) => "unknown",
+    }
+}
+
+fn rng() -> &'static str {
+    use uefi::proto::rng::Rng;
+    let Ok(handle) = boot::get_handle_for_protocol::<Rng>() else {
+        return "not found";
+    };
+    let Ok(mut rng) = boot::open_protocol_exclusive::<Rng>(handle) else {
+        return "open failed";
+    };
+    super::rng_check(|buffer| rng.get_rng(None, buffer).is_ok())
+}
+
 fn overview(screen: &mut Screen) {
     line!(screen, "OmakaseBoot probe | read-only, not attestation");
     line!(
@@ -54,10 +74,29 @@ fn overview(screen: &mut Screen) {
         flag(cstr16!("AuditMode")),
         flag(cstr16!("DeployedMode"))
     );
+    let global = &VariableVendor::GLOBAL_VARIABLE;
+    let database = &VariableVendor::IMAGE_SECURITY_DATABASE;
     line!(
         screen,
-        "RNG: {}  Hash: {}  Hash2: {}  Security2: {}",
-        available(guid!("3152bca5-eade-433d-862e-c01cdc291f44")),
+        "PK:{} KEK:{} db:{} dbx:{}",
+        variable(cstr16!("PK"), global),
+        variable(cstr16!("KEK"), global),
+        variable(cstr16!("db"), database),
+        variable(cstr16!("dbx"), database)
+    );
+    line!(
+        screen,
+        "RNG: {}  Software SHA256: {}",
+        rng(),
+        if super::software_sha256() {
+            "OK"
+        } else {
+            "failed"
+        }
+    );
+    line!(
+        screen,
+        "Hash: {}  Hash2: {}  Security2: {}",
         available(guid!("42881c98-a4f3-44b0-a39d-dfa18667d8cd")),
         available(guid!("da836f8d-217f-4ca0-99c2-1ca4e16077ea")),
         available(guid!("94ab2f58-1438-4ef1-9152-18941a3a0e68"))
@@ -121,6 +160,31 @@ fn page(screen: &mut Screen, tpm: &mut Tcg, algorithm: u16, width: usize, name: 
     }
 }
 
+fn menu(screen: &mut Screen) -> char {
+    line!(screen, "U: USB details   R: rescan   Esc: exit");
+    screen.show();
+    let selection = key();
+    if selection != 'U' {
+        return selection;
+    }
+    for index in 0.. {
+        let mut details = Screen::new();
+        let more = super::usb::show(&mut details, Some(index));
+        if more {
+            line!(details, "Enter: next   R: overview   Esc: exit");
+        } else {
+            line!(details, "Enter/R: overview   Esc: exit");
+        }
+        details.show();
+        match key() {
+            '\r' if more => continue,
+            '\r' | 'R' => return 'R',
+            _ => return 'Q',
+        }
+    }
+    'Q'
+}
+
 fn inspect(screen: &mut Screen) -> uefi::Result<bool> {
     let handle = boot::get_handle_for_protocol::<Tcg>()?;
     let mut tpm = unsafe {
@@ -172,9 +236,27 @@ fn inspect(screen: &mut Screen) -> uefi::Result<bool> {
     if active & 31 == 0 {
         return Err(Status::UNSUPPORTED.into());
     }
-    line!(screen, "P: read PCRs   R: rescan   Other: exit to firmware");
-    screen.show();
-    match key() {
+    if active & 2 != 0 {
+        screen.append(format_args!("SHA256 PCR reads:"));
+        for index in [0, 2, 4, 7] {
+            let command = super::request(11, index);
+            let mut response = [0; 128];
+            let result = match tpm.submit_command(&command, &mut response) {
+                Err(_) => "UEFI error",
+                Ok(()) => match super::measurement(&command, &response, 32) {
+                    Ok(bytes) if bytes == [0; 32] => "zero",
+                    Ok(_) => "OK",
+                    Err(_) => "failed",
+                },
+            };
+            screen.append(format_args!(" {index}:{result}"));
+        }
+        line!(screen, "");
+    } else {
+        line!(screen, "SHA256 PCR bank inactive");
+    }
+    line!(screen, "P: all PCR values");
+    match menu(screen) {
         'P' => (),
         'R' => return Ok(true),
         _ => return Ok(false),
@@ -207,15 +289,13 @@ pub fn run() {
         let _ = system::with_stdout(|out| out.clear());
         let mut screen = Screen::new();
         overview(&mut screen);
-        super::usb::show(&mut screen);
+        super::usb::show(&mut screen, None);
         match inspect(&mut screen) {
             Ok(true) => continue,
             Ok(false) => return,
             Err(error) => line!(screen, "TCG2 unavailable: {:?}", error.status()),
         }
-        line!(screen, "R: rescan   Other: exit to firmware");
-        screen.show();
-        if key() != 'R' {
+        if menu(&mut screen) != 'R' {
             return;
         }
     }
