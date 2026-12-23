@@ -244,13 +244,14 @@ on the first console with the screen locked, and Hyprland and the Omarchy
 shell bring up the bar, menu, launcher and themed terminals. The image also
 installs Firefox, Flare, Kitty and Crush. Parts of Omarchy do not work yet,
 such as the network and Bluetooth panels; [ports/README.md](ports/README.md)
-lists them. The server flavour has only been run in QEMU.
+lists them. The server flavour has been run in QEMU and on a
+[DigitalOcean droplet](DIGITALOCEAN.md).
 
 Try OmakaseBSD, an image for running OmakaseBSD in a VM on an Apple
 Silicon Mac, is built from `build/try-image.sh` ([try/README.md](try/README.md)):
 OpenBSD/arm64 with the desktop set up and a kernel with a display driver
 for QEMU. Its user is fixed, `omakase` with the password `omakase`.
 
-No image is published yet, and the image is not signed with our own key. The
+Install images for amd64 are on the [releases page](https://github.com/omakasebsd/omakasebsd/releases). They are not signed with our own key yet. The
 installer sets the timezone to UTC without asking. See [HACKING.md](HACKING.md)
 for how to build and test.

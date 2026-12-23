@@ -25,7 +25,7 @@
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <script src="app.js?v=2" defer></script>
 <script src="nostr-live.js?v=1.1.0" defer></script>
 </head>
@@ -34,7 +34,7 @@
 
 <header class="bar">
   <a class="mark" href="#top" aria-label="OmakaseBSD, top of page"><span class="mark-fugu" aria-hidden="true"><img src="favicon.png" alt="" width="34" height="34"></span>omakasebsd</a>
-  <p class="bar-status"><span class="live-dot" aria-hidden="true"></span><span class="bar-now">early, first image out</span><span>based on OpenBSD 8.0</span><span>amd64 · arm64 on a Mac</span></p>
+  <p class="bar-status"><span class="live-dot" aria-hidden="true"></span><span class="bar-now">early, images out</span><span>based on OpenBSD 8.0</span><span>amd64 · arm64 on a Mac</span></p>
   <nav class="bar-nav" aria-label="Sections">
     <a href="#menu">the menu</a>
     <a href="#agents">agents</a>
@@ -172,7 +172,7 @@
       <h3 class="course-name">Desktop</h3>
       <div class="course-body">
         <p>Hyprland 0.57.2 and the Omarchy shell (bar, menu, launcher, lock screen, themes) run on a laptop with Intel graphics, ThinkPads with the old GM45 chip included. The image installs Firefox with uBlock Origin, the Signal client Flare, Kitty, foot, Crush, the GitHub CLI, btop, htop, ncdu, git and restic, and gives the rest of the disk to <code>/home</code>. The Passwords shortcut picks from your Bitwarden vault.</p>
-        <p>What only some people want stays off the image and installs on first use: the colour picker, the nightlight, LocalSend to share files with your phone (a small native client of our own) and, on amd64, Herdr. Our packages sit on top of OpenBSD's and come from <code>pkg.omakasebsd.org</code>, signed, for amd64 and arm64. Update in the menu, or the bar's update button, runs <code>syspatch</code> for the base and <code>pkg_add -u</code> for the rest.</p>
+        <p>What only some people want stays off the image and installs on first use: the colour picker, the nightlight, LocalSend to share files with your phone (a small native client of our own) and, on amd64, Herdr. Our packages sit on top of OpenBSD's and come from <code>pkg.omakasebsd.org</code>, signed, for amd64 and arm64. Update in the menu, or the bar's update button, runs <code>syspatch</code> for the base, <code>fw_update</code> for firmware and <code>pkg_add -u</code> for the rest.</p>
       </div>
       <span class="course-tag">now · works, rough edges</span>
       <dl class="course-ledger">
@@ -244,13 +244,14 @@
   </div>
   <div class="release-grid">
     <div class="release-copy">
-      <p>The first release changes nothing you'd notice after install, and everything before it. A small front-end asks its questions, desktop or server among them, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has. We didn't rewrite the installer; we answered it.</p>
+      <p>The installer leaves OpenBSD's own sets alone and changes everything around them. A small front-end asks its questions, desktop or server among them, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has. We didn't rewrite the installer; we answered it.</p>
       <p>Our packages are signed with our own <a href="https://man.openbsd.org/signify.1"><code>signify(1)</code></a> key, and <code>pkg_add</code> checks them. The install image is not signed yet: check it against its SHA256 file.</p>
     </div>
     <table class="diffstat">
       <caption>Where the fork touches OpenBSD</caption>
       <tbody>
-        <tr><th scope="row">distrib/miniroot/install.sub</th><td class="d-add">asks, writes the response file</td></tr>
+        <tr><th scope="row">distrib/miniroot/omakase.sh</th><td class="d-add">new: asks, writes the response file</td></tr>
+        <tr><th scope="row">distrib/miniroot/install.sub</th><td class="d-add">mirrors, bundled packages, /data</td></tr>
         <tr><th scope="row">distrib/miniroot/dot.profile</th><td class="d-add">starts the front-end</td></tr>
         <tr><th scope="row">distrib/amd64/</th><td class="d-add">firmware and sets on the image</td></tr>
         <tr class="d-line"><th scope="row">kernel, userland, base sets</th><td class="d-up">upstream, unmodified</td></tr>
@@ -268,12 +269,14 @@
     <div class="install-os">
       <h3>Download it</h3>
       <p>The image is on the <a href="https://github.com/omakasebsd/omakasebsd/releases">releases page</a>. Download <code>omakasebsd80.img</code> and its <code>SHA256</code> file, and check them before writing:</p>
-      <pre class="install-cmd">sha256 -C SHA256 omakasebsd80.img      # OpenBSD
-shasum -a 256 -c SHA256                # macOS, Linux</pre>
+      <pre class="install-cmd"># OpenBSD
+sha256 -C SHA256 omakasebsd80.img
+# macOS, Linux
+shasum -a 256 -c SHA256</pre>
     </div>
     <div class="install-os">
       <h3>Or build it</h3>
-      <p>You need an amd64 machine running OpenBSD 8.0 or OmakaseBSD, and a user who may use <code>doas</code>. So far the build has only been run on OmakaseBSD. Tell your agent to clone the repository, read <a href="https://github.com/omakasebsd/omakasebsd/blob/main/HACKING.md">HACKING.md</a> and build the install image, or run it yourself:</p>
+      <p>You need an amd64 machine running OpenBSD 8.0 or OmakaseBSD, a user who may use <code>doas</code>, and the Rust and LLVM tools that HACKING.md lists. So far the build has only been run on OmakaseBSD. Tell your agent to clone the repository, read <a href="https://github.com/omakasebsd/omakasebsd/blob/main/HACKING.md">HACKING.md</a> and build the install image, or run it yourself:</p>
       <pre class="install-cmd">git clone https://github.com/omakasebsd/omakasebsd
 cd omakasebsd
 scripts/ports.sh build
@@ -288,7 +291,8 @@ build/image.sh</pre>
     <div class="install-os">
       <h3>Linux</h3>
       <p>Find your USB device with <code>lsblk</code> (for example <code>/dev/sdX</code>), unmount any mounted partitions, then write the image:</p>
-      <pre class="install-cmd">sudo dd if=omakasebsd80.img of=/dev/sdX bs=1M status=progress conv=fsync</pre>
+      <pre class="install-cmd">sudo dd if=omakasebsd80.img of=/dev/sdX \
+  bs=1M status=progress conv=fsync</pre>
     </div>
     <div class="install-os">
       <h3>macOS</h3>
@@ -324,10 +328,10 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
   <ol class="track">
     <li><span class="t-ver">0.1</span><span class="t-what">An image that boots in QEMU, installs encrypted single-disk or RAID 1C mirror, and passes automated boot tests.</span><span class="t-state">done</span></li>
     <li><span class="t-ver">0.1</span><span class="t-what">Full question front-end and wifi with bundled firmware, tested on real hardware.</span><span class="t-state">done</span></li>
-    <li><span class="t-ver">0.1</span><span class="t-what">A server flavour without a desktop: sshd, ssh keys, a fixed network and <code>/data</code> unlocked over ssh.</span><span class="t-state">tested in qemu</span></li>
+    <li><span class="t-ver">0.1</span><span class="t-what">A server flavour without a desktop: sshd, ssh keys, a fixed network and <code>/data</code> unlocked over ssh.</span><span class="t-state">tested in vms</span></li>
     <li><span class="t-ver">0.1</span><span class="t-what">A published install image for amd64, a build server, and Try OmakaseBSD, the desktop on arm64 in a Mac app.</span><span class="t-state">done</span></li>
     <li class="t-now"><span class="t-ver">now</span><span class="t-what">The desktop layer: Hyprland, the Omarchy shell and signed packages for amd64 and arm64 at <code>pkg.omakasebsd.org</code> work. The rest of the Omarchy UI and a good set of default software are being filled in.</span><span class="t-state">in progress</span></li>
-    <li><span class="t-ver">lab</span><span class="t-what">Unlocking the encrypted disk with a YubiKey: either of two enrolled keys, with its PIN and a touch, and no passphrase. A separate <a href="https://github.com/omakasebsd/omakasebsd/releases/tag/v80-20261220-yubikey">test image for amd64</a> is out, for disks you can afford to lose. Enrolling real keys and booting with them still needs testing.</span><span class="t-state">experimental</span></li>
+    <li><span class="t-ver">lab</span><span class="t-what">Unlocking the encrypted disk with a YubiKey: either of two enrolled keys, with its PIN and a touch, and no passphrase. The install image <a href="https://github.com/omakasebsd/omakasebsd/blob/main/YUBIKEY-UNLOCK.md">offers it</a> when booted in UEFI mode. It is still being tested on real machines, so use a disk you can afford to lose. Lose both keys and the disk stays locked.</span><span class="t-state">experimental</span></li>
     <li><span class="t-ver">next</span><span class="t-what">A signed install image, boot tests of every build, and the server flavour on real hardware.</span><span class="t-state">next</span></li>
     <li class="t-later"><span class="t-ver">then</span><span class="t-what">Agent sandbox profiles (<code>pledge</code>/<code>unveil</code>) and a thinner base.</span><span class="t-state">planned</span></li>
   </ol>
@@ -341,7 +345,7 @@ sudo dd if=omakasebsd80.img of=/dev/rdiskN bs=1m</pre>
   <ol class="track tasks">
     <li><span class="t-ver">desktop</span><span class="t-what">Get more of the Omarchy UI working. The network and Bluetooth panels, notifications sent by Omarchy's scripts and anything that talks to systemd don't work yet.</span><span class="t-state">high value</span></li>
     <li><span class="t-ver">software</span><span class="t-what">Port the programs a good default desktop needs. Omarchy picks a generous set, and much of it is still missing here.</span><span class="t-state">high value</span></li>
-    <li><span class="t-ver">hardware</span><span class="t-what">Install the image on your laptop or server and report what breaks. The server flavour has only run in QEMU.</span><span class="t-state">anyone</span></li>
+    <li><span class="t-ver">hardware</span><span class="t-what">Install the image on your laptop or server and report what breaks. The server flavour has run in QEMU and on a <a href="https://github.com/omakasebsd/omakasebsd/blob/main/DIGITALOCEAN.md">DigitalOcean droplet</a>, not yet on a machine of its own.</span><span class="t-state">anyone</span></li>
     <li><span class="t-ver">mac</span><span class="t-what">Try the desktop in <a href="https://github.com/omakasebsd/omakasebsd-try/releases">Try OmakaseBSD</a> and <a href="https://github.com/omakasebsd/omakasebsd-try/issues">tell us</a> what does not work.</span><span class="t-state">anyone</span></li>
     <li><span class="t-ver">displays</span><span class="t-what">Teach aquamarine to notice monitors being plugged and unplugged. <a href="https://github.com/omakasebsd/omakasebsd/blob/main/ports/README.md#known-gaps">Notes on how</a>.</span><span class="t-state">needs hardware</span></li>
     <li><span class="t-ver">firefox</span><span class="t-what">Check the bundled Firefox in an Omarchy session on a real machine: <a href="https://github.com/omakasebsd/omakasebsd/issues/11">issue #11</a>.</span><span class="t-state">good start</span></li>
