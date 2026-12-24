@@ -42,7 +42,7 @@ Manager and the Routstr client with the helpers of its confidential requests.
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/yubico/yubikey-manager` | 5.9.1p0 | `ykman` with OpenBSD USB OTP support, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
-| `net/routstrd` | 0.6.2 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
+| `net/routstrd` | 0.6.3 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
@@ -661,7 +661,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   model no node serves confidentially gets the 400
   `no_confidential_provider` with the new text. With an empty wallet every
   inference request stops at 402 before routing, so no inference was
-  tested with that package. An upgrade from 0.6.2p3 keeps the wallet.
+  tested with that package. An upgrade from 0.6.2p4 keeps the wallet.
   `routstrd stop` lets a running confidential request finish, and waits
   for one whose client has left; this was tested on Node with the
   daemon's HTTP handler and a stand-in for the node. On Node the daemon
