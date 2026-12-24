@@ -180,9 +180,18 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 .shots-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.6rem; align-items: start; }
 .shot { margin: 0; min-width: 0; }
 .shot-main { grid-row: 1 / 3; }
-.shot a { display: block; border: 1px solid var(--rule); }
-.shot a:hover { border-color: var(--green); }
-.shot img { display: block; width: 100%; height: auto; }
+.shot-open { display: block; width: 100%; padding: 0; border: 1px solid var(--rule); background: none; cursor: zoom-in; }
+.shot-open:hover { border-color: var(--green); }
+.shot-open img { display: block; width: 100%; height: auto; }
+/* The picture over the whole page. A click anywhere or Esc closes it. */
+.shot-full { display: none; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--black); overflow: hidden; }
+.shot-full:popover-open { display: block; }
+html:has(.shot-full:popover-open) { overflow: hidden; }
+.shot-full button { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-out; }
+.shot-full button:focus-visible { outline: none; }
+.shot-full button:focus-visible span { text-decoration: underline; text-underline-offset: .3em; }
+.shot-full img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.shot-full span { position: absolute; top: 0; right: 0; padding: .7rem 1rem; background: var(--black); color: var(--green); font: 700 .8rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .shot figcaption { margin-top: .7rem; font-size: .78rem; line-height: 1.55; color: var(--dim); max-width: 68ch; }
 
 /* man page sections */

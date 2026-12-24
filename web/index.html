@@ -25,7 +25,7 @@
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 <script src="app.js?v=3" defer></script>
 <script src="nostr-live.js?v=1.1.0" defer></script>
 </head>
@@ -112,15 +112,24 @@
   </div>
   <div class="shots-grid">
     <figure class="shot shot-main">
-      <a href="assets/desktop/tiled-3024.webp"><img src="assets/desktop/tiled-1600.webp" srcset="assets/desktop/tiled-800.webp 800w, assets/desktop/tiled-1600.webp 1600w, assets/desktop/tiled-3024.webp 3024w" sizes="(max-width: 960px) 92vw, 62vw" width="1600" height="1039" loading="lazy" decoding="async" alt="The OmakaseBSD desktop with three tiled windows under a thin bar: a terminal with a large green pixel fugu and the system information at the top left, the coding agent Crush below it, and Firefox with this website on the right."></a>
+      <button type="button" class="shot-open" popovertarget="shot-tiled"><img src="assets/desktop/tiled-1600.webp" srcset="assets/desktop/tiled-800.webp 800w, assets/desktop/tiled-1600.webp 1600w, assets/desktop/tiled-3024.webp 3024w" sizes="(max-width: 960px) 92vw, 62vw" width="1600" height="1039" loading="lazy" decoding="async" alt="The OmakaseBSD desktop with three tiled windows under a thin bar: a terminal with a large green pixel fugu and the system information at the top left, the coding agent Crush below it, and Firefox with this website on the right."></button>
+      <div class="shot-full" id="shot-tiled" popover role="dialog" aria-label="Tiled desktop, full size">
+        <button type="button" popovertarget="shot-tiled" popovertargetaction="hide" aria-label="Close the picture" autofocus><img src="assets/desktop/tiled-3024.webp" width="1600" height="1039" loading="lazy" decoding="async" alt=""><span aria-hidden="true">Close</span></button>
+      </div>
       <figcaption>Fastfetch, Crush on a Routstr model, and Firefox with uBlock Origin, tiled by Hyprland. The theme is Tokyo Night, the default.</figcaption>
     </figure>
     <figure class="shot">
-      <a href="assets/desktop/themes-2880.webp"><img src="assets/desktop/themes-1600.webp" srcset="assets/desktop/themes-800.webp 800w, assets/desktop/themes-1600.webp 1600w, assets/desktop/themes-2880.webp 2880w" sizes="(max-width: 960px) 45vw, 31vw" width="1600" height="1000" loading="lazy" decoding="async" alt="The theme picker: a large preview of the Nord theme in the middle, with narrow strips of other dark and light themes on both sides, each with a pixel fugu in its own colour."></a>
+      <button type="button" class="shot-open" popovertarget="shot-themes"><img src="assets/desktop/themes-1600.webp" srcset="assets/desktop/themes-800.webp 800w, assets/desktop/themes-1600.webp 1600w, assets/desktop/themes-2880.webp 2880w" sizes="(max-width: 960px) 45vw, 31vw" width="1600" height="1000" loading="lazy" decoding="async" alt="The theme picker: a large preview of the Nord theme in the middle, with narrow strips of other dark and light themes on both sides, each with a pixel fugu in its own colour."></button>
+      <div class="shot-full" id="shot-themes" popover role="dialog" aria-label="Theme picker, full size">
+        <button type="button" popovertarget="shot-themes" popovertargetaction="hide" aria-label="Close the picture" autofocus><img src="assets/desktop/themes-2880.webp" width="1600" height="1000" loading="lazy" decoding="async" alt=""><span aria-hidden="true">Close</span></button>
+      </div>
       <figcaption>The theme picker. There are 24 themes, and each one colours the bar, the terminals and the wallpaper.</figcaption>
     </figure>
     <figure class="shot">
-      <a href="assets/desktop/firefox-crush-2880.webp"><img src="assets/desktop/firefox-crush-1600.webp" srcset="assets/desktop/firefox-crush-800.webp 800w, assets/desktop/firefox-crush-1600.webp 1600w, assets/desktop/firefox-crush-2880.webp 2880w" sizes="(max-width: 960px) 45vw, 31vw" width="1600" height="1000" loading="lazy" decoding="async" alt="Firefox showing the pledge(2) manual page on the left and the coding agent Crush on the right, with its list of models to choose from."></a>
+      <button type="button" class="shot-open" popovertarget="shot-firefox-crush"><img src="assets/desktop/firefox-crush-1600.webp" srcset="assets/desktop/firefox-crush-800.webp 800w, assets/desktop/firefox-crush-1600.webp 1600w, assets/desktop/firefox-crush-2880.webp 2880w" sizes="(max-width: 960px) 45vw, 31vw" width="1600" height="1000" loading="lazy" decoding="async" alt="Firefox showing the pledge(2) manual page on the left and the coding agent Crush on the right, with its list of models to choose from."></button>
+      <div class="shot-full" id="shot-firefox-crush" popover role="dialog" aria-label="Firefox and Crush, full size">
+        <button type="button" popovertarget="shot-firefox-crush" popovertargetaction="hide" aria-label="Close the picture" autofocus><img src="assets/desktop/firefox-crush-2880.webp" width="1600" height="1000" loading="lazy" decoding="async" alt=""><span aria-hidden="true">Close</span></button>
+      </div>
       <figcaption>The same desktop in the Everforest theme: Firefox, and Crush asking for a model on its first start.</figcaption>
     </figure>
   </div>
