@@ -1,3 +1,18 @@
 {
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-12-24T09:44:55.523Z",
+        "reason": "Agent triage: .usb is only the frame of the USB guide list; its rows (summary, .usb-steps) carry 1rem/1.6rem padding and their hover fill runs edge to edge on purpose"
+      }
+    ]
+  }
 }
