@@ -2,9 +2,9 @@ COMMENT =		self-improving AI agent for the terminal
 
 GH_ACCOUNT =		NousResearch
 GH_PROJECT =		hermes-agent
-GH_TAGNAME =		v1.0.8
+GH_TAGNAME =		v1.1.0
 # the commit the tag points to, for the install stamp
-HERMES_COMMIT =		a6a705983d77be85fa50121eb5f7768f4f6c321d
+HERMES_COMMIT =		064c0c9df2d1df27a813b5978bcd11fd757dcb2d
 
 CATEGORIES =		devel
 

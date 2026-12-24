@@ -3,7 +3,7 @@ ONLY_FOR_ARCHS =	${LP64_ARCHS}
 
 COMMENT =		small LocalSend GUI
 
-V =			0.1.1
+V =			0.1.2
 
 DIST_TUPLE +=		github jooray localsend-rs-gui v${V} .
 # The LocalSend core, which Cargo.toml takes from git at this tag, as a

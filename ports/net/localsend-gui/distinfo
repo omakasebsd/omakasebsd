@@ -475,7 +475,7 @@ SHA256 (cargo/zerovec-0.11.9.tar.gz) = 9Yonmc/poWcMfqjtvVLvjtuTyzen+DvzG6njXZ2ua
 SHA256 (cargo/zerovec-derive-0.11.7.tar.gz) = w3Q92/R3ONkpzRri4ZnUDQFil53+Ma74rmRtK/AL+Xo=
 SHA256 (cargo/zlib-rs-0.6.10.tar.gz) = fk7Qv3Q2AZ7vVqLI9KentCC2OFLvlAQLk6god2gv6xQ=
 SHA256 (cargo/zmij-1.0.23.tar.gz) = KWZtCrv60ePcTc9hRHMN06OrIlu72sgzGTRbG0TM/Bs=
-SHA256 (jooray-localsend-rs-gui-v0.1.1.tar.gz) = FJWHx5dvkzmmYxRHsymWcZK2IetaBVpYpK/43XtErww=
+SHA256 (jooray-localsend-rs-gui-v0.1.2.tar.gz) = mApDrm5UFmLVy+AsVbVqNr1THQ4g1v+Qwz4c8xvpi6g=
 SHA256 (localsend-localsend-v1.19.1.tar.gz) = z8r7bXXyK/IE7NkcJQNK3bP4k2Q2AMm+H4c2ok3EHK0=
 SIZE (cargo/ab_glyph-0.2.33.tar.gz) = 20998
 SIZE (cargo/ab_glyph_rasterizer-0.1.10.tar.gz) = 11206
@@ -954,5 +954,5 @@ SIZE (cargo/zerovec-0.11.9.tar.gz) = 132005
 SIZE (cargo/zerovec-derive-0.11.7.tar.gz) = 23232
 SIZE (cargo/zlib-rs-0.6.10.tar.gz) = 220691
 SIZE (cargo/zmij-1.0.23.tar.gz) = 28612
-SIZE (jooray-localsend-rs-gui-v0.1.1.tar.gz) = 1126377
+SIZE (jooray-localsend-rs-gui-v0.1.2.tar.gz) = 1128919
 SIZE (localsend-localsend-v1.19.1.tar.gz) = 7431306

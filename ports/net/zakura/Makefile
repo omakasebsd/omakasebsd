@@ -3,7 +3,7 @@ ONLY_FOR_ARCHS =	${LP64_ARCHS}
 
 COMMENT =		Zcash full node
 
-V =			1.10.2
+V =			1.11.0
 CRATE =			zakura
 DISTNAME =		${CRATE}-${V}
 

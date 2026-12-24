@@ -1,6 +1,6 @@
 COMMENT =		unofficial GUI client for Signal instant messenger
 
-V =			0.23.2
+V =			0.23.3
 DISTNAME =		flare-${V}
 PKGNAME =		flare-messenger-${V}
 CATEGORIES =		net

@@ -24,20 +24,20 @@ Manager and the Routstr client with the helpers of its confidential requests.
 | `wayland/hyprpicker` | 0.4.8 | color picker (Omarchy's Capture > Color), not bundled |
 | `wayland/hyprsunset` | 0.4.0 | blue light filter (Omarchy's nightlight), not bundled |
 | `net/localsend-cli` | 1.19.1 | LocalSend, the official command line program (Omarchy's Share and Receive), not bundled |
-| `net/localsend-gui` | 0.1.1 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
+| `net/localsend-gui` | 0.1.2 | small LocalSend app in Rust, drawn on the CPU (Omarchy's Share and Receive), not bundled |
 | `sysutils/omakase-update` | 1.1 | `omakase-update`: base patches with syspatch, firmware with fw_update, then packages, ours first |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 1.1.0 | coding agent for the terminal |
-| `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.0, default preferences |
-| `net/zakura` | 1.10.2 | Zcash full node (`zakurad`) |
+| `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.2, default preferences |
+| `net/zakura` | 1.11.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
 | `net/zinder` | 0.44.0 | Zcash indexer for wallets and block explorers, not bundled |
-| `devel/hermes-agent` | 1.0.8 | AI agent for the terminal, from Nous Research |
+| `devel/hermes-agent` | 1.1.0 | AI agent for the terminal, from Nous Research |
 | `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
-| `www/forgejo` | 15.0.14 | self-hosted Git forge, not bundled |
+| `www/forgejo` | 15.0.15 | self-hosted Git forge, not bundled |
 | `devel/biome` | 2.6.12 | formatter, linter and language server for web projects, not bundled |
-| `net/flare-messenger` | 0.23.2 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
+| `net/flare-messenger` | 0.23.3 | unofficial Signal desktop client, bundled in place of OpenBSD 8.0's 0.20.3 |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/yubico/yubikey-manager` | 5.9.1p0 | `ykman` with OpenBSD USB OTP support, not bundled |
@@ -430,9 +430,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   for the Try OmakaseBSD image, and those packages are published too, in
   `aarch64/` of the package repository next to `amd64/`. Every port here
   has an arm64 package except `net/signal-cli` and `sysutils/herdr`,
-  which are amd64 only, and `devel/biome`: in the arm64 VM (12 GB of
-  memory, 4 GB of swap) rustc is killed while it builds the `biome`
-  binary with link-time optimization, every time.
+  which are amd64 only. `devel/biome` is linked with thin LTO on arm64:
+  with full LTO rustc runs out of memory in the VM (12 GB, 4 GB of swap).
 - `wayland/libinput-openbsd`, in `try/ports/` and not here, is OpenBSD's
   port of 8.0 with one change: absolute pointer motion from tablets
   (`WSMOUSE_TYPE_TPANEL`), such as QEMU's usb-tablet, scaled from the
@@ -483,12 +482,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   mapping did not see what was written to a page that an older mapping
   held, so zingod stopped on a page checksum mismatch within a minute.
   Each new mapping is now invalidated with msync(2). Built on amd64,
-  `port-lib-depends-check` is clean; tested with `rcctl` against
-  `zakurad`, syncing for minutes and restarted, with `zingod verify`
-  clean afterwards. It cannot read `zakurad`'s cookie (mode 0600), so
-  the package readme has `zakurad`'s RPC on loopback without cookie
-  authentication. A login class raises its open-file limit to 4096: it
-  refuses to start below 1280. User and group `_zingod`, ID 989.
+  `port-lib-depends-check` is clean; tested with `rcctl` against `zakurad`,
+  syncing for minutes and restarted, with `zingod verify` clean afterwards.
+  On arm64, 1.3.0 followed Zakura 1.11.0 for a minute and verified clean.
+  It cannot read `zakurad`'s cookie (mode 0600), so the package readme has
+  `zakurad`'s RPC on loopback without cookie authentication. A login class
+  raises its open-file limit to 4096: it refuses to start below 1280. User
+  and group `_zingod`, ID 989.
 - `net/zinder` is the Zcash Foundation's indexer. The `zinder` service
   runs as `_zinder` (ID 985) and stores its indexes in `/var/zinder`.
   The wallet preset follows a local `zakurad` over authenticated JSON-RPC
@@ -548,7 +548,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Leptonica for something only image results need, and without it
   images are logged as not fully scanned. Built, packaged and installed
   on arm64; `portcheck` is clean. Upstream's 76 plugin tests passed on
-  arm64 with the installed Hermes 1.0.3 and on amd64 with the staged
+  arm64 with the installed Hermes 1.1.0 and on amd64 with the staged
   Hermes 1.0.8. With a fake OpenAI-compatible server a `hermes chat -q` that runs a
   `terminal` tool call goes through the plugin, which logs
   `passed-unavailable` without a key and passes the result unchanged.
@@ -602,7 +602,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `doas ykman otp info` to check the slots. For CCID, run `doas rcctl
   enable pcscd` and `doas rcctl start pcscd`. The port tests exercise
   `ykman info` and `ykman otp info` against simulated USB reports from a
-  YubiKey 5C NFC. Tested on amd64, not yet with a physical key.
+  YubiKey 5C NFC. Tested on amd64 and arm64, not yet with a physical key.
 - `security/routstr-confidential-provers` builds `cu-prover` and `cu-2pc`
   from jooray/routstr-confidential at commit 1318fbb (2026-12-08), the
   commit the nodes' `cu-sidecar` runs: protocol 3, 2PC `split-public-3`.
