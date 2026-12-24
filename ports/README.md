@@ -502,7 +502,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   require an absent destination, the port reserves the name with a
   private directory first. Tested on amd64 against Zakura on Regtest:
   all three presets reached readiness and the wallet preset followed a
-  new block and reopened its indexes after a restart.
+  new block and reopened its indexes after a restart. On arm64, where
+  RocksDB needs its includes reordered to build, the wallet preset
+  followed Zakura 1.11.0 on Mainnet for a minute during the initial sync.
 - `devel/hermes-agent` is Hermes Agent from Nous Research, which neither
   OpenBSD nor any other port has. Upstream runs it from its source tree
   and builds no wheels outside Nix, so the port installs the tree under

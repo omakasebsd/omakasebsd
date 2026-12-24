@@ -1,0 +1,18 @@
+sys/sysctl.h uses the types of sys/types.h. Only arm64 compiles this.
+
+Index: modcargo-crates/rust-librocksdb-sys-0.49.1+11.12.0/rocksdb/util/crc32c_arm64.cc
+--- modcargo-crates/rust-librocksdb-sys-0.49.1+11.12.0/rocksdb/util/crc32c_arm64.cc.orig
++++ modcargo-crates/rust-librocksdb-sys-0.49.1+11.12.0/rocksdb/util/crc32c_arm64.cc
+@@ -23,10 +23,10 @@
+ #include <sys/sysctl.h>
+ #endif
+ #if defined(__OpenBSD__)
++#include <sys/types.h>
++#include <sys/sysctl.h>
+ #include <machine/armreg.h>
+ #include <machine/cpu.h>
+-#include <sys/sysctl.h>
+-#include <sys/types.h>
+ #endif
+ 
+ #ifdef HAVE_ARM64_CRYPTO
