@@ -78,9 +78,15 @@ pub fn verify(
         VerifyingKey::from_sec1_bytes(&point).map_err(|_| "Invalid credential public key")?;
     let signature =
         Signature::from_der(assertion.signature).map_err(|_| "Invalid ES256 signature")?;
-    let digest = Sha256::new().chain_update(auth).chain_update(challenge);
     public
-        .verify_digest(digest, &signature)
+        .verify_digest(
+            |digest: &mut Sha256| {
+                digest.update(auth);
+                digest.update(challenge);
+                Ok(())
+            },
+            &signature,
+        )
         .map_err(|_| "Assertion signature failed")?;
 
     let (iv, ciphertext) = encrypted
@@ -114,7 +120,7 @@ mod tests {
     fn pair() -> Pair<'static> {
         let secret = DiskSecret::generate().unwrap();
         let seal = |n, id: &'static [u8]| {
-            let point = signer(n).verifying_key().to_encoded_point(false);
+            let point = signer(n).verifying_key().to_sec1_point(false);
             let credential = Credential {
                 id,
                 public_key: point.as_bytes()[1..].try_into().unwrap(),
