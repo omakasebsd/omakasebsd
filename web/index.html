@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OmakaseBSD — OpenBSD, chef's choice</title>
+<title>OmakaseBSD: OpenBSD, chef's choice</title>
 <meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution in two flavours: a Hyprland + Omarchy desktop, or a server without GUI. Offline installer, encrypted by default. Install image for amd64, and a Mac app to try it on Apple Silicon.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://omakasebsd.org/">
 <meta property="og:site_name" content="OmakaseBSD">
 <meta property="og:url" content="https://omakasebsd.org/">
-<meta property="og:title" content="OmakaseBSD — OpenBSD, chef's choice">
-<meta property="og:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
+<meta property="og:title" content="OmakaseBSD: OpenBSD, chef's choice">
+<meta property="og:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI. Installs offline, encrypted by default.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://omakasebsd.org/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
+<meta property="og:image:alt" content="OmakaseBSD: OpenBSD, chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="OmakaseBSD — OpenBSD, chef's choice">
-<meta name="twitter:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI: the careful system, served finished.">
+<meta name="twitter:title" content="OmakaseBSD: OpenBSD, chef's choice">
+<meta name="twitter:description" content="An opinionated OpenBSD distribution in the making, as a desktop or as a server without GUI. Installs offline, encrypted by default.">
 <meta name="twitter:image" content="https://omakasebsd.org/og.png?v=2">
-<meta name="twitter:image:alt" content="OmakaseBSD — OpenBSD. Chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
+<meta name="twitter:image:alt" content="OmakaseBSD: OpenBSD, chef's choice. A pixel pufferfish bursting into green, magenta and amber squares.">
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -51,10 +51,10 @@
 <section class="stage" id="top" aria-labelledby="hero-title">
   <div class="stage-copy">
     <h1 id="hero-title" class="display"><span class="g">OpenBSD.</span><span class="m">Chef's choice.</span></h1>
-    <p class="lede">OmakaseBSD is being built to serve the most careful operating system there is, finished: offline install, working wifi, encryption by default and a safe home for AI coding agents. It comes in two flavours.</p>
+    <p class="lede">OpenBSD is the most careful operating system there is. We are building OmakaseBSD so that it comes ready to use, with an offline install, working wifi, encryption by default and a safe home for AI coding agents. It comes in two flavours.</p>
     <dl class="flavours">
       <dt>desktop</dt><dd>With a GUI: Hyprland and the Omarchy shell.</dd>
-      <dt>server</dt><dd>No GUI, no X. Just sshd and your ssh key.</dd>
+      <dt>server</dt><dd>sshd and your ssh key, without X.</dd>
     </dl>
     <div class="actions">
       <a class="btn btn-solid" href="#install">get an image <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
@@ -149,7 +149,7 @@
     <li class="course play m">
       <h3 class="course-name">Encryption</h3>
       <div class="course-body">
-        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up, and with two matching disks it builds an encrypted RAID 1C mirror by default. A lost laptop is a lost laptop, not a lost life. A server has one more option, described under Server.</p>
+        <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up, and with two matching disks it builds an encrypted RAID 1C mirror by default. Whoever finds a lost laptop needs your passphrase to read the disk. A server has one more option, described under Server.</p>
       </div>
       <span class="course-tag">0.1 · working</span>
       <dl class="course-ledger">
@@ -207,7 +207,7 @@
     <li class="course mute">
       <h3 class="course-name">Thin</h3>
       <div class="course-body">
-        <p>Secure by default works best with fewer defaults. Less running, less installed, less to patch.</p>
+        <p>A laptop install should run fewer services and carry fewer packages, so there is less to patch.</p>
       </div>
       <span class="course-tag">planned · next</span>
       <dl class="course-ledger">
@@ -222,8 +222,8 @@
   <h2 id="agents-h" class="statement-title">Agents run shell commands now. <span class="m">The operating system should be the one that says no.</span></h2>
   <div class="statement-cols">
     <p>Coding agents read your files, install packages and execute what they write. Most of them run on systems designed around the assumption that whoever types a command meant it.</p>
-    <p>OpenBSD has a different habit. With <a href="https://man.openbsd.org/pledge.2"><code>pledge(2)</code></a> a program promises what it will do; with <a href="https://man.openbsd.org/unveil.2"><code>unveil(2)</code></a> it declares which paths it may ever see. Break the promise and the kernel ends the program. Privilege separation, W^X and signed releases are the background, not the feature list.</p>
-    <p>That's the ground our agent tooling stands on: Crush is already packaged and running, and sandbox profiles to hand an agent a terminal without handing it your home directory are next. It's the reason this distribution exists on OpenBSD and not somewhere easier.</p>
+    <p>OpenBSD works differently. With <a href="https://man.openbsd.org/pledge.2"><code>pledge(2)</code></a> a program promises what it will do; with <a href="https://man.openbsd.org/unveil.2"><code>unveil(2)</code></a> it declares which paths it may ever see. Break the promise and the kernel ends the program. Privilege separation, W^X and signed releases have long been routine there.</p>
+    <p>That is why we build on OpenBSD, although other systems would be easier. Crush is already packaged and running. Next come sandbox profiles, so that you can give an agent a terminal without giving it your home directory.</p>
   </div>
 </section>
 
@@ -232,7 +232,7 @@
     <h2 id="caveats-h" class="man-name">CAVEATS</h2>
     <div class="man-body">
       <p class="big">OmakaseBSD is built with AI, heavily and in the open. OpenBSD doesn't accept AI-generated code. <span class="m">Both of those are fine.</span></p>
-      <p>OpenBSD has stayed careful for three decades by being strict about what goes in, and that strictness is exactly why it's worth building on. So we don't ask them to change. Our work lives in a thin patch stack on top of their release, rebased each release, and nothing we write is sent upstream. Their code, our plating.</p>
+      <p>OpenBSD has stayed careful for three decades by being strict about what goes in, and that strictness is why it's worth building on. We don't ask them to change. Our work lives in a thin patch stack on top of their release, rebased each release, and nothing we write is sent upstream.</p>
     </div>
   </div>
 </section>
@@ -244,7 +244,7 @@
   </div>
   <div class="release-grid">
     <div class="release-copy">
-      <p>The installer leaves OpenBSD's own sets alone and changes everything around them. A small front-end asks its questions, desktop or server among them, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has. We didn't rewrite the installer; we answered it.</p>
+      <p>The installer leaves OpenBSD's own sets alone and changes everything around them. A small front-end asks its questions, desktop or server among them, writes an <a href="https://man.openbsd.org/autoinstall.8"><code>autoinstall(8)</code></a> response file and hands control to the unattended install path OpenBSD already has.</p>
       <p>Our packages are signed with our own <a href="https://man.openbsd.org/signify.1"><code>signify(1)</code></a> key, and <code>pkg_add</code> checks them. The install image is not signed yet: check it against its SHA256 file.</p>
     </div>
     <table class="diffstat">
