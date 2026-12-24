@@ -83,7 +83,7 @@ impl Volume {
         .map_err(|_| "Softraid bcrypt failed")?;
         let cipher = aes::Aes256Dec::new((&*mask).into());
         let mut check_key = Sha1::digest(mask.as_slice());
-        let mac = <Hmac<Sha1> as Mac>::new_from_slice(&check_key);
+        let mac = <Hmac<Sha1> as KeyInit>::new_from_slice(&check_key);
         check_key[..].zeroize();
         let mut mac = mac.map_err(|_| "Cannot initialize softraid check")?;
 

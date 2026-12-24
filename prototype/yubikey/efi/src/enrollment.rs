@@ -1,8 +1,8 @@
 use aes::cipher::{BlockModeEncrypt, KeyIvInit, block_padding::NoPadding};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use minicbor::{Encoder, encode::write::Cursor};
 use omakase_unlock::{MAX_PAIR, Pair};
-use p256::elliptic_curve::sec1::ToEncodedPoint;
+use p256::elliptic_curve::sec1::ToSec1Point;
 use sha2::Sha256;
 
 pub fn load<'a>(
@@ -45,7 +45,7 @@ pub fn assertion_inputs(
     let mut mac = Hmac::<Sha256>::new_from_slice(&keys[0]).map_err(|_| "Invalid HMAC key")?;
     mac.update(&encrypted);
     let tag = mac.finalize().into_bytes();
-    let point = public.to_encoded_point(false);
+    let point = public.to_sec1_point(false);
     let mut encoder = Encoder::new(Cursor::new(destination));
     let encode = |encoder: &mut Encoder<Cursor<&mut [u8]>>| {
         encoder
@@ -106,7 +106,7 @@ mod tests {
             let mut public_key = [0; 64];
             if !invalid || index == 1 {
                 public_key
-                    .copy_from_slice(&private.public_key().to_encoded_point(false).as_bytes()[1..]);
+                    .copy_from_slice(&private.public_key().to_sec1_point(false).as_bytes()[1..]);
             }
             Record::seal(
                 [1; 16],

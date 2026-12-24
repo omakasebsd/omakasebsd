@@ -1,7 +1,7 @@
 use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit, block_padding::NoPadding};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use minicbor::{Encoder, encode::write::Cursor};
-use p256::elliptic_curve::sec1::ToEncodedPoint;
+use p256::elliptic_curve::sec1::ToSec1Point;
 use sha2::{Digest, Sha256};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -61,7 +61,7 @@ impl Session {
             .encrypt_padded_b2b::<NoPadding>(&digest[..16], &mut encrypted[16..]);
         digest.as_mut_slice().zeroize();
         result.map_err(|_| "PIN encryption failed")?;
-        let point = self.public.to_encoded_point(false);
+        let point = self.public.to_sec1_point(false);
         let mut encoder = Encoder::new(Cursor::new(bytes));
         let encode = |enc: &mut Encoder<Cursor<&mut [u8]>>| {
             enc.u8(6)?.map(6)?.u8(1)?.u8(2)?;
