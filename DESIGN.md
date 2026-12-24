@@ -197,6 +197,15 @@ Components feel like hardware-console switches and terminal tables: crisp 1px ed
 ### Diffstat Table
 - Full-width `1px solid #2b2f2b` table on `#0a0b0a` ground with an uppercase magenta caption (`WHERE THE FORK TOUCHES OPENBSD`), green fork-change descriptions, and a magenta horizontal divider separating upstream unmodified components. Stacks to block rows on mobile (`<= 700px`) with matching `0.8rem 1.1rem` caption padding.
 
+### Desktop Pictures
+- Real screens only: the image of a Try OmakaseBSD release, booted in a fresh VM with its default user and captured with QEMU's `screendump` at 2880x1800, scale 2. The section names the release. Take them again when the desktop looks different.
+- They show only our own drawn wallpapers. Do not show Puffy: fastfetch's OpenBSD logo is Puffy, so use `omarchy-show-logo`.
+- Flat, `1px solid #2b2f2b` border, green on hover. WebP in widths 800, 1600 and 2880, lazy loaded, each linked to its full size.
+
+### USB Guide Rows
+- One `<details>` row per system, closed, `[+]`/`[-]` in magenta. They work without JavaScript. The id is on the steps inside (`#usb-linux`), so a link to it opens the row.
+- The checksum commands and the warning that `dd` overwrites the drive stay outside the rows.
+
 ## Logo
 
 The mark is an original pixel fugu (`web/logo.svg`, `web/favicon.svg` for the header mark): phosphor green body, amber belly, magenta tail, square cells. It rests puffed; the header mark bursts once on hover or focus, and the `fugu(6)` figure puffs, bursts and reassembles on the clock. Reduced motion leaves it still. The amber belly is the one static use of Cue Amber.

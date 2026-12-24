@@ -224,3 +224,17 @@
 
   start();
 })();
+
+// A link to a USB guide opens its row, also where the browser does not do it by itself.
+(() => {
+  const reveal = () => {
+    let el = null;
+    try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+    const row = el && el.closest("details");
+    if (!row || row.open) return;
+    row.open = true;
+    el.scrollIntoView();
+  };
+  addEventListener("hashchange", reveal);
+  reveal();
+})();
