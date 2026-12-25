@@ -1,7 +1,7 @@
 Index: crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs
 --- crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs.orig
 +++ crypto/modcargo-crates/cpufeatures-0.3.1/src/aarch64.rs
-@@ -172,8 +172,75 @@ pub unsafe fn sysctlbyname(name: &[u8])
+@@ -172,8 +172,75 @@ pub unsafe fn sysctlbyname(name: &[u8]) -> bool {
      value != 0
  }
  

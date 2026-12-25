@@ -43,8 +43,8 @@ requests.
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/yubico/yubikey-manager` | 5.9.1p0 | `ykman` with OpenBSD USB OTP support, not bundled |
-| `security/routstr-confidential-provers` | 0.1.0.20261208 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
-| `net/routstrd` | 0.6.3 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
+| `security/routstr-confidential-provers` | 0.1.0.20261224 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
+| `net/routstrd` | 0.6.3p0 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
@@ -619,7 +619,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `ykman info` and `ykman otp info` against simulated USB reports from a
   YubiKey 5C NFC. Tested on amd64 and arm64, not yet with a physical key.
 - `security/routstr-confidential-provers` builds `cu-prover` and `cu-2pc`
-  from jooray/routstr-confidential at commit 1318fbb (2026-12-08), the
+  from jooray/routstr-confidential at commit d02096e (2026-12-24), the
   commit the nodes' `cu-sidecar` runs: protocol 3, 2PC `split-public-3`.
   They go to `libexec/routstr/`, where routstrd looks for them. The
   provers must speak the sidecar's version, or every request fails with
@@ -643,8 +643,9 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   twopc's `bench` example runs a cold 2PC session, both sides in one
   process, in about 3.1 s on a local link (7 s without) and 6.9 s on a
   40 ms, 7/50 Mbit/s link, of which 5.5 s is preprocessing that a
-  pre-warmed connection does before the request. Not tried against a
-  node. amd64 is untested; there cpufeatures detects AES-NI and PCLMULQDQ
+  pre-warmed connection does before the request. Tried on arm64
+  against a node with paid requests, over HTTP/1.1 and HTTP/2. amd64 is
+  untested; there cpufeatures detects AES-NI and PCLMULQDQ
   with CPUID, so no instruction is assumed.
 - `net/routstrd` is routstrd, the client daemon of Routstr, with the
   routstr-confidential client (protocol v3): jooray/routstrd, branch

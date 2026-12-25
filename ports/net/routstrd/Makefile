@@ -7,13 +7,14 @@ V =			0.6.3
 ROUTSTRD_COMMIT =	956d52f774b23aea1f6eeff70c6994d0841578b7
 DIST_TUPLE =		github jooray routstrd ${ROUTSTRD_COMMIT} .
 PKGNAME =		routstrd-${V}
+REVISION =		0
 
 # The npm dependencies that the bundle reads, and the build of
 # jooray/routstr-sdk (branch confidential-2pc) it needs, made by
 # files/make-vendor.sh. No npm release of the SDK has the confidential
 # transport yet.
-SDK_COMMIT =		5cbe158a8c4e1bcf70d0ff0545836541d9fe2219
-VENDOR_V =		${V}.20261224
+SDK_COMMIT =		9babb6bfeb70c1897b3e3e68aa847548948578d1
+VENDOR_V =		${V}.20261225
 VENDOR =		routstrd-vendor-${VENDOR_V}
 SITES.vendor =		https://github.com/jooray/routstrd/releases/download/omakasebsd-${VENDOR_V}/
 DISTFILES.vendor =	${VENDOR}.tar.gz

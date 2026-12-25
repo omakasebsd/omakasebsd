@@ -22,5 +22,5 @@ Index: crypto/twopc/Cargo.toml
 +mpz-share-conversion = { path = "../../modcargo-git/mpz2/crates/share-conversion" }
 +mpz-fields = { path = "../../modcargo-git/mpz2/crates/fields" }
  
- p256 = { version = "0.13", default-features = false, features = ["arithmetic", "std"] }
+ p256 = { version = "0.14", default-features = false, features = ["arithmetic", "std"] }
  sha2 = { version = "0.10", features = ["compress"] }

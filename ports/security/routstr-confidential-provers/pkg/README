@@ -14,8 +14,8 @@ cu-2pc is found next to cu-prover. To check what is installed:
 
 Each prints the commit of routstr-confidential it was built from,
 protocol 3, and the version of its channel (cu-2pc: the 2PC tag
-split-public-3). This package is built from commit 1318fbb, the commit
-the nodes' cu-sidecar runs as of 2026-12-08.
+split-public-3). This package is built from commit d02096e, the commit
+the nodes' cu-sidecar runs as of 2026-12-24.
 
 Versions must match the node
 ============================

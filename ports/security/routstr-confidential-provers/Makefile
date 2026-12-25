@@ -3,13 +3,13 @@ ONLY_FOR_ARCHS =	${LP64_ARCHS}
 
 COMMENT =		client provers of the routstr confidential protocol
 
-# jooray/routstr-confidential at 1318fbb (2026-12-08, on main): protocol 3,
+# jooray/routstr-confidential at d02096e (2026-12-24, on main): protocol 3,
 # 2PC split-public-3, the commit the nodes' cu-sidecar is built from. Upstream
 # has no tags; the crates call themselves 0.1.0. The provers must speak the
 # version of the node's sidecar, or requests fail with
 # twopc_version_mismatch: pkg/README says how to move to a new commit.
-COMMIT =		1318fbb0ccd2304f83ce802d4d727560801f09dc
-V =			0.1.0.20261208
+COMMIT =		d02096e39fa0bd60c29e5bc2c74bc8390c9ae1ba
+V =			0.1.0.20261224
 
 # mpz2, the MPC and VOLE-ZK library, is a fork that crypto/Cargo.lock takes
 # from git at this commit (zkbench/Cargo.toml and twopc/Cargo.toml name
