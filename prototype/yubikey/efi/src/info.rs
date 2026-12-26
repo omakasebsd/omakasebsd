@@ -490,11 +490,11 @@ mod tests {
 
     #[test]
     fn agreement_requires_a_complete_valid_cose_public_key() {
-        use p256::elliptic_curve::sec1::ToEncodedPoint;
+        use p256::elliptic_curve::sec1::ToSec1Point;
         let query = agreement_request(CHANNEL);
         assert_eq!(query[..13], [1, 2, 3, 4, 0x90, 0, 6, 6, 0xa2, 1, 2, 2, 2]);
         assert_eq!(query[13..], [0; 51]);
-        let point = p256::AffinePoint::GENERATOR.to_encoded_point(false);
+        let point = p256::AffinePoint::GENERATOR.to_sec1_point(false);
         let mut data = vec![0xa1, 1, 0xa5, 1, 2, 3, 0x38, 24, 0x20, 1, 0x21, 0x58, 32];
         data.extend_from_slice(point.x().unwrap());
         data.extend_from_slice(&[0x22, 0x58, 32]);
