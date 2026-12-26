@@ -44,7 +44,7 @@ requests.
 | `sysutils/herdr` | 0.9.5 | terminal workspace manager for coding agents, amd64 only, not bundled |
 | `security/yubico/yubikey-manager` | 5.9.1p0 | `ykman` with OpenBSD USB OTP support, not bundled |
 | `security/routstr-confidential-provers` | 0.1.0.20261224 | `cu-prover` and `cu-2pc` for routstrd's confidential requests (protocol 3, `split-public-3`), not bundled |
-| `net/routstrd` | 0.6.3p0 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
+| `net/routstrd` | 0.6.3p1 | Routstr client: pay-per-request AI over Cashu, with the confidential mode, on Node.js, not bundled |
 
 `hyprpicker`, `hyprsunset`, `localsend-cli`, `localsend-gui` and `herdr`
 are not bundled with the install image or the Try image. The desktop
