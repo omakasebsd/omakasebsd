@@ -101,8 +101,8 @@ checkout in direct mode. Stop, reset and verify that the host key changes.
 The host fetches `INSTALL.amd64`, `bsd`, `bsd.mp`, `bsd.rd`, base, comp
 and man from OpenBSD 8.0 on `cdn.openbsd.org`. It checks `SHA256.sig` and
 every file with `signify -C`. Git, quirks and their recursive dependencies
-come from the matching `packages/amd64` directory. Crush 1.1.0 comes from
-[the OmakaseBSD package repository](https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64/crush-1.1.0.tgz).
+come from the matching `packages/amd64` directory. Crush 1.2.1 comes from
+[the OmakaseBSD package repository](https://raw.githubusercontent.com/omakasebsd/pkg/main/8.0/packages/amd64/crush-1.2.1.tgz).
 The host checks each signed archive with `signify -Vz` before reading its
 packing list. The builder embeds the project's `omakasebsd-80-pkg.pub`
 public key. These are release versions, not a guarantee of current security

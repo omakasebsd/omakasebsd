@@ -29,7 +29,7 @@ requests.
 | `sysutils/omakase-update` | 1.1 | `omakase-update`: base patches with syspatch, firmware with fw_update, then packages, ours first |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
-| `devel/crush` | 1.1.0 | coding agent for the terminal |
+| `devel/crush` | 1.2.1 | coding agent for the terminal |
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.2, default preferences |
 | `net/zakura` | 1.11.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
@@ -424,7 +424,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   panel's own list of networks, its Wi-Fi switch and band choice, and the
   QR code of the network's password still need NetworkManager.
 - Not working yet in Omarchy: everything that talks to systemd.
-- `devel/crush` updates OpenBSD 8.0's port from 0.96.1 to 1.1.0. The port
+- `devel/crush` updates OpenBSD 8.0's port from 0.96.1 to 1.2.1. The port
   lowers the minimum Go version in Crush's `go.mod` from 1.27.5 to 1.27.1
   to use OpenBSD 8.0's compiler.
 - OmakaseBSD is for amd64. The ports are also built for arm64
