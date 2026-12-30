@@ -459,10 +459,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `make makesum`.
 - `net/zakura` is Zakura, a Zcash full node forked from Zebra, built
   from its crate on crates.io with the Rust of OpenBSD 8.0 (1.98.1; it
-  needs 1.97). It builds, packages and runs on amd64; `portcheck` and
-  `port-lib-depends-check` are clean. RocksDB and libsecp256k1 are built
-  from the sources in their crates; RocksDB without bzip2 and zlib
-  compression. The rc.d(8) script runs `zakurad` as `_zakura` with its
+  needs 1.97). Mainnet support for 1.10.2 ended at block 3,728,739.
+  [Zakura 1.11.0](https://github.com/zakura-core/zakura/releases/tag/v1.11.0)
+  supports Mainnet until block 3,752,904 (around January 4, 2027).
+  On amd64, upgrading from 1.10.2 to 1.11.0 left `/etc/zakura.toml`
+  unchanged. `portcheck` and `port-lib-depends-check` are clean.
+  RocksDB and libsecp256k1 are built from the sources in their crates;
+  RocksDB without bzip2 and zlib compression. The rc.d(8) script runs
+  `zakurad` as `_zakura` with its
   data in `/var/zakura` and its log in syslog; tested with `rcctl start`,
   a minute of syncing and `rcctl stop`. Its user and group, ID 990,
   are not in OpenBSD's `infrastructure/db/user.list`, which
