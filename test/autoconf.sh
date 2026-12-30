@@ -146,6 +146,48 @@ install_syspatches GENERIC >result || fail 'download timeout stopped install'
 grep -q 'Run syspatch after boot' result || fail 'missing retry instructions'
 [[ ! -e syspatch && ! -e syspatch-relink ]] || fail cleanup
 cmp /usr/sbin/syspatch target/usr/sbin/syspatch || fail 'changed installed syspatch'
+KSH
+awk '/if \[\[ \$MODE == install && \$AI == true && -n \$PKGDEV / { emit=1 }
+    emit { print; if (prev == "__EOT" && $0 == "\tfi") exit; prev=$0 }' \
+    "$src/install.sub" | sed 's@/mnt/etc/rc.firsttime@./firsttime@g' >generate
+if grep -q '/mnt/' generate; then fail 'unexpected target path'; fi
+[ -s generate ] || fail 'missing first boot patch step'
+cat >>fixture <<'KSH'
+_syspatch_archs=amd64 PKGDEV=/dev/sd0a AI=true OMA_KEY_MEDIA=sd0
+. ./generate
+ksh -n firsttime || fail 'first boot syntax'
+syspatch() {
+    [[ $# = 0 ]] || fail 'only checked for patches'
+    ((calls++))
+    if [[ $patch_status = update && $calls = 1 ]]; then
+        version=new
+        return 2
+    fi
+    [[ $patch_status = update ]] && return 0
+    return $patch_status
+}
+sha256() { echo "$version"; }
+http_proxy= family= calls=0 version=old
+. ./firsttime >result
+[[ $calls = 0 ]] || fail 'offline first boot'
+family=-inet
+for patch_status in 0 1 2 update; do
+    calls=0
+    . ./firsttime >result
+    case $patch_status in
+    update) [[ $calls = 2 ]] || fail 'self-update retry';;
+    *) [[ $calls = 1 ]] || fail 'first boot attempt';;
+    esac
+    case $patch_status in
+    0|update) grep -q 'Reboot' result || fail 'reboot notice';;
+    1) grep -q 'Run syspatch' result || fail 'failure notice';;
+    2) grep -q 'No outstanding' result || fail 'already current';;
+    esac
+done
+AI=false
+rm firsttime
+. ./generate
+grep -q 'syspatch -c' firsttime || fail 'interactive check'
 echo 'PASS autoconf handoff, wifi, dual stack, offline, desktop and syspatch'
 KSH
 /bin/ksh -n fixture
