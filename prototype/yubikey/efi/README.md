@@ -68,7 +68,8 @@ command line is used. The custom loader must consume and immediately wipe
 the original buffer, check the UUID again and refuse fallback. `StartImage`
 does not return on successful boot; on return the parent wipes the buffer
 and treats even a success status as a failed boot. Firmware and both EFI
-images must be trusted: checking the device path does not authenticate code.
+images must be trusted: the parent checks the loader's SHA-256 against the
+digest compiled into `BOOTX64.EFI` at build time, but neither image is signed.
 
 ## Hardware result
 

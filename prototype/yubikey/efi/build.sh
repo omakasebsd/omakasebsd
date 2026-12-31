@@ -19,7 +19,13 @@ export CARGO_TARGET_X86_64_UNKNOWN_UEFI_LINKER="$linker"
 export CARGO_TARGET_DIR="$PWD/target"
 case $#:${1:-} in
     0:) ;;
-    1:production) set -- --features production ;;
+    1:production)
+        set -- --features production
+        loader=${OMAKASE_LOADER:-$PWD/../../../work/loader/OPENBSD.EFI}
+        [ -s "$loader" ] || { echo "Missing OpenBSD loader: $loader" >&2; exit 1; }
+        OMAKASE_LOADER_SHA256=$(sha256 -q "$loader")
+        export OMAKASE_LOADER_SHA256
+        ;;
     *) echo 'usage: sh build.sh [production]' >&2; exit 1 ;;
 esac
 cargo test --locked "$@"
