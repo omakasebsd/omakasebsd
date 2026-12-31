@@ -146,9 +146,12 @@ echo https://cdn.openbsd.org/pub/OpenBSD >"$MNT/etc/installurl"
 ln -sf /usr/share/zoneinfo/UTC "$MNT/etc/localtime"
 
 # The user, as the installer adds it: login class staff, group wheel.
+# Pass the password to encrypt(1) on stdin, not in argv, so ps(1) does
+# not show it.
+_password=$(printf '%s\n' "$PASSWORD" | chroot "$MNT" /usr/bin/encrypt)
 chroot "$MNT" /usr/sbin/useradd -m -G wheel -L staff -s /bin/ksh \
-    -c "OmakaseBSD" -p "$(chroot "$MNT" /usr/bin/encrypt "$PASSWORD")" \
-    "$USER"
+    -c "OmakaseBSD" -p "$_password" "$USER"
+unset _password
 
 # The bundled packages, from a filesystem of their own mounted in the new
 # system, as the installer has them on its media, so that nothing of them

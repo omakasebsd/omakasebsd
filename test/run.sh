@@ -149,22 +149,24 @@ upstream_install() {
 	# image as a whole is signed instead, and fetch.sh has checked it),
 	# so the installer cannot verify them and has to be told to carry on.
 	mkdir -p "$T/http"
-	cat >"$T/http/install.conf" <<EOF
-System hostname = omakase
-Password for root account = $OMAKASE_TEST_PASSWORD
-Change the default console to com0 = yes
-Setup a user = $TEST_USER
-Password for user $TEST_USER = $OMAKASE_TEST_PASSWORD
-What timezone are you in = UTC
-Which disk is the root disk = sd0
-Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
-New passphrase = $OMAKASE_TEST_PASSWORD
-Location of sets = disk
-Is the disk partition already mounted = no
-Which disk contains the install media = sd1
-Which sd1 partition has the install sets = a
-Continue without verification = yes
+	# Use umask 077 to protect the response file containing passwords
+	(umask 077 && cat >"$T/http/install.conf" <<EOF
+	System hostname = omakase
+	Password for root account = $OMAKASE_TEST_PASSWORD
+	Change the default console to com0 = yes
+	Setup a user = $TEST_USER
+	Password for user $TEST_USER = $OMAKASE_TEST_PASSWORD
+	What timezone are you in = UTC
+	Which disk is the root disk = sd0
+	Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+	New passphrase = $OMAKASE_TEST_PASSWORD
+	Location of sets = disk
+	Is the disk partition already mounted = no
+	Which disk contains the install media = sd1
+	Which sd1 partition has the install sets = a
+	Continue without verification = yes
 EOF
+	)
 	httpd_start "$T/http" "$PORT" install.conf
 	trap 'kill $HTTPD_PID 2>/dev/null' EXIT
 

@@ -24,7 +24,8 @@ SRC=$WORK/src
 
 # Host port for serving response files to the test VM. The default is
 # derived from the path of the checkout, so that several checkouts (e.g. git
-# worktrees) can test on one machine at once.
+# worktrees) can test on one machine at once. Set OMAKASE_HTTP_PORT to
+# override and use a random or fixed port as needed.
 _h=$(printf %s "$ROOT" | cksum | cut -d' ' -f1)
 : "${OMAKASE_HTTP_PORT:=$((8800 + _h % 500))}"
 
