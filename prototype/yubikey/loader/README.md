@@ -15,7 +15,7 @@ Rust crate containing the variadic console sink uses `RUSTC_BOOTSTRAP`.
 
 The result is `work/loader/OPENBSD.EFI`. On **disposable test media only**,
 place it at `\EFI\BOOT\OPENBSD.EFI` beside the parent `BOOTX64.EFI`, not in
-place of that parent. The parent must trust the child before passing secrets.
+place of that parent. The parent hashes the child against the loader digest compiled into it and loads the verified bytes from a buffer before passing secrets.
 After LoadImage set the child's LoadedImage.LoadOptions to writable memory
 containing 16 raw softraid UUID bytes followed by 64 lowercase hex ASCII bytes
 (no terminator), LoadOptionsSize 80. Retain the allocation through StartImage;
