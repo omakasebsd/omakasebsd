@@ -1,16 +1,17 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: OmakaseBSD <build@invalid>
 Date: Sat, 19 Dec 2026 23:45:48 +0000
 Subject: [PATCH] Offer YubiKey-only root encryption with two required keys
 
 ---
- distrib/miniroot/install.sub | 74 ++++++++++++++++++++++++++++++++++++++++----
- distrib/miniroot/omakase.sh  | 44 ++++++++++++++++++++------
+ distrib/miniroot/install.sub | 74 +++++++++++++++++++++++++++++++++---
+ distrib/miniroot/omakase.sh  | 44 ++++++++++++++++-----
  2 files changed, 103 insertions(+), 15 deletions(-)
 
-diff --git c/distrib/miniroot/install.sub w/distrib/miniroot/install.sub
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
 index 2248d47..1f860fb 100644
---- c/distrib/miniroot/install.sub
-+++ w/distrib/miniroot/install.sub
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
 @@ -3287,6 +3287,8 @@ __EOT
  		fi
  	fi
@@ -133,10 +134,10 @@ index 2248d47..1f860fb 100644
  
  	DISKS_DONE=
  	FSENT=
-diff --git c/distrib/miniroot/omakase.sh w/distrib/miniroot/omakase.sh
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
 index d50ae8f..99ed27b 100644
---- c/distrib/miniroot/omakase.sh
-+++ w/distrib/miniroot/omakase.sh
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
 @@ -734,6 +734,22 @@ ask_user() {
  # encrypted. It keeps running, and still starts, if one disk fails.
  ask_unlock() {

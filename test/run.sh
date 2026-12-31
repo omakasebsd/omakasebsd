@@ -61,8 +61,8 @@ none)	NET='-nic none';;
 *)	die "OMAKASE_NET must be 'user' or 'none'";;
 esac
 
-# Throwaway credentials of the test VM. The one password is the disk
-# passphrase and the password of root and of the user.
+# Throwaway credentials of the test VM. The same value is given for the
+# user password, the root password and the disk passphrase.
 export OMAKASE_TEST_PASSWORD='correct horse battery staple'
 TEST_USER=chef
 

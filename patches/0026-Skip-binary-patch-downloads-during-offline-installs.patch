@@ -1,3 +1,4 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: OmakaseBSD <build@invalid>
 Date: Sun, 20 Dec 2026 17:54:01 +0100
 Subject: [PATCH] Skip binary patch downloads during offline installs

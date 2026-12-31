@@ -44,7 +44,8 @@ for you:
   - wifi network and password (skipped if ethernet has link)
   - a fixed address, gateway and DNS servers, if ethernet gets no address
     by DHCP; a server is offered this even with DHCP
-  - username and one password, reused as the disk passphrase
+  - username and password, a separate root password, and a separate
+    passphrase for the encrypted disk or `/data`
   - for a server, an ssh key for the user: pasted, or fetched from GitHub
     by user name. A pasted key is checked for being whole, as pasting
     through a remote console can lose characters
