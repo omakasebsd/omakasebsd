@@ -55,11 +55,11 @@ current_dns_provider() {
 require_root() {
   local self
   ((EUID == 0)) && return
-  self=$(command -v "$0")
+  self=/usr/local/share/omarchy/bin/omarchy-dns
   if [[ -t 0 ]]; then
     exec doas "$self" "$@"
   else
-    exec omarchy-privileged "$self" "$@"
+    exec /usr/local/share/omarchy/bin/omarchy-privileged "$self" "$@"
   fi
 }
 

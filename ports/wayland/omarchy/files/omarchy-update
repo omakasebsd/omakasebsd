@@ -35,7 +35,7 @@ restore() {
 trap restore EXIT
 trap 'exit 130' HUP INT TERM
 
-OMAKASE_UPDATE_GUARDED=1 PATH=$PATH:/usr/local/sbin omakase-update "$@"
+OMAKASE_UPDATE_GUARDED=1 PATH=$PATH:/usr/local/sbin /usr/local/sbin/omakase-update "$@"
 status=$?
 restore
 omarchy-shell -q omarchy.system-update refresh 2>/dev/null
