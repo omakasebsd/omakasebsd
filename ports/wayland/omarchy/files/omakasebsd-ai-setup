@@ -116,13 +116,22 @@ port() {
 
 base() { echo "http://127.0.0.1:$(port)"; }
 
-# routstrd's management API, on loopback without authentication.
+# routstrd's management API needs the per-daemon token from config.json.
+api_curl() {
+	token=$(jq -r '.managementToken // empty' "$RD/config.json" 2>/dev/null)
+	if [ -n "$token" ]; then
+		curl -H "x-routstrd-management-token: $token" "$@"
+	else
+		curl "$@"
+	fi
+}
+
 api() {
-	curl -fsS --max-time 30 "$(base)$1"
+	api_curl -fsS --max-time 30 "$(base)$1"
 }
 
 api_post() {
-	curl -fsS --max-time 60 -H 'Content-Type: application/json' \
+	api_curl -fsS --max-time 60 -H 'Content-Type: application/json' \
 	    -d "$2" "$(base)$1"
 }
 
@@ -683,7 +692,7 @@ refund() {
 	# connection after some minutes.
 	try=0
 	while :; do
-		out=$(curl -sS --max-time 120 -H 'Content-Type: application/json' \
+		out=$(api_curl -sS --max-time 120 -H 'Content-Type: application/json' \
 		    -d "$body" "$(base)/refund") || die "routstrd does not answer"
 		err=$(printf '%s' "$out" | jq -r '.error // empty |
 		    if type == "object" then .message // tostring else . end') ||
@@ -841,7 +850,7 @@ withdraw() { # [invoice | address] [sats | all]
 	out=$(jq -nc --arg i "$invoice" --arg m "$mint" --argjson a "$amount" \
 	    --argjson f "$fee" '{invoice: $i, mintUrl: $m, expectedAmountSats: $a,
 	    maxFee: $f, detailed: true}' |
-	    curl -sS --max-time 300 -H 'Content-Type: application/json' -d @- \
+	    api_curl -sS --max-time 300 -H 'Content-Type: application/json' -d @- \
 	    "$(base)/wallet/send/bolt11" 2>/dev/null)
 	trap - INT
 	err=$(printf '%s' "$out" | jq -r '.error // empty |

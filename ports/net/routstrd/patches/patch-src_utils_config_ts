@@ -1,11 +1,22 @@
 OmakaseBSD defaults: confidential requests on, trusted provider host
 api.venice.ai, the provers of routstr-confidential-provers, and no
-update checks (pkg_add -u updates routstrd).
+update checks (pkg_add -u updates routstrd). Add the per-daemon token
+for the local management API.
 
 Index: src/utils/config.ts
 --- src/utils/config.ts.orig
 +++ src/utils/config.ts
-@@ -317,7 +317,16 @@
+@@ -193,6 +193,9 @@
+     dir?: string;
+   };
+   daemonUrl?: string;
++  /** Per-daemon secret for the local management API, sent in the
++   * x-routstrd-management-token header. The daemon creates it on first start. */
++  managementToken?: string;
+   /** URL of the auth proxy (routstrd-auth) for management endpoints (npubs, clients, usage).
+    * Defaults to daemonUrl or localhost:{port} if not set. */
+   authUrl?: string;
+@@ -324,7 +327,16 @@
    mode: "apikeys",
    autoModelPath: true,
    configVersion: CONFIG_VERSION,
