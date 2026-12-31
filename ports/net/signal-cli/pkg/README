@@ -18,8 +18,14 @@ On the phone, open Signal's Linked Devices and scan the QR code. Then:
 	# rcctl enable signal_cli
 	# rcctl start signal_cli
 
-The daemon serves JSON-RPC and events on http://127.0.0.1:8080. It does
-not print incoming messages to syslog. Stop it before running other
+The HTTP API is off by default. To enable it for Hermes Agent or other
+local clients, set:
+
+	# rcctl set signal_cli flags --http 127.0.0.1:8080 --no-receive-stdout
+	# rcctl restart signal_cli
+
+The daemon then serves JSON-RPC and events on http://127.0.0.1:8080. It
+does not print incoming messages to syslog. Stop it before running other
 signal-cli commands against the same directory.
 
 For Hermes Agent, follow ${LOCALBASE}/share/doc/pkg-readmes/hermes-agent

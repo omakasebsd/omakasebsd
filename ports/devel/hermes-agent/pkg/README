@@ -12,8 +12,14 @@ Using Signal
 ============
 
 Install signal-cli and follow ${LOCALBASE}/share/doc/pkg-readmes/signal-cli
-to link the phone and start signal_cli first. Its loopback API is open
-to all local users. Only use it on a trusted machine.
+to link the phone and start signal_cli first. Enable the HTTP API in
+signal_cli (it is disabled by default):
+
+	# rcctl set signal_cli flags --http 127.0.0.1:8080 --no-receive-stdout
+	# rcctl restart signal_cli
+
+Its loopback API has no authentication; only enable it on a trusted
+machine. Then configure Hermes:
 
 	# su -l -s /bin/sh _hermes -c 'hermes gateway setup'
 
@@ -21,7 +27,7 @@ Choose Signal, accept http://127.0.0.1:8080 and enter the linked number
 including the country code and leading +. For Note to Self, accept that
 same number as the only allowed user and leave groups disabled. Allowed
 senders can ask Hermes to run commands as _hermes. Skip any offer to
-install or start a background service; use rcctl instead:
+install or start a background service, use rcctl instead:
 
 	# rcctl enable hermes
 	# rcctl start hermes
