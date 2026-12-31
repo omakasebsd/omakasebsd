@@ -28,12 +28,16 @@ spending cap, and write it into a file that holds only the key:
 Paste the key, press Enter, then Ctrl-D. Then add to ~/.hermes/.env:
 
     PROMPT_FIREWALL_VENICE_KEY_FILE=~/.venice-firewall-key
-    PROMPT_FIREWALL_WARN_ONLY=1
+    PROMPT_FIREWALL_ON_ERROR=closed
 
 Without a key file the plugin falls back to VENICE_API_KEY, the key
 Hermes may use for its own model; a dedicated key keeps the two apart.
-WARN_ONLY=1 only logs what would be blocked. Remove it once the
-flagged entries in the log look right.
+
+When scanning fails (no key, no credit, Venice unreachable), the plugin
+passes content through unscanned by default (fail-open).
+PROMPT_FIREWALL_ON_ERROR=closed makes it withhold the content instead
+(fail-closed). PROMPT_FIREWALL_WARN_ONLY=1 only logs what would be
+blocked; remove it once the flagged entries in the log look right.
 
 To keep content on the machine, score with a local Jev-compatible
 server instead (PROMPT_FIREWALL_BACKEND=nimble or local), as described
@@ -48,18 +52,20 @@ plugin:
 
     # pkg_add tesseract
 
-Without it, image metadata is still scanned and every image is logged
-as flagged, because its pixels were not read.
+Without it, image metadata is still scanned, but text in images is not;
+with PROMPT_FIREWALL_ON_ERROR=closed the image is blocked as not fully
+scanned.
 
 Scan log and quarantine
 =======================
 
 Every scan is logged to ~/.hermes/firewall/scans.jsonl; it never holds
 the scanned content. Scanning failures (no key, no credit, Venice
-unreachable) pass the content through unscanned and are logged as
-"passed-unavailable". Blocked results are kept in
+unreachable) are logged as "passed-unavailable" with the default
+fail-open setting, and as "blocked-unavailable" with
+PROMPT_FIREWALL_ON_ERROR=closed. Blocked results are kept in
 ~/.hermes/firewall/quarantine/. To release one that you have read and
 found harmless:
 
     $ cd ${TRUEPREFIX}/libexec/hermes-agent/plugins/prompt-firewall
-    $ python3 release.py fw-YYYYMMDD-xxxxxx
+    $ ${LOCALBASE}/bin/python3 release.py fw-YYYYMMDD-xxxxxx
