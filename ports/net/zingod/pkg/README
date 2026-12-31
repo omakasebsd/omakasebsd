@@ -31,18 +31,21 @@ rebuild the missing indexes from the validator before serving wallets.
 Following a local zakurad
 =========================
 
-zakurad's JSON-RPC interface is off until it has a listen_addr. zingod
-cannot read zakurad's cookie, which only _zakura may read, so switch
-cookie authentication off and keep the interface on the loopback
-address. Add to the [rpc] section of ${SYSCONFDIR}/zakura.toml:
+zakurad's JSON-RPC interface is off until it has a listen_addr. Add
+this line to the [rpc] section of ${SYSCONFDIR}/zakura.toml, leaving
+cookie authentication enabled:
 
     listen_addr = "127.0.0.1:8232"
-    enable_cookie_auth = false
 
-Every local user can then use zakurad's JSON-RPC interface; its admin
-methods stay refused. Then:
+Restart zakurad and give _zingod a private copy of its RPC cookie:
 
     # rcctl restart zakurad
+    # install -o root -g _zingod -m 640 ${LOCALSTATEDIR}/zakura/.cookie \
+        ${SYSCONFDIR}/zingod.cookie
+
+Repeat the install command whenever zakurad replaces its cookie,
+including after a reboot. Zingod rereads the file on reconnection. Then:
+
     # rcctl enable zingod
     # rcctl start zingod
 

@@ -5,11 +5,13 @@
 
 network = "mainnet"
 
-# zakurad on this machine, with listen_addr = "127.0.0.1:8232" and
-# enable_cookie_auth = false under [rpc] in ${SYSCONFDIR}/zakura.toml.
-# zakurad's cookie is readable by _zakura only.
+# zakurad on this machine, with listen_addr = "127.0.0.1:8232" under
+# [rpc] in ${SYSCONFDIR}/zakura.toml and cookie authentication on.
+# zingod.cookie is a private copy of zakurad's cookie, readable by
+# _zingod only.
 [[trusted_validators]]
 jsonrpc_address = "127.0.0.1:8232"
+cookie_path = "${SYSCONFDIR}/zingod.cookie"
 
 [serve]
 # light wallets connect here; loopback only, without TLS
