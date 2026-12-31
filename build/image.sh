@@ -90,7 +90,7 @@ cp $_fw "$STAGE/firmware"
 # shellcheck disable=SC2086
 cp $_fwsys "$STAGE/firmware-system"
 cp "$PINNED/$OPENBSD_ARCH/SHA256.sig" "$STAGE"
-ln -s "$SRC/distrib" "$STAGE/distrib"
+cp -R "$SRC/distrib" "$STAGE/distrib"
 echo "ROOTMB=$ROOTMB" >"$STAGE/sizes"
 
 rm -f "$OUT.tmp"

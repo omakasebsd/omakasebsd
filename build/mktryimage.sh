@@ -61,6 +61,16 @@ cleanup() {
 	rm -rf "$TMP"
 }
 trap cleanup EXIT
+
+# Work from a root-owned copy, so that the user who owns the staging tree
+# cannot change what root reads, executes or extracts. Special files
+# (symlinks, FIFOs, devices) in the input are rejected.
+INPUT=$TMP/input
+cp -R "$DIR" "$INPUT"
+_bad=$(find "$INPUT" ! -type f ! -type d -print | head -n 1)
+[ -z "$_bad" ] || { echo "mktryimage: special file in $DIR: $_bad" >&2; exit 1; }
+DIR=$INPUT
+
 mkdir "$MNT"
 
 VND=$(vnconfig "$IMG")
