@@ -213,7 +213,7 @@
     <li class="course play">
       <h3 class="course-name">Server</h3>
       <div class="course-body">
-        <p>The flavour without a GUI. It includes the libraries in <code>xbase</code> but no X server or desktop packages. It comes with a few command line tools (btop, htop, ncdu, Crush, git, the GitHub CLI, restic) and starts sshd. Give it your ssh key, pasted or fetched from GitHub by user name, and ssh takes no passwords. For a data center machine without DHCP, the installer takes a fixed address, gateway and DNS servers.</p>
+        <p>The flavour without a GUI. It includes the libraries in <code>xbase</code> but no X server or desktop packages. It comes with a few command line tools (btop, htop, ncdu, Crush, git, the GitHub CLI, restic) and starts sshd. Give it your ssh key, pasted or fetched from GitHub by user name, and ssh takes no passwords. A fetched key shows its SHA256 fingerprint to compare with <code>ssh-keygen -lf</code> before it is accepted. For a data center machine without DHCP, the installer takes a fixed address, gateway and DNS servers.</p>
         <p>An encrypted root disk asks for its passphrase before there is any network, which hurts on a rented box. So a server can leave the system unencrypted, boot on its own and encrypt only <code>/data</code>, which <code>doas unlock-data</code> unlocks over ssh. Everything outside <code>/data</code>, including <code>/home</code> and <code>/var</code>, is then unencrypted. Full disk encryption stays the default.</p>
       </div>
       <span class="course-tag">now · on the image</span>

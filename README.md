@@ -48,7 +48,8 @@ for you:
     passphrase for the encrypted disk or `/data`
   - for a server, an ssh key for the user: pasted, or fetched from GitHub
     by user name. A pasted key is checked for being whole, as pasting
-    through a remote console can lose characters
+    through a remote console can lose characters; a fetched key shows its
+    SHA256 fingerprint to compare with `ssh-keygen -lf` before accepting it
   - for a server, its hostname
   - for a server, unless it has two disks of the same size, whether to
     unlock the encryption at boot on the console or only `/data` over ssh,
