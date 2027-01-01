@@ -1,0 +1,111 @@
+stage_openbsd_updates() (
+	set -eu
+	src=$1 pin=$2
+	openbsd_key=/etc/signify/openbsd-80-syspatch.pub
+	pkg_key=/etc/signify/openbsd-80-pkg.pub
+	case $pin in *[!0-9a-f]*|'') die 'invalid update policy digest';; esac
+	[ "${#pin}" -eq 64 ] || die 'invalid update policy digest'
+	mkdir -p cd/updates/syspatch/8.0/amd64 cd/updates/repo
+	dest=cd/updates
+	copy_input() {
+		[ -f "$src/$1" ] && [ ! -L "$src/$1" ] || die "missing or nonregular update input: $1"
+		cp "$src/$1" "$2"
+	}
+	copy_input policy "$dest/policy"
+	[ "$(sha256 -q "$dest/policy")" = "$pin" ] || die 'unreviewed update policy'
+	awk '
+	NR==1 && $0=="openbsd 8.0 amd64" { next }
+	NR==2 && $1=="expires" && NF==2 && $2~/^[1-9][0-9]{0,9}$/ { next }
+	NR>=3 && NF==2 && $1~/^[0-9a-f]{64}$/ &&
+	    ($2=="SHA256.sig" || $2=="patches" || $2=="packages" || $2=="targets" ||
+	     $2~/^syspatch80-[0-9]{3}_[A-Za-z0-9_-]+\.tgz$/ ||
+	     $2~/^[A-Za-z0-9][A-Za-z0-9._+-]*\.tgz$/) && !seen[$2]++ { next }
+	{ bad=1 }
+	END {exit (bad || !seen["SHA256.sig"] || !seen["patches"] || !seen["packages"] || !seen["targets"])}
+	' "$dest/policy" || die 'invalid update policy'
+	expires=$(awk 'NR==2 {print $2}' "$dest/policy")
+	now=$(date +%s)
+	[ "$now" -lt "$expires" ] && [ "$expires" -le "$((now+604800))" ] || die 'expired or overlong update policy'
+	printf '%s\n' "$expires" >"$dest/expires"
+	sed '1,2d' "$dest/policy" >updates.list
+	patchdir=$dest/syspatch/8.0/amd64
+	while read -r hash file; do
+		case $file in
+		SHA256.sig|syspatch80-*.tgz) target=$patchdir/$file;;
+		patches|packages|targets) target=$dest/$file;;
+		*) target=$dest/repo/$file;;
+		esac
+		copy_input "$file" "$target"
+		[ "$(sha256 -q "$target")" = "$hash" ] || die "invalid update input digest: $file"
+		case $target in
+		"$dest/repo/"*) signify -Vz -q -p "$pkg_key" -x "$target" -m /dev/null || die "invalid package signature: $file";;
+		esac
+	done <updates.list
+	signify -Veq -p "$openbsd_key" -x "$patchdir/SHA256.sig" -m signed-patches || die 'invalid syspatch catalog signature'
+	awk '/^SHA256 \(syspatch80-[0-9]{3}_[A-Za-z0-9_-]+\.tgz\) = [0-9a-f]{64}$/ {
+		name=$2; sub(/^\(/,"",name); sub(/\)$/,"",name); print name
+	}' signed-patches | sort -u >catalog.files
+	awk '$2~/^syspatch80-.*\.tgz$/ {print $2}' updates.list | sort >staged.files
+	cmp -s catalog.files staged.files || die 'incomplete signed syspatch snapshot'
+	checksums=$PWD/signed-patches
+	while IFS= read -r file; do
+		(cd "$patchdir" && sha256 -qC "$checksums" "$file") || die "invalid syspatch archive: $file"
+	done <catalog.files
+	awk 'NF!=1 || $0!~/^[0-9]{3}_[A-Za-z0-9_-]+$/ {exit 1}' "$dest/patches" || die 'invalid patch inventory'
+	awk 'NF!=1 || $0!~/^[A-Za-z0-9][A-Za-z0-9._+-]*$/ {exit 1} END {if(!NR)exit 1}' "$dest/packages" || die 'invalid package inventory'
+	awk 'NF!=1 || $0!~/^[A-Za-z0-9][A-Za-z0-9._+-]*-[0-9][A-Za-z0-9._+-]*$/ || seen[$0]++ {bad=1} END {exit (bad || !NR)}' "$dest/targets" || die 'invalid package update targets'
+	cat >cd/apply-updates <<'EOF'
+set -eu
+export LC_ALL=C
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+unset TRUSTED_PKG_PATH PKG_PATH
+kernel=$(sysctl -n kern.osversion)
+case ${kernel%\#*} in
+GENERIC|GENERIC.MP) ;;
+*) echo 'updates require an installed GENERIC kernel' >&2; exit 1;;
+esac
+p=/mnt/updates
+[ "$(date +%s)" -lt "$(cat "$p/expires")" ]
+if [ -f /usr/share/relink/kernel.tgz ]; then
+	/usr/libexec/reorder_kernel
+	[ ! -e /usr/share/relink/kernel.tgz ]
+fi
+state=$(mktemp -d /tmp/devvm-updates.XXXXXXXXXX)
+cp /etc/installurl "$state/installurl"
+trap 'cp "$state/installurl" /etc/installurl; rm -rf "$state"' EXIT
+trap 'exit 1' HUP INT TERM
+printf '%s\n' file:///mnt/updates >/etc/installurl
+sort -u "$p/patches" >"$state/expected-patches"
+attempt=0
+while :; do
+	syspatch -l >"$state/patches.unsorted"
+	sort -u "$state/patches.unsorted" >"$state/patches"
+	cmp -s "$state/expected-patches" "$state/patches" && break
+	attempt=$((attempt+1))
+	[ "$attempt" -le 3 ]
+	status=0
+	syspatch || status=$?
+	case $status in 0|2) ;; *) exit "$status";; esac
+done
+pkg_info -aq >"$state/before-packages"
+set --
+while IFS= read -r target || [ -n "$target" ]; do
+	grep -Fxq -- "$target" "$state/before-packages" || exit 1
+	set -- "$@" "$target"
+done <"$p/targets"
+[ "$#" -gt 0 ]
+PKG_PATH="$p/repo/" pkg_add -I -u "$@"
+pkg_info -aq >"$state/packages.unsorted"
+sort -u "$state/packages.unsorted" >"$state/packages"
+sort -u "$p/packages" >"$state/expected-packages"
+cmp "$state/expected-packages" "$state/packages"
+[ "$(date +%s)" -lt "$(cat "$p/expires")" ]
+install -d -m 755 /var/db/devvm-updates
+install -m 444 "$p/policy" "$state/patches" "$state/packages" /var/db/devvm-updates/
+cp "$state/installurl" /etc/installurl
+rm -rf "$state"
+trap - EXIT HUP INT TERM
+/usr/libexec/reorder_kernel
+echo DEVVM-UPDATES-APPLIED
+EOF
+)
