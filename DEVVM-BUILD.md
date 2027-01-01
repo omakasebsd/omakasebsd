@@ -106,8 +106,65 @@ come from the matching `packages/amd64` directory. Crush 1.2.1 comes from
 The host checks each signed archive with `signify -Vz` before reading its
 packing list. The builder embeds the project's `omakasebsd-80-pkg.pub`
 public key. These are release versions, not a guarantee of current security
-patches. Review errata and package updates before using a base; this offline
-install does not apply syspatches or fetch packages-stable.
+patches. Release-only builds report security-update status as unavailable.
+Do not treat that status or a failed update check as permission to use
+unverified content.
+
+For explicit immutable revisions, use `devvm build openbsd --generation
+2027-01-01_1`. Names start with an ASCII letter or digit and contain only
+ASCII letters, digits, underscore and hyphen, at most 32 characters. It creates
+`~/.devvm/openbsd-base-2027-01-01_1.qcow2` without changing the default or
+any existing base. Select it with `devvm create NAME openbsd
+$HOME/.devvm/openbsd-base-2027-01-01_1.qcow2`. To roll back, create a new
+clone against the prior explicit base path. Keep each prior base in place
+as long as any overlay still refers to it; do not rebase existing overlays.
+
+### Reviewed offline security snapshot
+
+    DEVVM_UPDATE_POLICY_SHA256=REVIEWED_DIGEST \
+        devvm build openbsd --generation 2027-01-01_1 --require-security-updates
+
+Place a reviewed snapshot in the private `~/.devvm/inputs/openbsd-updates/`
+directory. Fetch the complete official OpenBSD 8.0 amd64 syspatch catalog
+and all listed archives; put the embedded signed `SHA256.sig` there. Add
+signed OpenBSD packages from `packages-stable` and any required signed
+OpenBSD release dependencies (one intended update set; no third-party
+package archives in this update directory). Include `patches`, listing
+exact expected `syspatch -l` entries for the installed sets, and `packages`,
+listing the exact expected `pkg_info -aq` output for the whole guest, including
+unchanged OmakaseBSD Crush. `targets` lists only the exact currently
+installed versions to update from the official snapshot (for example,
+`curl-8.22.0` and `quirks-7.227` on the release baseline). Each file has
+one entry per line; exclude third-party packages from `targets`.
+
+The `policy` file begins with `openbsd 8.0 amd64`, then `expires EPOCH`
+(UTC Unix seconds, no more than seven days ahead), then one lowercase
+SHA-256 and basename per line for `SHA256.sig`, `patches`, `packages`, `targets` and
+every archive. Obtain the policy digest from a trusted review of the
+snapshot and expected inventory. A hash generated after downloading is
+not a freshness proof. Independently compare the supplied snapshot against
+current official errata/package sources; old valid signatures can be
+replayed. This mode guarantees a reviewed expiring snapshot, not that it
+is the latest available at the time of build.
+
+The host copies inputs privately, verifies the policy digest and each
+archive, checks the embedded catalog against the installed OpenBSD syspatch
+key and requires the complete listed archive set. Packages are checked with
+the installed OpenBSD package key. In the networkless guest, `syspatch`
+uses the read-only CD via a temporary `file://` installurl; signed package
+updates use only the reviewed installed targets and the CD's `PKG_PATH`,
+never `TRUSTED_PKG_PATH`. The update guest boots the installed kernel in
+single-user mode with 4 GiB RAM, explicitly activates the installer-created
+`/dev/sd0b` swap partition, and checks it is active before relinking. An
+already active partition is accepted; a missing partition fails closed.
+A bounded
+retry accommodates syspatch updating itself. Exact installed inventories
+and unexpired policy are required before the update completion marker;
+failed or interrupted builds do not publish. The guest records the policy,
+patch and package inventories in `/var/db/devvm-updates`. Keep the prior
+backing untouched and cold-boot the new generation before selecting it.
+`sh test/devvm-openbsd-updates.sh` exercises the staged-input path with
+signature stubs and native local-file fetching, not guest boot.
 
 `mkhybrid` makes a read-only CD. The temporary 2 GiB VM boots the verified
 stock ramdisk directly, **without any network interface**. No host mounts,

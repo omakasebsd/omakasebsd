@@ -10,7 +10,7 @@ die() {
 }
 
 usage() {
-	die 'usage: devvm build [openbsd|ubuntu|ubuntu-android] [base.qcow2] | devvm pf ... | devvm create name [openbsd|ubuntu|ubuntu-android] [base.qcow2] | devvm start name [--direct] | devvm {stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
+	die 'usage: devvm build [openbsd|ubuntu|ubuntu-android] [base.qcow2 | --generation NAME [--require-security-updates]] | devvm pf ... | devvm create name [openbsd|ubuntu|ubuntu-android] [base.qcow2] | devvm start name [--direct] | devvm {stop|console|shell|crush|diff|export} name | devvm {reset|destroy} name --discard'
 }
 
 helpers=$(dirname "$(readlink -f "$0")")/../libexec
