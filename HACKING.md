@@ -10,6 +10,7 @@
     scripts/          tooling: downloads, patch stack, ports, packages
     build/            builds the install image
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
+    formal/           TLA+ model of the installer's questions and secrets
     test/             QEMU install and boot test
     site/             files for the installed system (not on the image yet)
     artwork/          OmakaseBSD's marks: the font omakasebsd.ttf (the fugu,
@@ -249,6 +250,18 @@ against made-up scan output), the keyboard layout question (not asked on a
 serial console), picking one of several disks (only the mirror answers
 the disk question) and fetching ssh keys from GitHub (the test pastes its
 key). Those need a real machine.
+
+## Formal model
+
+    formal/run.sh Installer.cfg        # current installer, expected to pass
+    formal/run.sh InstallerLegacy.cfg  # old shared password, expected to fail
+
+`formal/Installer.tla` is a small TLA+ state machine for the interactive
+front-end's questions, the `/auto_install.conf` response file, the
+autoinstall replay, secret handling and cleanup. It is checked with TLC;
+`formal/README.md` says what it covers and how to run it on OpenBSD. The
+legacy configuration models the old single password and mailed answers and
+should report an invariant violation.
 
 ## Package repository
 
