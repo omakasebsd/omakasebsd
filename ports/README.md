@@ -562,7 +562,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   into a file named by `PROMPT_FIREWALL_VENICE_KEY_FILE` in
   `~/.hermes/.env`; the package readme says how, and how to score
   locally instead. Without a key, scanning fails open and logs
-  `passed-unavailable`. Tesseract (`pkg_add tesseract`) reads text in
+  `passed-unavailable` unless `PROMPT_FIREWALL_ON_ERROR=closed` is set,
+  which the package readme recommends. Tesseract (`pkg_add tesseract`) reads text in
   images; it is not a dependency, because it pulls in ICU, Pango and
   Leptonica for something only image results need, and without it
   images are logged as not fully scanned. Built, packaged and installed
