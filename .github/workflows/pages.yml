@@ -35,7 +35,31 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/pages_key
           chmod 600 ~/.ssh/pages_key
-          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          # Verify github.com's SSH host keys against GitHub's published fingerprints
+          # Source: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+          GitHub_RSA_Fingerprint="SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8"
+          GitHub_ECDSA_Fingerprint="SHA256:p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM"
+          GitHub_ED25519_Fingerprint="SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zP5Mh1qJ+6Yq2s"
+
+          TEMP_KEY=$(mktemp)
+          ssh-keyscan github.com > "$TEMP_KEY" 2>/dev/null || { echo "FAILED: ssh-keyscan did not return a key"; exit 1; }
+          : > ~/.ssh/known_hosts
+          VERIFIED=0
+          while IFS= read -r line; do
+            case "$line" in ''|'#'*) continue ;; esac
+            KEY_FINGERPRINT=$(printf '%s\n' "$line" | ssh-keygen -lf - | awk '{print $2}')
+            case "$KEY_FINGERPRINT" in
+              "$GitHub_RSA_Fingerprint"|"$GitHub_ECDSA_Fingerprint"|"$GitHub_ED25519_Fingerprint")
+                printf '%s\n' "$line" >> ~/.ssh/known_hosts
+                VERIFIED=1
+                ;;
+            esac
+          done < "$TEMP_KEY"
+          rm -f "$TEMP_KEY"
+          if [ "$VERIFIED" -ne 1 ]; then
+            echo "FAILED: github.com host key verification failed"
+            exit 1
+          fi
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/pages_key -o IdentitiesOnly=yes"
 
           git clone --depth 1 git@github.com:omakasebsd/omakasebsd.github.io.git "$RUNNER_TEMP/pages"
