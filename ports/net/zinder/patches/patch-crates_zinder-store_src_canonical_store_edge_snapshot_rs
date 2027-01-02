@@ -1,7 +1,7 @@
 Index: crates/zinder-store/src/canonical_store/edge_snapshot.rs
 --- crates/zinder-store/src/canonical_store/edge_snapshot.rs.orig
 +++ crates/zinder-store/src/canonical_store/edge_snapshot.rs
-@@ -1136,23 +1136,8 @@ fn rename_no_replace_at(
+@@ -1136,23 +1136,47 @@
      target_parent: &File,
      target_name: &OsStr,
  ) -> io::Result<()> {
@@ -9,11 +9,29 @@ Index: crates/zinder-store/src/canonical_store/edge_snapshot.rs
 -        fs::{AtFlags, RenameFlags, renameat_with, unlinkat},
 -        io::Errno,
 -    };
--
++    #[cfg(target_os = "openbsd")]
++    {
++        use rustix::{
++            fs::{AtFlags, statat},
++            io::Errno,
++        };
+ 
 -    match unlinkat(target_parent, target_name, AtFlags::REMOVEDIR) {
 -        Ok(()) | Err(Errno::NOENT) => {}
 -        Err(error) => return Err(error.into()),
--    }
++        match statat(target_parent, target_name, AtFlags::empty()) {
++            Ok(_) => {
++                return Err(io::Error::new(
++                    io::ErrorKind::AlreadyExists,
++                    "target already exists",
++                ));
++            }
++            Err(Errno::NOENT) => {}
++            Err(error) => return Err(error.into()),
++        }
++        rustix::fs::renameat(source_parent, source_name, target_parent, target_name)
++            .map_err(io::Error::from)
+     }
 -    renameat_with(
 -        source_parent,
 -        source_name,
@@ -22,8 +40,27 @@ Index: crates/zinder-store/src/canonical_store/edge_snapshot.rs
 -        RenameFlags::NOREPLACE,
 -    )
 -    .map_err(io::Error::from)
-+    rustix::fs::renameat(source_parent, source_name, target_parent, target_name)
++
++    #[cfg(not(target_os = "openbsd"))]
++    {
++        use rustix::{
++            fs::{AtFlags, RenameFlags, renameat_with, unlinkat},
++            io::Errno,
++        };
++
++        match unlinkat(target_parent, target_name, AtFlags::REMOVEDIR) {
++            Ok(()) | Err(Errno::NOENT) => {}
++            Err(error) => return Err(error.into()),
++        }
++        renameat_with(
++            source_parent,
++            source_name,
++            target_parent,
++            target_name,
++            RenameFlags::NOREPLACE,
++        )
 +        .map_err(io::Error::from)
++    }
  }
  
  fn publish(source: &Path, target: &Path) -> Result<(), EdgeSnapshotError> {
