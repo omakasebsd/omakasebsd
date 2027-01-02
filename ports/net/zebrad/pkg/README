@@ -1,0 +1,23 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+Zebra 8.0.1 supports Mainnet through block 3,777,123 (expected around
+January 12, 2027). Upgrade before then or the node will stop.
+
+The zebrad service runs as _zebrad, reads ${SYSCONFDIR}/zebrad.toml
+and logs to syslog as daemon.info. Allow several hundred gigabytes for
+the block chain in ${LOCALSTATEDIR}/zebrad before starting the service.
+To use a different filesystem, set cache_dir under [state] to a private
+directory owned by _zebrad. Do not share a database with zakurad.
+
+Both zebrad and zakurad listen on port 8233 on Mainnet. To run both,
+set a different listen_addr under [network] in one configuration.
+
+    # rcctl enable zebrad
+    # rcctl start zebrad
+
+JSON-RPC is off by default. To enable it locally, set listen_addr to
+"127.0.0.1:8232" under [rpc] and restart zebrad. Clients need the
+credentials in ${LOCALSTATEDIR}/zebrad/.cookie, which change at startup.
+Run "zebrad generate" for the full list of settings.

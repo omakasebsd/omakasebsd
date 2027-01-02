@@ -1,0 +1,10 @@
+Index: Cargo.lock
+--- Cargo.lock.orig
++++ Cargo.lock
+@@ -7641,5 +7641,6 @@
+  "zebra-rpc",
+  "zebra-script",
+  "zebra-state",
++ "zebra-test",
+  "zebra-utils",
+ ]

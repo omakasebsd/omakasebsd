@@ -57,7 +57,7 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     net/localsend-cli net/localsend-gui
     sysutils/omakase-update
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
-    net/zakura net/zingod net/zinder net/ztreamer
+    net/zakura net/zebrad net/zingod net/zinder net/ztreamer
     devel/hermes-agent devel/hermes-firewall www/forgejo devel/biome
     net/flare-messenger
     security/yubico/yubikey-manager
@@ -173,6 +173,8 @@ build() {
 	for _p; do
 		if [ "$_p" = sysutils/herdr ]; then
 			DEPS="$DEPS zig"
+		elif [ "$_p" = net/zebrad ]; then
+			DEPS="$DEPS libgit2 llvm%22"
 		elif [ "$_p" = net/zinder ]; then
 			DEPS="$DEPS bzip2 llvm%22"
 		elif [ "$_p" = net/flare-messenger ]; then

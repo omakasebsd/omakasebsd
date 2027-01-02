@@ -3,10 +3,10 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our updater, our defaults for Firefox, the
-Zakura Zcash node, the Zingod, Zinder and Ztreamer indexers, Hermes Agent
-and its prompt-injection firewall, Forgejo, Biome, Flare, signal-cli, Herdr,
-YubiKey Manager and the Routstr client with the helpers of its confidential
-requests.
+Zakura and Zebra Zcash nodes, the Zingod, Zinder and Ztreamer indexers,
+Hermes Agent and its prompt-injection firewall, Forgejo, Biome, Flare,
+signal-cli, Herdr, YubiKey Manager and the Routstr client with the helpers
+of its confidential requests.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ requests.
 | `devel/crush` | 1.2.1 | coding agent for the terminal |
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.78.2, default preferences |
 | `net/zakura` | 1.11.0 | Zcash full node (`zakurad`) |
+| `net/zebrad` | 8.0.1 | Zcash Foundation's full node (Zebra), not bundled |
 | `net/zingod` | 1.3.0 | Zcash light wallet indexer, follows `zakurad` |
 | `net/zinder` | 0.44.0 | Zcash indexer for wallets and block explorers, not bundled |
 | `net/ztreamer` | 0.4.4pre20261218 | Zcash light wallet server with embedded or remote Zakura, not bundled |
@@ -472,6 +473,19 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   are not in OpenBSD's `infrastructure/db/user.list`, which
   pkg_create(1) checks; `ports/user.list` has our users and the build
   scripts add them to the tree's list.
+- `net/zebrad` is the Zcash Foundation's full node, built from its crate
+  on crates.io. [Zebra 8.0.1](https://github.com/ZcashFoundation/zebra/releases/tag/v8.0.1)
+  stops after Mainnet block 3,777,123 (around January 12, 2027). The
+  `zebrad` service runs as `_zebrad` (ID 983) with data in `/var/zebrad`.
+  See the [package readme](net/zebrad/pkg/README) for disk space, RPC
+  and how to run it alongside `zakurad`. As in `net/zinder`, the port
+  reorders the RocksDB includes for arm64. The Cargo patches restore
+  test dependencies omitted from the published manifest. Six library
+  tests are skipped: four need the upstream metrics workspace, one binds
+  to `127.0.0.2` and one expects source paths in Sentry stack frames.
+  On OpenBSD 8.0/amd64 the other 460 passed. On Regtest the packaged
+  node rejected unauthenticated RPC, generated a block and recovered it
+  after a restart with a new RPC cookie.
 - `net/zingod` is Zingod, Zingo Labs' Zcash indexer for light wallets,
   built from its 1.3.0 tag on GitHub. Upgrading from 1.2.0 requires
   resyncing the transparent-address and compact-block indexes. See the

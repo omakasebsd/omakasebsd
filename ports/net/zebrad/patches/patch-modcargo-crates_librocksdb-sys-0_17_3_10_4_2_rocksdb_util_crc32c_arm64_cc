@@ -1,0 +1,14 @@
+Index: modcargo-crates/librocksdb-sys-0.17.3+10.4.2/rocksdb/util/crc32c_arm64.cc
+--- modcargo-crates/librocksdb-sys-0.17.3+10.4.2/rocksdb/util/crc32c_arm64.cc.orig
++++ modcargo-crates/librocksdb-sys-0.17.3+10.4.2/rocksdb/util/crc32c_arm64.cc
+@@ -23,8 +23,8 @@
+ #include <sys/sysctl.h>
+ #endif
+ #if defined(__OpenBSD__)
++#include <sys/types.h>
++#include <sys/sysctl.h>
+ #include <machine/armreg.h>
+ #include <machine/cpu.h>
+-#include <sys/sysctl.h>
+-#include <sys/types.h>
+ #endif

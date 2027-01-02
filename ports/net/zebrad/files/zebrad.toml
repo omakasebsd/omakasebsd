@@ -1,0 +1,11 @@
+[network]
+cache_dir = "${LOCALSTATEDIR}/zebrad"
+
+[rpc]
+cookie_dir = "${LOCALSTATEDIR}/zebrad"
+
+[state]
+cache_dir = "${LOCALSTATEDIR}/zebrad"
+
+[tracing]
+use_color = false
