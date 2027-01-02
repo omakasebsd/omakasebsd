@@ -9,7 +9,7 @@ enum Selection<'a> {
 impl<'a> Selection<'a> {
     fn resolve(&self, id: &[u8]) -> Result<(&'a Credential<'a>, usize)> {
         match self {
-            Self::Single(credential) if id.is_empty() || id == credential.id => Ok((credential, 0)),
+            Self::Single(credential) if !id.is_empty() && id == credential.id => Ok((credential, 0)),
             Self::Pair(pair) => pair
                 .select(id)
                 .map(|(record, index)| (&record.credential, index))
@@ -253,7 +253,7 @@ impl Device {
             }
             Ok((
                 slice::from_raw_parts(id, length).to_vec(),
-                key.cast::<[u8; 64]>().read(),
+                unsafe { std::ptr::read_unaligned(key.cast::<[u8; 64]>()) },
             ))
         }
     }

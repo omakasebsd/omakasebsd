@@ -285,10 +285,14 @@ fn raid_partitions(
         }
         let start = sector(part, 4, 8).checked_sub(base).ok_or(BAD_LABEL)?;
         let len = sector(part, 0, 10);
-        if start + len > sectors || len * scale <= DATA_BLOCK {
+        if start.checked_add(len).ok_or(BAD_LABEL)? > sectors
+            || len.checked_mul(scale).ok_or(BAD_LABEL)? <= DATA_BLOCK
+        {
             return Err(BAD_LABEL);
         }
-        visit(start + 16 / scale, len * scale)?;
+        let offset = start + 16 / scale;
+        let blocks = len * scale;
+        visit(offset, blocks)?;
     }
     Ok(())
 }
