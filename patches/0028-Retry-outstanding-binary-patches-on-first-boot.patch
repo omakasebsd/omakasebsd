@@ -1,0 +1,57 @@
+From: OmakaseBSD <build@invalid>
+Date: Wed, 30 Dec 2026 12:10:17 +0000
+Subject: [PATCH] Retry outstanding binary patches on first boot
+
+---
+ distrib/miniroot/install.sub | 31 +++++++++++++++++++++++++++----
+ 1 file changed, 27 insertions(+), 4 deletions(-)
+
+diff --git c/distrib/miniroot/install.sub w/distrib/miniroot/install.sub
+index dd7923f..0a7ff5a 100644
+--- c/distrib/miniroot/install.sub
++++ w/distrib/miniroot/install.sub
+@@ -3214,10 +3214,32 @@ finish_up() {
+ 	# Ensure that fw_update is run on reboot.
+ 	echo "/usr/sbin/fw_update" >>/mnt/etc/rc.firsttime
+ 
+-	# Run syspatch -c on reboot if the arch is supported and if it is a
+-	# release system (not -stable or -current). List uninstalled syspatches
+-	# on the console and in the rc.firsttime output mail.
+-	isin "$ARCH" $_syspatch_archs && cat <<'__EOT' >>/mnt/etc/rc.firsttime
++	if [[ $MODE == install && $AI == true && -n $PKGDEV && $ARCH == amd64 ]]; then
++		cat <<'__EOT' >>/mnt/etc/rc.firsttime
++if [[ -n $http_proxy ]] || route -n get -inet default >/dev/null 2>&1 ||
++    route -n get -inet6 default >/dev/null 2>&1; then
++	echo "Installing outstanding binary patches..."
++	while :; do
++		_sum=$(sha256 -q /usr/sbin/syspatch) || _sum=
++		_rc=0
++		syspatch || _rc=$?
++		if [[ $_rc == 2 && -n $_sum ]] &&
++		    _new=$(sha256 -q /usr/sbin/syspatch) && [[ $_new != $_sum ]]; then
++			continue
++		fi
++		case $_rc in
++		0) echo "Binary patches installed. Reboot to use the updated system.";;
++		2) echo "No outstanding binary patches.";;
++		*) echo "Binary patching failed. Run syspatch after boot.";;
++		esac
++		break
++	done
++else
++	echo "No network: run syspatch after connecting."
++fi
++__EOT
++	elif isin "$ARCH" $_syspatch_archs; then
++		cat <<'__EOT' >>/mnt/etc/rc.firsttime
+ set -A _KERNV -- $(sysctl -n kern.version |
+ 	sed 's/^OpenBSD \([1-9][0-9]*\.[0-9]\)\([^ ]*\).*/\1 \2/;q')
+ if ((${#_KERNV[*]} == 1)); then
+@@ -3229,6 +3251,7 @@ if ((${#_KERNV[*]} == 1)); then
+ 	fi
+ fi
+ __EOT
++	fi
+ 
+ 	if [[ -x /mnt/usr/sbin/fw_update ]]; then
+ 		if [[ -n $http_proxy ]] || have_default_route; then
