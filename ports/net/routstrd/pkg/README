@@ -48,12 +48,14 @@ Start and stop it with:
 It finds Routstr nodes through Nostr; "routstrd models" lists the
 models, "routstrd models -m <model>" the nodes and prices of one.
 
-The daemon's management API (wallet, balance, clients, refunds) has no
-authentication on 127.0.0.1: every user and program that can connect to
-127.0.0.1 can use the API and spend the wallet of a running daemon. Only
-one daemon can listen on port 8008: on a machine with several users,
-give each a port of their own ("port" in ~/.routstrd/config.json) and
-run it only where the other users are trusted.
+The daemon's management API (wallet, balance, clients, refunds) needs a
+per-daemon token, created on first start in ~/.routstrd/config.json
+("managementToken") and sent by the routstrd command itself. Other
+programs that call the management API directly send it in the
+x-routstrd-management-token header. The inference API on /v1 uses the
+per-client API keys instead. Only one daemon can listen on port 8008:
+on a machine with several users, give each a port of their own ("port"
+in ~/.routstrd/config.json).
 
 Confidential requests
 =====================

@@ -1,10 +1,64 @@
 Let a caller of /wallet/send/bolt11 ask for the payment's outcome: the plain
-reply says it was sent even while it is pending.
+reply says it was sent even while it is pending. Require the per-daemon token
+on the local management API, leaving inference and health probes open.
 
 Index: src/daemon/http/index.ts
 --- src/daemon/http/index.ts.orig
 +++ src/daemon/http/index.ts
-@@ -1266,6 +1266,28 @@
+@@ -7,7 +7,7 @@
+ import { CORS_ROUTES, corsHeadersFor } from "./cors";
+ import { normalizeOfflineSweepMintUrl } from "../wallet/offline-sweep";
+ import { hasPendingTopUp } from "../wallet/topup-pending";
+-import { createHash, randomBytes } from "crypto";
++import { createHash, randomBytes, timingSafeEqual } from "crypto";
+ import { type IncomingMessage, type ServerResponse } from "http";
+ import { StringDecoder } from "node:string_decoder";
+ import {
+@@ -844,6 +844,9 @@
+    * `POST /settings/auto-model-path` applies without a restart.
+    */
+   autoModelPath?: boolean;
++  /** Secret required on the management API; absent in tests that call the
++   * handler directly without a daemon config. */
++  managementToken?: string;
+   /**
+    * Routing implementation. Injectable so tests can observe the arguments the
+    * handler passes (e.g. the live `autoModelPath` value) without mocking the
+@@ -927,6 +930,33 @@
+       return;
+     }
+ 
++    // The inference API is authenticated by its client API keys, and health
++    // probes must answer before the CLI has read the config. Everything else
++    // is the operator's management API, which spends the wallet: require the
++    // per-daemon token from config.json so other local users cannot call it.
++    if (
++      deps.managementToken &&
++      url.pathname !== "/health" &&
++      url.pathname !== "/ping" &&
++      url.pathname !== "/version" &&
++      url.pathname !== "/v1" &&
++      !url.pathname.startsWith("/v1/") &&
++      !(req.method === "POST" && ensureV1Prefix(url.pathname) !== url.pathname)
++    ) {
++      const provided = req.headers["x-routstrd-management-token"];
++      const expected = Buffer.from(deps.managementToken);
++      const actual =
++        typeof provided === "string" ? Buffer.from(provided) : undefined;
++      if (
++        !actual ||
++        actual.length !== expected.length ||
++        !timingSafeEqual(actual, expected)
++      ) {
++        sendJson(res, 401, { error: "Unauthorized." });
++        return;
++      }
++    }
++
+     // Refuse an oversized upload before any route work: a declared length over
+     // the cap needs no routing decision, lifecycle row, or payment to reject.
+     // Every route is covered — wallet/admin bodies are as large as the caller
+@@ -1301,6 +1331,28 @@
          const body = await readJsonBody(req, maxRequestBytes);
          const invoice = getRequiredStringField(body, "invoice");
          const mintUrl = optionalStringField(body, "mintUrl");
