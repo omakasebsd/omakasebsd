@@ -1,0 +1,14 @@
+@newgroup _zebrad:983
+@newuser _zebrad:983:983::Zebra Account:${LOCALSTATEDIR}/zebrad:/sbin/nologin
+@rcscript ${RCDIR}/zebrad
+@bin bin/zebrad
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/login.conf.d/zebrad
+@sample ${SYSCONFDIR}/login.conf.d/zebrad
+share/examples/zebrad/
+share/examples/zebrad/zebrad.toml
+@sample ${SYSCONFDIR}/zebrad.toml
+@mode 0750
+@owner _zebrad
+@group _zebrad
+@sample ${LOCALSTATEDIR}/zebrad/

@@ -1,0 +1,5 @@
+Zebra is the Zcash Foundation's implementation of a Zcash full node,
+written in Rust. It downloads and verifies the block chain and can
+serve wallets and indexers over JSON-RPC.
+
+Run "zebrad generate" to see the default configuration.
