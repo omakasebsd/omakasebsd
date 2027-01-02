@@ -92,7 +92,7 @@ fi
 if [ -s "$HOME/.local/state/omarchy/current/theme.name" ]; then
 	${TRUEPREFIX}/libexec/omarchy/setup-agents
 else
-	omarchy-setup-user
+	/usr/local/bin/omarchy-setup-user
 fi
 
 # The agents' AI, routstrd, once Setup > AI has made its wallet: it runs

@@ -22,7 +22,7 @@ fi
 # package, where it is installed).
 if [ "$(id -u)" -ne 0 ]; then
 	_rc=0
-	doas "$0" "$@" || _rc=$?
+	doas /usr/local/sbin/omakase-update "$@" || _rc=$?
 	_agents=/usr/local/libexec/omarchy/setup-agents
 	if [ -x "$_agents" ]; then
 		"$_agents" || echo "omakase-update: could not set up" \
