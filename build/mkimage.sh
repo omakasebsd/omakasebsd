@@ -36,16 +36,14 @@ set -eu
 [ $# -eq 3 ] || { echo "usage: mkimage.sh outimage inimage dir" >&2; exit 1; }
 OUTIMG=$1
 INIMG=$2
-DIR=$3
+DIR=$(cd "$3" && pwd)
 
 OSREV=$(sysctl -n kern.osrelease)
 ARCH=$(machine)
-LISTDIR=$DIR/distrib/$ARCH/ramdisk_cd
 TMP=$(mktemp -d /tmp/mkimage.XXXXXXXXXX)
 SRCMNT=$TMP/src
 DSTMNT=$TMP/dst
 RDMNT=$TMP/rd
-. "$DIR/sizes"
 
 cleanup() {
 	umount $RDMNT 2>/dev/null || true
@@ -57,6 +55,31 @@ cleanup() {
 	rm -rf "$TMP"
 }
 trap cleanup EXIT
+
+# Work from a root-owned copy, so that the user who owns the staging tree
+# cannot change what root reads, executes or extracts. Special files
+# (symlinks, FIFOs, devices) in the input are rejected.
+INPUT=$TMP/input
+cp -R "$DIR" "$INPUT"
+_bad=$(find "$INPUT" ! -type f ! -type d -print | head -n 1)
+[ -z "$_bad" ] || { echo "mkimage: special file in $DIR: $_bad" >&2; exit 1; }
+DIR=$INPUT
+LISTDIR=$DIR/distrib/$ARCH/ramdisk_cd
+
+ROOTMB=
+while IFS= read -r _line; do
+	case $_line in
+	ROOTMB=*)
+		[ -z "$ROOTMB" ] ||
+			{ echo "mkimage: duplicate ROOTMB in $DIR/sizes" >&2; exit 1; }
+		ROOTMB=${_line#ROOTMB=};;
+	'') ;;
+	*) echo "mkimage: bad line in $DIR/sizes: $_line" >&2; exit 1;;
+	esac
+done <"$DIR/sizes"
+case $ROOTMB in
+''|*[!0-9]*) echo "mkimage: bad ROOTMB in $DIR/sizes" >&2; exit 1;;
+esac
 
 mkdir $SRCMNT $DSTMNT $RDMNT
 
@@ -92,13 +115,29 @@ mount /dev/${VND}a $RDMNT
 sed -n 's/^SCRIPT[[:space:]]*${CURDIR}\/\([^[:space:]]*\)[[:space:]]*\([^[:space:]]*\)$/\1 \2/p' \
     "$LISTDIR/list" |
 while read -r _src _dst; do
+	case $_dst in
+	''|/*|..|../*|*/..|*/../*)
+		echo "mkimage: unsafe ramdisk path: $_dst" >&2; exit 1;;
+	esac
+	_srcfile=$(realpath "$LISTDIR/$_src") || exit 1
+	case $_srcfile in
+	"$DIR"/distrib/*) ;;
+	*) echo "mkimage: ramdisk source outside distrib: $_src" >&2; exit 1;;
+	esac
+	[ -f "$_srcfile" ] ||
+		{ echo "mkimage: not a file: $_src" >&2; exit 1; }
 	echo "ramdisk: $_dst"
 	sed -e '/^[ 	]*#[ 	].*$/d' -e '/^[ 	]*#$/d' \
-	    <"$LISTDIR/$_src" >"$RDMNT/$_dst"
+	    <"$_srcfile" >"$RDMNT/$_dst"
 done
-sed -n 's/^SPECIAL[[:space:]]*\(chmod .*\)$/\1/p' "$LISTDIR/list" |
-while read -r _cmd; do
-	(cd $RDMNT && $_cmd)
+sed -n 's/^SPECIAL[[:space:]]*chmod[[:space:]][[:space:]]*\([0-7][0-7][0-7][0-7]*\)[[:space:]][[:space:]]*\([^[:space:]]*\)$/\1 \2/p' \
+    "$LISTDIR/list" |
+while read -r _mode _path; do
+	case $_path in
+	''|/*|..|../*|*/..|*/../*)
+		echo "mkimage: unsafe chmod path: $_path" >&2; exit 1;;
+	esac
+	chmod "$_mode" "$RDMNT/$_path"
 done
 cp "$DIR/bsd.fido" "$TMP/bsd.rd"
 (cd "$DIR/yubikey" && sha256 keytest BOOTX64.EFI OPENBSD.EFI) >"$RDMNT/etc/yubikey.sha256"

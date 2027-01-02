@@ -114,7 +114,8 @@ done
 rm -rf "$STAGE"
 mkdir -p "$STAGE/sets" "$STAGE/packages"
 for _s in $SETS; do
-	ln -s "$DL/$OPENBSD_ARCH/$_s$OSREV.tgz" "$STAGE/sets/"
+	ln "$DL/$OPENBSD_ARCH/$_s$OSREV.tgz" "$STAGE/sets/" 2>/dev/null ||
+		cp "$DL/$OPENBSD_ARCH/$_s$OSREV.tgz" "$STAGE/sets/"
 done
 cp "$K/bsd" "$STAGE/bsd"
 # Its objects, as the kernel's Makefile puts them in
