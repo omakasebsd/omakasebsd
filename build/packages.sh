@@ -57,12 +57,21 @@ ftp -V -o "$T/index.txt" "$MIRROR/index.txt" || die "no package list at $MIRROR"
 # Print the name, without ".tgz", of the package with stem $1: ours if we
 # build it, else the one on the mirror, without flavors.
 by_stem() {
+	# Validate stem: only alphanumeric, dash, underscore, dot (for version)
+	case "$1" in
+	*[!a-zA-Z0-9._-]*) die "invalid package stem: $1";;
+	esac
 	_n=$(cd "$P/ours" && ls | sed -n "/^$1-[0-9][^-]*\.tgz\$/s/\.tgz\$//p")
 	[ -n "$_n" ] ||
 		_n=$(awk '{ print $NF }' "$T/index.txt" |
 		    sed -n "/^$1-[0-9][^-]*\.tgz\$/s/\.tgz\$//p")
 	[ "$(echo "$_n" | wc -w)" -eq 1 ] ||
 		die "no single package for '$1': $(echo $_n)"
+	# Validate extracted name: must match expected stem
+	case "$_n" in
+	"$1"-[0-9]*) ;;
+	*) die "extracted package name does not match stem '$1': $_n";;
+	esac
 	echo "$_n"
 }
 

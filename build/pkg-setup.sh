@@ -119,8 +119,21 @@ if [ -n "$USER" ] && id "$USER" >/dev/null 2>&1; then
 
 # For Wayland: a private runtime directory. The desktop starts by itself
 # on the first console; "start-omarchy" starts it by hand on another.
-export XDG_RUNTIME_DIR=/tmp/run-$(id -u)
-[ -d "$XDG_RUNTIME_DIR" ] || mkdir -m 700 "$XDG_RUNTIME_DIR"
+_xdgrun_base=/tmp/run-$(/usr/bin/id -u)
+# Reject symlinks and verify ownership/mode 700 if exists, create securely
+if [ -e "$_xdgrun_base" ]; then
+	if [ -L "$_xdgrun_base" ]; then
+		echo "XDG_RUNTIME_DIR: $_xdgrun_base is a symlink, rejecting" >&2
+		exit 1
+	fi
+	[ -d "$_xdgrun_base" ] || { echo "XDG_RUNTIME_DIR: not a directory" >&2; exit 1; }
+	[ "$(/usr/bin/stat -f '%Lp' "$_xdgrun_base")" = "700" ] || { echo "XDG_RUNTIME_DIR: wrong mode" >&2; exit 1; }
+	_st=$(/usr/bin/stat -f '%u %g' "$_xdgrun_base")
+	[ "$_st" = "$(/usr/bin/id -u) $(/usr/bin/id -g)" ] || { echo "XDG_RUNTIME_DIR: wrong ownership" >&2; exit 1; }
+else
+	/bin/mkdir -m 700 "$_xdgrun_base" || { echo "XDG_RUNTIME_DIR: failed to create" >&2; exit 1; }
+fi
+export XDG_RUNTIME_DIR="$_xdgrun_base"
 __EOT
 	if [ -x $AUTOLOGIN ]; then
 		sed -i "/^ttyC0[[:space:]]/s|\"/usr/libexec/getty std.9600\"|\"$AUTOLOGIN $USER\"|" \
