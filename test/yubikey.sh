@@ -17,7 +17,7 @@ err_exit() { exit 1; }
 ask() { read -r resp || fail input; }
 dmesg() { print -r -- "$bootlog"; }
 bootlog='efi0 at bios0'
-PROFILE=desktop PASSWORD=fixture USERNAME=user MEDIA=sd0 ROOTDISK=sd1 RESPFILE=answers
+PROFILE=desktop PASSWORD=fixture ROOTPASSWORD=fixture DISKPASSPHRASE=fixture USERNAME=user MEDIA=sd0 ROOTDISK=sd1 RESPFILE=answers
 mkdir -p media/yubikey
 print primary >media/yubikey/BOOTX64.EFI
 print child >media/yubikey/OPENBSD.EFI

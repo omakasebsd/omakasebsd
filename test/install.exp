@@ -128,7 +128,7 @@ expect {
 				{ set yubikeyPrompt 1; send "\r"; exp_continue }
 	"Unlock at boot on the console, or /data over ssh?"
 				{ send "$unlock\r"; exp_continue }
-	"Password? (will not echo)"
+	"Password for $user? (will not echo)"
 				{ send "$env(OMAKASE_TEST_PASSWORD)\r" }
 	timeout		{ fail "no password prompt" }
 	eof		{ fail "QEMU exited before the password prompt" }
@@ -139,7 +139,16 @@ if {$yubikeyPrompt != ([info exists env(OMAKASE_FIRMWARE)] && $env(OMAKASE_FIRMW
 if {$sshkey ne "none" && !$keyrefused} {
 	fail "a cut-off ssh key was taken"
 }
-answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
+answer "Password for $user? (again)" $env(OMAKASE_TEST_PASSWORD)
+answer "Password for root? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
+answer "Password for root? (again)" $env(OMAKASE_TEST_PASSWORD)
+if {$unlock eq "ssh"} {
+	set diskprompt "Passphrase for the encrypted /data"
+} else {
+	set diskprompt "Passphrase for the encrypted disk"
+}
+answer "$diskprompt? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
+answer "$diskprompt? (again)" $env(OMAKASE_TEST_PASSWORD)
 expect {
 	"Which disk do you want to install to?" { send "$disk\r"; exp_continue }
 	"Put /data on"	{ send "\r"; exp_continue }

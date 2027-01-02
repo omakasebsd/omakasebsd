@@ -24,9 +24,9 @@ volume's disk by its DUID.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- distrib/miniroot/install.sub |  94 +++++++++++++++++++++++++++++++
- distrib/miniroot/omakase.sh  | 104 +++++++++++++++++++++++++++++++----
- 2 files changed, 187 insertions(+), 11 deletions(-)
+ distrib/miniroot/install.sub |  94 ++++++++++++++++++++++++++++++
+ distrib/miniroot/omakase.sh  | 108 ++++++++++++++++++++++++++++++-----
+ 2 files changed, 189 insertions(+), 13 deletions(-)
 
 diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
 index c917222..4787cf1 100644
@@ -148,6 +148,9 @@ index 0fac517..19def4b 100644
  	USERNAME=$resp
  }
  
+-# Ask for the password twice and store it in $PASSWORD. It becomes the
+-# password of the user and of root and the passphrase of the disk.
+-ask_password() {
 +# For a server, ask how the encryption is unlocked and store 'console' or
 +# 'ssh' in $UNLOCK. With 'console', the whole disk is encrypted and the
 +# passphrase is typed at the boot loader, as on a desktop. With 'ssh', the
@@ -157,8 +160,9 @@ index 0fac517..19def4b 100644
 +ask_unlock() {
 +	UNLOCK=console
 +	[[ $PROFILE == server ]] || return
-+	cat <<__EOT
-+
+ 	cat <<__EOT
+ 
+-Choose one password. It unlocks the encrypted disk when the computer starts
 +The disk is encrypted: either all of it, unlocked at every boot on this
 +console, or only a data partition, /data, unlocked over ssh after the
 +server has booted. The system itself is then not encrypted; keep what
@@ -176,17 +180,15 @@ index 0fac517..19def4b 100644
 +	done
 +}
 +
- # Ask for the password twice and store it in $PASSWORD. It becomes the
--# password of the user and of root and the passphrase of the disk.
++# Ask for the password twice and store it in $PASSWORD. It becomes the
 +# password of the user and of root and the passphrase of the disk, or of
 +# /data.
- ask_password() {
++ask_password() {
 +	local _what="the encrypted disk when the computer starts"
 +
 +	[[ $UNLOCK == ssh ]] && _what="the encrypted /data"
- 	cat <<__EOT
- 
--Choose one password. It unlocks the encrypted disk when the computer starts
++	cat <<__EOT
++
 +Choose one password. It unlocks $_what
  and is the password of $USERNAME and of root.
  __EOT

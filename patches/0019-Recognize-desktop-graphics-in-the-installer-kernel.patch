@@ -11,7 +11,7 @@ Recognize Intel and Radeon graphics from PCI boot messages, including devices le
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
-index c852f16..5813021 100644
+index 7c142dc..bfbbe51 100644
 --- a/distrib/miniroot/omakase.sh
 +++ b/distrib/miniroot/omakase.sh
 @@ -558,7 +558,10 @@ ask_profile() {

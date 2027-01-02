@@ -59,7 +59,7 @@ add_hostent() { :; }
 err_exit() { fail "unmatched answer"; }
 ask() { resp=$2; }
 PROFILE=server UNLOCK=ssh DATA=root ROOTDISK=sd1 MEDIA=sd0
-PASSWORD=fixture USERNAME=test OMA_HOSTNAME=example OMA_DOMAIN= NETIF=vio0
+PASSWORD=fixture ROOTPASSWORD=fixture DISKPASSPHRASE=fixture USERNAME=test OMA_HOSTNAME=example OMA_DOMAIN= NETIF=vio0
 WIFI_NWID= WIFI_KEY= RESPFILE=answers AI_RESPFILE=./ai.conf AI=true
 leased=no requested=no
 dhcp_probe vio0 || fail probe

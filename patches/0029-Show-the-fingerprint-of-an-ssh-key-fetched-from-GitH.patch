@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Thu, 31 Dec 2026 21:03:53 +0000
+Subject: [PATCH] Show the fingerprint of an ssh key fetched from GitHub
+
+---
+ distrib/miniroot/omakase.sh | 49 ++++++++++++++++++++++++++++++++++---
+ 1 file changed, 45 insertions(+), 4 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index a6e76c5..b94bf3a 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -646,11 +646,43 @@ check_sshkey() {
+ 	fi
+ }
+ 
++# Print the SHA256 fingerprint of the ssh public key in $1, as ssh-keygen(1)
++# prints it without the "SHA256:" prefix, so the user can compare a key
++# fetched from GitHub with the key on their own machine.
++ssh_fingerprint() {
++	local _a=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/ \
++	    _s _key _c _v _n _b _blob=/tmp/sshkey.blob _out
++
++	set -o noglob
++	set -- $1
++	set +o noglob
++	_key=$2
++	_s=${_key%%=*}
++	: >"$_blob"
++	_v=0 _n=0
++	while [[ -n $_s ]]; do
++		_c=${_s%"${_s#?}"}
++		_s=${_s#?}
++		_b=${_a%%"$_c"*}
++		_v=$(( (_v << 6) | ${#_b} ))
++		_n=$((_n + 6))
++		if ((_n >= 8)); then
++			_n=$((_n - 8))
++			printf "\\$(printf '%03o' $(( (_v >> _n) & 255 )))" >>"$_blob"
++			_v=$(( _v & ((1 << _n) - 1) ))
++		fi
++	done
++	_out=$(sha256 -b -q "$_blob") || { rm -f "$_blob"; return 1; }
++	rm -f "$_blob"
++	print -r -- "${_out%%=*}"
++}
++
+ # For a server, ask for the public ssh key of the user and store it in
+-# $SSHKEY. With a GitHub user name, fetch the keys from GitHub and let the
+-# user pick one, as the installer takes a single key.
++# $SSHKEY. With a GitHub user name, fetch the keys from GitHub, let the
++# user pick one, and show its fingerprint to compare before accepting it,
++# as the installer takes a single key.
+ ask_sshkey() {
+-	local _keys=/tmp/sshkeys _n _i _t _k _r
++	local _keys=/tmp/sshkeys _n _i _t _k _r _fp
+ 
+ 	SSHKEY=
+ 	[[ $PROFILE == server ]] || return
+@@ -701,8 +733,17 @@ ask_sshkey() {
+ 			echo "There is no key $_i."
+ 		elif ! check_sshkey "$SSHKEY"; then
+ 			SSHKEY=
++		elif _fp=$(ssh_fingerprint "$SSHKEY") && [[ -n $_fp ]]; then
++			echo "The key has SHA256 fingerprint SHA256:$_fp."
++			echo "Compare it with 'ssh-keygen -lf' on your own key before accepting it."
++			ask "Use this key? (y/n)" y
++			case $resp in
++			y|Y|yes|YES) return;;
++			esac
++			SSHKEY=
+ 		else
+-			return
++			echo "Cannot check the key's fingerprint."
++			SSHKEY=
+ 		fi
+ 	done
+ }
